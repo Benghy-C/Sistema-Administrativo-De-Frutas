@@ -1,0 +1,88 @@
+:root {
+  --brand-green: #5e7254;
+  --brand-terracotta: #ad5137;
+  --brand-sand: #b99370;
+
+  --green-deepest: color-mix(in srgb, var(--brand-green) 34%, black);
+  --green-deep: color-mix(in srgb, var(--brand-green) 58%, black);
+  --green-hover: color-mix(in srgb, var(--brand-green) 82%, black);
+  --green-soft: color-mix(in srgb, var(--brand-green) 12%, white);
+  --green-mist: color-mix(in srgb, var(--brand-green) 4%, white);
+  --terracotta-dark: color-mix(in srgb, var(--brand-terracotta) 80%, black);
+  --terracotta-soft: color-mix(in srgb, var(--brand-terracotta) 12%, white);
+  --sand-accent: #e5ae7b;
+  --sand-light: color-mix(in srgb, var(--brand-sand) 20%, white);
+  --sand-muted: color-mix(in srgb, var(--brand-sand) 52%, white);
+
+  --surface-page: white;
+  --surface-raised: white;
+  --text-strong: color-mix(in srgb, var(--brand-green) 28%, black);
+  --text-body: color-mix(in srgb, var(--brand-green) 54%, black);
+  --text-muted: color-mix(in srgb, var(--brand-green) 70%, white);
+  --text-placeholder: color-mix(in srgb, var(--brand-green) 48%, white);
+  --border-default: color-mix(in srgb, var(--brand-green) 28%, white);
+  --border-strong: color-mix(in srgb, var(--brand-green) 58%, white);
+  --focus-ring: color-mix(in srgb, var(--brand-terracotta) 36%, transparent);
+  --error: var(--terracotta-dark);
+
+  --font-display: 'Trebuchet MS', 'Aptos Display', 'Segoe UI', sans-serif;
+  --font-ui: Inter, 'Segoe UI Variable', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-fast: 160ms;
+  --duration-base: 200ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--surface-page);
+  color: var(--text-body);
+  font-family: var(--font-ui);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--terracotta-soft);
+  color: var(--text-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
