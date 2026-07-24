@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { timer } from 'rxjs';
+import { AuthService } from '../../../services/auth-service';
 
 type LoginControl = 'email' | 'password';
 
@@ -22,6 +23,8 @@ export class Login {
   protected readonly passwordVisible = signal(false);
   protected readonly recoveryNotice = signal(false);
   protected readonly resultMessage = signal('');
+
+  constructor(private loginservice: AuthService) {}
 
   protected readonly loginForm = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -45,6 +48,9 @@ export class Login {
   }
 
   protected submit(): void {
+
+
+
     this.submitted.set(true);
     this.recoveryNotice.set(false);
     this.resultMessage.set('');
@@ -60,13 +66,43 @@ export class Login {
 
     this.loading.set(true);
 
+    const { email, password } = this.loginForm.getRawValue();
+
+    const post = {
+      p_email: email,       // Corregido el typo 'p_emaril' y el '=' por ':'
+      p_password: password
+    };
+
     timer(1200)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.loading.set(false);
-        this.resultMessage.set(
-          'Datos validados. La conexión al sistema se habilitará en el siguiente paso.',
-        );
+        console.log(email)
+        //llamo al servico
+        this.loginservice.iniciSeccion(post).subscribe({
+          next: (data) => {
+
+            if (data.error != '100') {
+              console.log(data);
+              this.resultMessage.set(
+                'Inicio sección correctamente',
+              );
+              
+            }else{
+              console.log(data);
+              this.resultMessage.set(
+                data.mensaje,
+              );
+            }
+          },
+          error: (error) => {
+            console.log(error);
+          }
+        });
+
+
+
+
       });
   }
 }
