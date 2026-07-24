@@ -129,7 +129,13 @@
           }
         </button>
 
-        <div class="form-message" aria-live="polite" role="status">
+        <div
+          class="form-message"
+          [class.form-message--success]="messageTone() === 'success'"
+          [class.form-message--error]="messageTone() === 'error'"
+          [attr.aria-live]="messageTone() === 'error' ? 'assertive' : 'polite'"
+          [attr.role]="messageTone() === 'error' ? 'alert' : 'status'"
+        >
           @if (recoveryNotice()) {
             <p>La recuperación de contraseña se conectará en una próxima etapa.</p>
           }

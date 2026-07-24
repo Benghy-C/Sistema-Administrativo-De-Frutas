@@ -1,15 +1,25 @@
 import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
 
+import { AuthError } from '../../../core/models/auth.models';
+import { AuthService } from '../../../core/services/auth.service';
 import { Login } from './login';
 
 describe('Login', () => {
+  const authService = {
+    login: vi.fn(),
+  };
+
   beforeEach(async () => {
+    authService.login.mockReset();
+
     await TestBed.configureTestingModule({
       imports: [Login],
+      providers: [{ provide: AuthService, useValue: authService }],
     }).compileComponents();
   });
 
-  it('should show required errors after submitting an empty form', () => {
+  it('debe mostrar los errores obligatorios al enviar el formulario vacío', () => {
     const fixture = TestBed.createComponent(Login);
     fixture.detectChanges();
 
@@ -21,7 +31,7 @@ describe('Login', () => {
     expect(errors).toHaveLength(2);
   });
 
-  it('should toggle password visibility', () => {
+  it('debe alternar la visibilidad de la contraseña', () => {
     const fixture = TestBed.createComponent(Login);
     fixture.detectChanges();
 
@@ -33,4 +43,52 @@ describe('Login', () => {
     fixture.detectChanges();
     expect(password.type).toBe('text');
   });
+
+  it('debe mostrar un mensaje de éxito después de un inicio de sesión válido', () => {
+    authService.login.mockReturnValue(of({ name: 'Test User' }));
+
+    const fixture = TestBed.createComponent(Login);
+    fixture.detectChanges();
+    fillLoginForm(fixture.nativeElement);
+
+    const button = fixture.nativeElement.querySelector('.submit-button') as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+
+    const message = fixture.nativeElement.querySelector('.form-message') as HTMLElement;
+
+    expect(authService.login).toHaveBeenCalledWith({
+      email: 'test@example.com',
+      password: 'password',
+    });
+    expect(message.textContent).toContain('Inicio de sesión correcto');
+    expect(message.classList).toContain('form-message--success');
+  });
+
+  it('debe mostrar un mensaje de conexión cuando el backend no está disponible', () => {
+    authService.login.mockReturnValue(throwError(() => new AuthError('server-unavailable')));
+
+    const fixture = TestBed.createComponent(Login);
+    fixture.detectChanges();
+    fillLoginForm(fixture.nativeElement);
+
+    const button = fixture.nativeElement.querySelector('.submit-button') as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+
+    const message = fixture.nativeElement.querySelector('.form-message') as HTMLElement;
+
+    expect(message.textContent).toContain('No pudimos conectar con el servidor');
+    expect(message.classList).toContain('form-message--error');
+  });
 });
+
+function fillLoginForm(element: HTMLElement): void {
+  const email = element.querySelector('#email') as HTMLInputElement;
+  const password = element.querySelector('#password') as HTMLInputElement;
+
+  email.value = 'test@example.com';
+  email.dispatchEvent(new Event('input'));
+  password.value = 'password';
+  password.dispatchEvent(new Event('input'));
+}
