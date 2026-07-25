@@ -15,13 +15,13 @@ describe('OrdersPage', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     const summaryValues = Array.from(
-      element.querySelectorAll<HTMLElement>('.summary-strip dd'),
+      element.querySelectorAll<HTMLElement>('.summary-value'),
     ).map((value) => value.textContent?.trim());
 
     expect(element.querySelector('#orders-title')?.textContent).toContain('Pedidos');
     expect(element.querySelector('.summary-strip')).not.toBeNull();
-    expect(summaryValues).toEqual(['3', '2', '1']);
-    expect(element.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(summaryValues).toEqual(['10', '7', '3']);
+    expect(element.querySelectorAll('tbody tr')).toHaveLength(5);
     expect(element.querySelector('.empty-state')).toBeNull();
   });
 
@@ -38,8 +38,27 @@ describe('OrdersPage', () => {
     );
 
     expect(actionsHeader).toBeDefined();
-    expect(desktopActions).toHaveLength(9);
+    expect(desktopActions).toHaveLength(15);
     expect(Array.from(desktopActions).every((button) => button.disabled)).toBe(true);
+  });
+
+  it('debe mantener visible la paginación cuando solo existe una página', () => {
+    const fixture = TestBed.createComponent(OrdersPage);
+    fixture.detectChanges();
+
+    const search = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
+    search.value = 'PED-0001';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const pagination = fixture.nativeElement.querySelector('.pagination') as HTMLElement;
+    const previousButton = pagination.querySelector('[aria-label="Página anterior"]') as HTMLButtonElement;
+    const nextButton = pagination.querySelector('[aria-label="Página siguiente"]') as HTMLButtonElement;
+
+    expect(pagination).not.toBeNull();
+    expect(pagination.querySelectorAll('button')).toHaveLength(3);
+    expect(previousButton.disabled).toBe(true);
+    expect(nextButton.disabled).toBe(true);
   });
 
   it('debe iniciar sin una fecha seleccionada y permitir consultar fechas anteriores', () => {
@@ -154,6 +173,6 @@ describe('OrdersPage', () => {
     fixture.detectChanges();
 
     expect(search.value).toBe('');
-    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(5);
   });
 });

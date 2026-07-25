@@ -33,6 +33,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --duration-fast: 160ms;
   --duration-base: 200ms;
+  --admin-content-max-width: 96rem;
 }
 
 *,
@@ -56,6 +57,11 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
+}
+
+.admin-page {
+  width: min(100%, var(--admin-content-max-width));
+  margin-inline: auto;
 }
 
 button,

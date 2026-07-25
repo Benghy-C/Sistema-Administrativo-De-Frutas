@@ -1,4 +1,4 @@
-<section class="orders-page" aria-labelledby="orders-title">
+<section class="admin-page orders-page" aria-labelledby="orders-title">
   <header class="page-heading">
     <div>
       <h1 id="orders-title">Pedidos</h1>
@@ -85,20 +85,45 @@
       </button>
     </form>
 
-    <dl class="summary-strip" aria-label="Resumen de pedidos filtrados">
-      <div>
-        <dt>Total de pedidos</dt>
-        <dd>{{ totalOrders() }}</dd>
+    <div class="summary-strip" role="list" aria-label="Resumen de pedidos filtrados">
+      <div role="listitem">
+        <span class="summary-icon summary-icon--total" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M3.5 5h2l1.5 9.5h10.5l2-7H6" />
+            <circle cx="9" cy="18.5" r="1.25" />
+            <circle cx="17" cy="18.5" r="1.25" />
+          </svg>
+        </span>
+        <span class="summary-copy">
+          <span class="summary-label">Total de pedidos</span>
+          <strong class="summary-value">{{ totalOrders() }}</strong>
+        </span>
       </div>
-      <div>
-        <dt>Completados</dt>
-        <dd>{{ completedOrders() }}</dd>
+      <div role="listitem">
+        <span class="summary-icon summary-icon--completed" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="m8 12 2.6 2.6L16.5 9" />
+          </svg>
+        </span>
+        <span class="summary-copy">
+          <span class="summary-label">Completados</span>
+          <strong class="summary-value">{{ completedOrders() }}</strong>
+        </span>
       </div>
-      <div>
-        <dt>Cancelados</dt>
-        <dd>{{ cancelledOrders() }}</dd>
+      <div role="listitem">
+        <span class="summary-icon summary-icon--cancelled" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="m9 9 6 6M15 9l-6 6" />
+          </svg>
+        </span>
+        <span class="summary-copy">
+          <span class="summary-label">Cancelados</span>
+          <strong class="summary-value">{{ cancelledOrders() }}</strong>
+        </span>
       </div>
-    </dl>
+    </div>
 
     <section class="orders-list" aria-labelledby="orders-list-title">
       <header class="list-heading">
@@ -298,43 +323,41 @@
           }
         </div>
 
-        @if (totalPages() > 1) {
-          <nav class="pagination" aria-label="Páginas de pedidos">
+        <nav class="pagination" aria-label="Páginas de pedidos">
+          <button
+            type="button"
+            aria-label="Página anterior"
+            [disabled]="currentPage() === 1"
+            (click)="goToPage(currentPage() - 1)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m15 6-6 6 6 6" />
+            </svg>
+          </button>
+
+          @for (page of pageNumbers(); track page) {
             <button
               type="button"
-              aria-label="Página anterior"
-              [disabled]="currentPage() === 1"
-              (click)="goToPage(currentPage() - 1)"
+              [class.pagination__page--active]="page === currentPage()"
+              [attr.aria-current]="page === currentPage() ? 'page' : null"
+              [attr.aria-label]="'Página ' + page"
+              (click)="goToPage(page)"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m15 6-6 6 6 6" />
-              </svg>
+              {{ page }}
             </button>
+          }
 
-            @for (page of pageNumbers(); track page) {
-              <button
-                type="button"
-                [class.pagination__page--active]="page === currentPage()"
-                [attr.aria-current]="page === currentPage() ? 'page' : null"
-                [attr.aria-label]="'Página ' + page"
-                (click)="goToPage(page)"
-              >
-                {{ page }}
-              </button>
-            }
-
-            <button
-              type="button"
-              aria-label="Página siguiente"
-              [disabled]="currentPage() === totalPages()"
-              (click)="goToPage(currentPage() + 1)"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </button>
-          </nav>
-        }
+          <button
+            type="button"
+            aria-label="Página siguiente"
+            [disabled]="currentPage() === totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        </nav>
       } @else {
         <div class="empty-state" role="status">
           @if (searchOrStatusFiltersActive()) {
