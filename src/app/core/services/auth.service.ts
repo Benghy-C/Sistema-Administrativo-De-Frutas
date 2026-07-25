@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, throwError } from 'rxjs';
+import { inject, Injectable, signal } from '@angular/core';
+import { catchError, map, Observable, tap, throwError } from 'rxjs';
 
 import { AuthenticatedUser, AuthError, LoginCredentials } from '../models/auth.models';
 
@@ -25,6 +25,10 @@ type BackendLoginResponse = BackendUser[] | BackendLoginError;
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly loginUrl = '/api/auth/login';
+  private readonly userNameStorageKey = 'sistema-frutas.authenticated-user-name';
+  private readonly user = signal<AuthenticatedUser | null>(this.restoreUser());
+
+  readonly currentUser = this.user.asReadonly();
 
   login(credentials: LoginCredentials): Observable<AuthenticatedUser> {
     const request: BackendLoginRequest = {
@@ -34,8 +38,14 @@ export class AuthService {
 
     return this.http.post<BackendLoginResponse>(this.loginUrl, request).pipe(
       map((response) => this.parseResponse(response)),
+      tap((user) => this.saveUser(user)),
       catchError((error: unknown) => this.normalizeError(error)),
     );
+  }
+
+  logout(): void {
+    this.user.set(null);
+    sessionStorage.removeItem(this.userNameStorageKey);
   }
 
   private parseResponse(response: BackendLoginResponse): AuthenticatedUser {
@@ -66,5 +76,15 @@ export class AuthService {
     }
 
     return throwError(() => new AuthError('unexpected-response'));
+  }
+
+  private saveUser(user: AuthenticatedUser): void {
+    this.user.set(user);
+    sessionStorage.setItem(this.userNameStorageKey, user.name);
+  }
+
+  private restoreUser(): AuthenticatedUser | null {
+    const name = sessionStorage.getItem(this.userNameStorageKey)?.trim();
+    return name ? { name } : null;
   }
 }

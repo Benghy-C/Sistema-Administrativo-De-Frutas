@@ -10,6 +10,8 @@ describe('AuthService', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(() => {
+    sessionStorage.removeItem('sistema-frutas.authenticated-user-name');
+
     TestBed.configureTestingModule({
       providers: [AuthService, provideHttpClient(), provideHttpClientTesting()],
     });
@@ -20,6 +22,7 @@ describe('AuthService', () => {
 
   afterEach(() => {
     httpTesting.verify();
+    sessionStorage.removeItem('sistema-frutas.authenticated-user-name');
   });
 
   it('debe enviar las credenciales esperadas por el backend', () => {
@@ -40,6 +43,18 @@ describe('AuthService', () => {
     request.flush([{ nombre: 'Test User', password_hash: 'not-exposed' }]);
 
     expect(userName).toBe('Test User');
+    expect(service.currentUser()?.name).toBe('Test User');
+    expect(sessionStorage.getItem('sistema-frutas.authenticated-user-name')).toBe('Test User');
+  });
+
+  it('debe limpiar el usuario al cerrar la sesión', () => {
+    service.login({ email: 'test@example.com', password: 'password' }).subscribe();
+
+    httpTesting.expectOne('/api/auth/login').flush([{ nombre: 'Test User' }]);
+    service.logout();
+
+    expect(service.currentUser()).toBeNull();
+    expect(sessionStorage.getItem('sistema-frutas.authenticated-user-name')).toBeNull();
   });
 
   it('debe normalizar una respuesta de credenciales incorrectas', () => {
@@ -73,5 +88,26 @@ describe('AuthService', () => {
 
     expect(receivedError).toBeInstanceOf(AuthError);
     expect((receivedError as AuthError).reason).toBe('server-unavailable');
+  });
+});
+
+describe('AuthService con una sesión local existente', () => {
+  beforeEach(() => {
+    sessionStorage.setItem('sistema-frutas.authenticated-user-name', 'Test User');
+
+    TestBed.configureTestingModule({
+      providers: [AuthService, provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    sessionStorage.removeItem('sistema-frutas.authenticated-user-name');
+  });
+
+  it('debe recuperar el nombre del usuario al recargar la aplicación', () => {
+    const service = TestBed.inject(AuthService);
+
+    expect(service.currentUser()?.name).toBe('Test User');
   });
 });

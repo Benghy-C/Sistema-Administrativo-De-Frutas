@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { AuthError } from '../../../core/models/auth.models';
@@ -21,6 +22,7 @@ export class Login {
   private readonly formBuilder = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   protected readonly submitted = signal(false);
   protected readonly loading = signal(false);
@@ -80,6 +82,7 @@ export class Login {
         next: (user) => {
           this.messageTone.set('success');
           this.resultMessage.set(`Inicio de sesión correcto. Bienvenido, ${user.name}.`);
+          void this.router.navigateByUrl('/caja/pedidos');
         },
         error: (error: unknown) => {
           this.messageTone.set('error');

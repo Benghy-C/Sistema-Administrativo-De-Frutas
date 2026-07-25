@@ -1,0 +1,135 @@
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+
+<div class="admin-shell" [class.admin-shell--menu-open]="menuOpen()">
+  <button
+    class="sidebar-backdrop"
+    type="button"
+    aria-label="Cerrar menú"
+    (click)="closeMenu(true)"
+  ></button>
+
+  <aside #sidebar class="sidebar" aria-label="Navegación principal">
+    <div class="brand">
+      <div class="brand-mark">
+        <img src="/logo-frutas.png" alt="" aria-hidden="true" />
+      </div>
+      <p>Frutería</p>
+    </div>
+
+    <nav #navigation id="main-navigation" class="navigation">
+      <a
+        class="nav-item"
+        routerLink="/caja/pedidos"
+        routerLinkActive="nav-item--active"
+        [routerLinkActiveOptions]="{ exact: false }"
+        (click)="closeMenu()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7.5h16v10H4z" />
+          <path d="M7 10.5h4M16.5 13.5h.01" />
+          <circle cx="16.5" cy="13.5" r="2.25" />
+        </svg>
+        <span>Caja</span>
+      </a>
+
+      <span class="nav-item nav-item--disabled" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 8.5h16v10H4zM7 5.5h10v3H7z" />
+          <path d="M8 12h8M9 15h6" />
+        </svg>
+        <span>Cámara de Maduración</span>
+      </span>
+
+      <span class="nav-item nav-item--disabled" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" />
+          <path
+            d="M12 7.5v9M14.5 9.5c-.7-.6-1.5-.9-2.5-.9-1.4 0-2.5.7-2.5 1.8 0 2.8 5 1.1 5 3.9 0 1.1-1.1 1.9-2.6 1.9-1.1 0-2.1-.4-2.9-1.1"
+          />
+        </svg>
+        <span>Caja Chica</span>
+      </span>
+
+      <span class="nav-item nav-item--disabled" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 19V9M12 19V5M19 19v-7" />
+          <path d="m4 6 5-3 5 3 6-4" />
+        </svg>
+        <span>Dashboard</span>
+      </span>
+
+      <span class="nav-item nav-item--disabled" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M19.4 15a1.8 1.8 0 0 0 .4 2l.1.1-2.8 2.8-.1-.1a1.8 1.8 0 0 0-2-.4 1.8 1.8 0 0 0-1.1 1.7V21H10v-.1A1.8 1.8 0 0 0 8.9 19a1.8 1.8 0 0 0-2 .4l-.1.1L4 16.7l.1-.1a1.8 1.8 0 0 0 .4-2A1.8 1.8 0 0 0 2.9 13H2V9h.9a1.8 1.8 0 0 0 1.7-1.1 1.8 1.8 0 0 0-.4-2l-.1-.1L6.9 3l.1.1a1.8 1.8 0 0 0 2 .4A1.8 1.8 0 0 0 10 1.9V1h4v.9a1.8 1.8 0 0 0 1.1 1.7 1.8 1.8 0 0 0 2-.4l.1-.1L20 5.9l-.1.1a1.8 1.8 0 0 0-.4 2A1.8 1.8 0 0 0 21.1 9h.9v4h-.9a1.8 1.8 0 0 0-1.7 2Z"
+          />
+        </svg>
+        <span>Ajustes</span>
+      </span>
+    </nav>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-actions">
+        <button
+          #menuButton
+          class="menu-button"
+          type="button"
+          [attr.aria-expanded]="menuOpen()"
+          aria-controls="main-navigation"
+          [attr.aria-label]="menuOpen() ? 'Cerrar menú' : 'Abrir menú'"
+          (click)="toggleMenu()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
+
+      <div #accountContainer class="account">
+        <button
+          #accountTrigger
+          class="account-trigger"
+          type="button"
+          aria-controls="account-menu"
+          [attr.aria-expanded]="accountMenuOpen()"
+          [attr.aria-label]="'Abrir opciones de cuenta de ' + userName()"
+          (click)="toggleAccountMenu()"
+        >
+          <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
+          <span class="account-copy">
+            <strong>{{ userName() }}</strong>
+          </span>
+          <svg class="account-chevron" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m7 9 5 5 5-5" />
+          </svg>
+        </button>
+
+        <div
+          #accountMenu
+          id="account-menu"
+          class="account-menu"
+          aria-label="Opciones de cuenta"
+          [hidden]="!accountMenuOpen()"
+        >
+          <div class="account-menu__identity">
+            <span>Cuenta actual</span>
+            <strong>{{ userName() }}</strong>
+          </div>
+          <button class="account-menu__logout" type="button" (click)="logout()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10" />
+            </svg>
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

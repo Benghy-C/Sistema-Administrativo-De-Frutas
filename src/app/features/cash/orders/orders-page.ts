@@ -1,0 +1,244 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { map, startWith } from 'rxjs';
+
+import { Order, OrderSortField, OrderStatus, SortDirection } from './order.models';
+import { ORDERS_MOCK } from './orders.mock';
+
+type StatusFilter = OrderStatus | 'Todos';
+
+@Component({
+  selector: 'app-orders-page',
+  standalone: true,
+  imports: [ReactiveFormsModule],
+  templateUrl: './orders-page.html',
+  styleUrl: './orders-page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OrdersPage {
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly orders: readonly Order[] = ORDERS_MOCK;
+  private readonly pageSize = 5;
+  private readonly today = this.getLocalDateValue();
+  private readonly providerCollator = new Intl.Collator('es', {
+    sensitivity: 'base',
+    numeric: true,
+  });
+  private readonly currencyFormatter = new Intl.NumberFormat('es-PE', {
+    style: 'currency',
+    currency: 'PEN',
+  });
+  private readonly dateFormatter = new Intl.DateTimeFormat('es-PE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  protected readonly currentPage = signal(1);
+  protected readonly sortField = signal<OrderSortField>('date');
+  protected readonly sortDirection = signal<SortDirection>('desc');
+  protected readonly filterForm = this.formBuilder.nonNullable.group({
+    search: '',
+    date: '',
+    status: 'Todos' as StatusFilter,
+  });
+
+  private readonly filters = toSignal(
+    this.filterForm.valueChanges.pipe(
+      map(() => this.filterForm.getRawValue()),
+      startWith(this.filterForm.getRawValue()),
+    ),
+    { initialValue: this.filterForm.getRawValue() },
+  );
+
+  protected readonly filteredOrders = computed(() => {
+    const filters = this.filters();
+    const search = this.normalize(filters.search);
+
+    return this.orders.filter((order) => {
+      const matchesSearch =
+        !search ||
+        this.normalize(order.code).includes(search) ||
+        this.normalize(order.provider).includes(search);
+      const matchesDate = !filters.date || order.date === filters.date;
+      const matchesStatus = filters.status === 'Todos' || order.status === filters.status;
+
+      return matchesSearch && matchesDate && matchesStatus;
+    });
+  });
+
+  protected readonly totalOrders = computed(() => this.filteredOrders().length);
+  protected readonly completedOrders = computed(
+    () => this.filteredOrders().filter((order) => order.status === 'Completado').length,
+  );
+  protected readonly cancelledOrders = computed(
+    () => this.filteredOrders().filter((order) => order.status === 'Cancelado').length,
+  );
+
+  protected readonly sortedOrders = computed(() => {
+    const field = this.sortField();
+    const direction = this.sortDirection() === 'asc' ? 1 : -1;
+
+    return [...this.filteredOrders()].sort((first, second) => {
+      let comparison = 0;
+
+      if (field === 'provider') {
+        comparison = this.providerCollator.compare(first.provider, second.provider);
+      } else if (field === 'total') {
+        comparison = first.total - second.total;
+      } else {
+        comparison = first.date.localeCompare(second.date);
+      }
+
+      return comparison === 0 ? first.id - second.id : comparison * direction;
+    });
+  });
+
+  protected readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.sortedOrders().length / this.pageSize)),
+  );
+
+  protected readonly pageNumbers = computed(() =>
+    Array.from({ length: this.totalPages() }, (_, index) => index + 1),
+  );
+
+  protected readonly visibleOrders = computed(() => {
+    const safePage = Math.min(this.currentPage(), this.totalPages());
+    const start = (safePage - 1) * this.pageSize;
+    return this.sortedOrders().slice(start, start + this.pageSize);
+  });
+
+  protected readonly filtersActive = computed(() => {
+    const filters = this.filters();
+    return Boolean(filters.search || filters.date || filters.status !== 'Todos');
+  });
+
+  protected readonly searchOrStatusFiltersActive = computed(() => {
+    const filters = this.filters();
+    return Boolean(filters.search || filters.status !== 'Todos');
+  });
+
+  protected readonly selectedDate = computed(() => this.filters().date);
+  protected readonly resultsLabel = computed(() => {
+    const total = this.filteredOrders().length;
+    return `${total} ${total === 1 ? 'resultado' : 'resultados'}`;
+  });
+
+  protected readonly emptyStateTitle = computed(() => {
+    if (this.searchOrStatusFiltersActive()) {
+      return 'No encontramos pedidos';
+    }
+
+    if (this.selectedDate()) {
+      return this.selectedDate() === this.today
+        ? 'No hay pedidos registrados para hoy'
+        : 'No hay pedidos para la fecha seleccionada';
+    }
+
+    return 'Aún no hay pedidos registrados';
+  });
+
+  protected readonly emptyStateDescription = computed(() => {
+    if (this.searchOrStatusFiltersActive()) {
+      return 'Prueba con otro código, proveedor o estado.';
+    }
+
+    if (this.selectedDate()) {
+      return this.selectedDate() === this.today
+        ? 'Los pedidos que se registren hoy aparecerán en esta lista.'
+        : 'Selecciona otra fecha o limpia los filtros para ampliar la búsqueda.';
+    }
+
+    return 'Cuando se registre el primer pedido, aparecerá en esta lista.';
+  });
+
+  protected resetPage(): void {
+    this.currentPage.set(1);
+  }
+
+  protected setSort(field: OrderSortField): void {
+    if (this.sortField() === field) {
+      this.sortDirection.update((direction) => (direction === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortField.set(field);
+      this.sortDirection.set(field === 'provider' ? 'asc' : 'desc');
+    }
+
+    this.resetPage();
+  }
+
+  protected setMobileSort(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    const [field, direction] = value.split('-');
+    const validField = field === 'date' || field === 'provider' || field === 'total';
+    const validDirection = direction === 'asc' || direction === 'desc';
+
+    if (validField && validDirection) {
+      this.sortField.set(field);
+      this.sortDirection.set(direction);
+      this.resetPage();
+    }
+  }
+
+  protected sortAriaValue(field: OrderSortField): 'ascending' | 'descending' | null {
+    if (this.sortField() !== field) {
+      return null;
+    }
+
+    return this.sortDirection() === 'asc' ? 'ascending' : 'descending';
+  }
+
+  protected sortActionLabel(field: OrderSortField, label: string): string {
+    if (this.sortField() !== field) {
+      return `Ordenar por ${label}`;
+    }
+
+    const nextDirection = this.sortDirection() === 'asc' ? 'descendente' : 'ascendente';
+    return `Ordenar por ${label} en orden ${nextDirection}`;
+  }
+
+  protected clearFilters(): void {
+    this.filterForm.reset({
+      search: '',
+      date: '',
+      status: 'Todos',
+    });
+    this.resetPage();
+  }
+
+  protected goToPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages()) {
+      this.currentPage.set(page);
+    }
+  }
+
+  protected formatCurrency(value: number): string {
+    return this.currencyFormatter.format(value);
+  }
+
+  protected formatDate(value: string): string {
+    return this.dateFormatter.format(new Date(`${value}T00:00:00Z`));
+  }
+
+  protected statusClass(status: OrderStatus): string {
+    return `status status--${status.toLowerCase()}`;
+  }
+
+  private normalize(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .trim()
+      .toLowerCase();
+  }
+
+  private getLocalDateValue(date = new Date()): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+  }
+}

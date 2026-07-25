@@ -1,0 +1,361 @@
+<section class="orders-page" aria-labelledby="orders-title">
+  <header class="page-heading">
+    <div>
+      <h1 id="orders-title">Pedidos</h1>
+      <p>Busca y filtra los pedidos registrados para Caja.</p>
+    </div>
+    <button class="new-order-button" type="button" aria-describedby="new-order-status" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      Nuevo pedido
+    </button>
+    <span id="new-order-status" class="visually-hidden">
+      La creación de pedidos estará disponible cuando se implemente su pantalla.
+    </span>
+  </header>
+
+  <div class="section-tabs" role="tablist" aria-label="Secciones de Caja">
+    <button
+      id="orders-tab"
+      class="section-tab section-tab--active"
+      type="button"
+      role="tab"
+      aria-selected="true"
+      aria-controls="orders-panel"
+    >
+      Pedidos
+    </button>
+    <button
+      class="section-tab"
+      type="button"
+      role="tab"
+      aria-selected="false"
+      aria-disabled="true"
+      disabled
+    >
+      Envíos
+    </button>
+  </div>
+
+  <div id="orders-panel" role="tabpanel" aria-labelledby="orders-tab">
+    <form class="filters" [formGroup]="filterForm" aria-label="Filtros de pedidos">
+      <label class="filter-field filter-field--search">
+        <span>Buscar</span>
+        <span class="control-shell">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4 4" />
+          </svg>
+          <input
+            type="search"
+            formControlName="search"
+            placeholder="Código o proveedor"
+            (input)="resetPage()"
+          />
+        </span>
+      </label>
+
+      <label class="filter-field">
+        <span>Fecha del pedido</span>
+        <input type="date" formControlName="date" (change)="resetPage()" />
+      </label>
+
+      <label class="filter-field">
+        <span>Estado</span>
+        <span class="select-shell">
+          <select formControlName="status" (change)="resetPage()">
+            <option value="Todos">Todos</option>
+            <option value="Completado">Completado</option>
+            <option value="Cancelado">Cancelado</option>
+          </select>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m7 10 5 5 5-5" />
+          </svg>
+        </span>
+      </label>
+
+      <button
+        class="clear-button"
+        type="button"
+        [disabled]="!filtersActive()"
+        (click)="clearFilters()"
+      >
+        Limpiar filtros
+      </button>
+    </form>
+
+    <dl class="summary-strip" aria-label="Resumen de pedidos filtrados">
+      <div>
+        <dt>Total de pedidos</dt>
+        <dd>{{ totalOrders() }}</dd>
+      </div>
+      <div>
+        <dt>Completados</dt>
+        <dd>{{ completedOrders() }}</dd>
+      </div>
+      <div>
+        <dt>Cancelados</dt>
+        <dd>{{ cancelledOrders() }}</dd>
+      </div>
+    </dl>
+
+    <section class="orders-list" aria-labelledby="orders-list-title">
+      <header class="list-heading">
+        <div>
+          <h2 id="orders-list-title">Lista de pedidos</h2>
+          <p [class.visually-hidden]="!filteredOrders().length" aria-live="polite">
+            {{ resultsLabel() }}
+          </p>
+          <p id="order-actions-status" class="visually-hidden">
+            Las acciones estarán disponibles cuando se implementen sus pantallas y operaciones.
+          </p>
+        </div>
+      </header>
+
+      @if (visibleOrders().length) {
+        <div class="table-container">
+          <table>
+            <caption class="visually-hidden">
+              Pedidos que coinciden con los filtros seleccionados
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">N.º de pedido</th>
+                <th scope="col" [attr.aria-sort]="sortAriaValue('date')">
+                  <button
+                    class="sort-button"
+                    type="button"
+                    [attr.aria-label]="sortActionLabel('date', 'fecha')"
+                    (click)="setSort('date')"
+                  >
+                    Fecha
+                    <span class="sort-indicator" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" [attr.aria-sort]="sortAriaValue('provider')">
+                  <button
+                    class="sort-button"
+                    type="button"
+                    [attr.aria-label]="sortActionLabel('provider', 'proveedor')"
+                    (click)="setSort('provider')"
+                  >
+                    Proveedor
+                    <span class="sort-indicator" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" [attr.aria-sort]="sortAriaValue('total')">
+                  <button
+                    class="sort-button"
+                    type="button"
+                    [attr.aria-label]="sortActionLabel('total', 'total')"
+                    (click)="setSort('total')"
+                  >
+                    Total
+                    <span class="sort-indicator" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col">Estado</th>
+                <th class="actions-column" scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (order of visibleOrders(); track order.id) {
+                <tr>
+                  <td>
+                    <strong>{{ order.code }}</strong>
+                  </td>
+                  <td>{{ formatDate(order.date) }}</td>
+                  <td>{{ order.provider }}</td>
+                  <td class="amount">{{ formatCurrency(order.total) }}</td>
+                  <td>
+                    <span [class]="statusClass(order.status)">{{ order.status }}</span>
+                  </td>
+                  <td class="actions-cell">
+                    <div class="order-actions">
+                      <button
+                        class="order-action"
+                        type="button"
+                        [attr.aria-label]="'Ver detalle del pedido ' + order.code"
+                        aria-describedby="order-actions-status"
+                        disabled
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" />
+                          <circle cx="12" cy="12" r="2.5" />
+                        </svg>
+                      </button>
+                      <button
+                        class="order-action"
+                        type="button"
+                        [attr.aria-label]="'Editar pedido ' + order.code"
+                        aria-describedby="order-actions-status"
+                        disabled
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" />
+                          <path d="m12.5 7.5 4 4M13.5 19.5h6" />
+                        </svg>
+                      </button>
+                      <button
+                        class="order-action order-action--danger"
+                        type="button"
+                        [attr.aria-label]="'Cancelar pedido ' + order.code"
+                        aria-describedby="order-actions-status"
+                        disabled
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <circle cx="12" cy="12" r="8.5" />
+                          <path d="m9 9 6 6M15 9l-6 6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <label class="mobile-sort">
+          <span>Ordenar pedidos</span>
+          <select [value]="sortField() + '-' + sortDirection()" (change)="setMobileSort($event)">
+            <option value="date-desc">Más recientes primero</option>
+            <option value="date-asc">Más antiguos primero</option>
+            <option value="provider-asc">Proveedor de A a Z</option>
+            <option value="provider-desc">Proveedor de Z a A</option>
+            <option value="total-desc">Mayor total primero</option>
+            <option value="total-asc">Menor total primero</option>
+          </select>
+        </label>
+
+        <div class="mobile-orders">
+          @for (order of visibleOrders(); track order.id) {
+            <article class="mobile-order">
+              <header>
+                <div>
+                  <span>Pedido</span>
+                  <strong>{{ order.code }}</strong>
+                </div>
+                <span [class]="statusClass(order.status)">{{ order.status }}</span>
+              </header>
+              <dl>
+                <div>
+                  <dt>Proveedor</dt>
+                  <dd>{{ order.provider }}</dd>
+                </div>
+                <div>
+                  <dt>Fecha</dt>
+                  <dd>{{ formatDate(order.date) }}</dd>
+                </div>
+                <div>
+                  <dt>Total</dt>
+                  <dd class="amount">{{ formatCurrency(order.total) }}</dd>
+                </div>
+              </dl>
+              <footer class="mobile-order__actions">
+                <span>Acciones</span>
+                <div class="order-actions">
+                  <button
+                    class="order-action"
+                    type="button"
+                    [attr.aria-label]="'Ver detalle del pedido ' + order.code"
+                    aria-describedby="order-actions-status"
+                    disabled
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" />
+                      <circle cx="12" cy="12" r="2.5" />
+                    </svg>
+                  </button>
+                  <button
+                    class="order-action"
+                    type="button"
+                    [attr.aria-label]="'Editar pedido ' + order.code"
+                    aria-describedby="order-actions-status"
+                    disabled
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" />
+                      <path d="m12.5 7.5 4 4M13.5 19.5h6" />
+                    </svg>
+                  </button>
+                  <button
+                    class="order-action order-action--danger"
+                    type="button"
+                    [attr.aria-label]="'Cancelar pedido ' + order.code"
+                    aria-describedby="order-actions-status"
+                    disabled
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="8.5" />
+                      <path d="m9 9 6 6M15 9l-6 6" />
+                    </svg>
+                  </button>
+                </div>
+              </footer>
+            </article>
+          }
+        </div>
+
+        @if (totalPages() > 1) {
+          <nav class="pagination" aria-label="Páginas de pedidos">
+            <button
+              type="button"
+              aria-label="Página anterior"
+              [disabled]="currentPage() === 1"
+              (click)="goToPage(currentPage() - 1)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m15 6-6 6 6 6" />
+              </svg>
+            </button>
+
+            @for (page of pageNumbers(); track page) {
+              <button
+                type="button"
+                [class.pagination__page--active]="page === currentPage()"
+                [attr.aria-current]="page === currentPage() ? 'page' : null"
+                [attr.aria-label]="'Página ' + page"
+                (click)="goToPage(page)"
+              >
+                {{ page }}
+              </button>
+            }
+
+            <button
+              type="button"
+              aria-label="Página siguiente"
+              [disabled]="currentPage() === totalPages()"
+              (click)="goToPage(currentPage() + 1)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </button>
+          </nav>
+        }
+      } @else {
+        <div class="empty-state" role="status">
+          @if (searchOrStatusFiltersActive()) {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4 4M8.5 11h5" />
+            </svg>
+          } @else if (selectedDate()) {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 3v3M17 3v3M4.5 9h15M5 5h14v15H5z" />
+            </svg>
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h3" />
+            </svg>
+          }
+
+          <h3>{{ emptyStateTitle() }}</h3>
+          <p>{{ emptyStateDescription() }}</p>
+        </div>
+      }
+    </section>
+  </div>
+</section>

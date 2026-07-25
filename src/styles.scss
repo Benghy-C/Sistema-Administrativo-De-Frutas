@@ -15,15 +15,18 @@
   --sand-muted: color-mix(in srgb, var(--brand-sand) 52%, white);
 
   --surface-page: white;
+  --surface-panel: white;
   --surface-raised: #f8f8f6;
   --text-strong: color-mix(in srgb, var(--brand-green) 28%, black);
   --text-body: color-mix(in srgb, var(--brand-green) 54%, black);
-  --text-muted: color-mix(in srgb, var(--brand-green) 70%, white);
-  --text-placeholder: color-mix(in srgb, var(--brand-green) 48%, white);
+  --text-muted: color-mix(in srgb, var(--brand-green) 92%, black);
+  --text-placeholder: color-mix(in srgb, var(--brand-green) 94%, black);
   --border-default: color-mix(in srgb, var(--brand-green) 28%, white);
   --border-strong: color-mix(in srgb, var(--brand-green) 58%, white);
-  --focus-ring: color-mix(in srgb, var(--brand-terracotta) 36%, transparent);
+  --focus-ring: var(--brand-terracotta);
   --error: var(--terracotta-dark);
+  --success: var(--green-hover);
+  --warning: color-mix(in srgb, var(--brand-sand) 74%, black);
 
   --font-display: 'Trebuchet MS', 'Aptos Display', 'Segoe UI', sans-serif;
   --font-ui: Inter, 'Segoe UI Variable', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -56,19 +59,31 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
 button,
 a,
-input {
+input,
+select {
   -webkit-tap-highlight-color: transparent;
 }
 
 :focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
 }
 
 ::selection {

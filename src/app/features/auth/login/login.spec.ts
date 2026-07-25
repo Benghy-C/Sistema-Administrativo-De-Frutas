@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { AuthError } from '../../../core/models/auth.models';
@@ -9,13 +10,21 @@ describe('Login', () => {
   const authService = {
     login: vi.fn(),
   };
+  const router = {
+    navigateByUrl: vi.fn(),
+  };
 
   beforeEach(async () => {
     authService.login.mockReset();
+    router.navigateByUrl.mockReset();
+    router.navigateByUrl.mockResolvedValue(true);
 
     await TestBed.configureTestingModule({
       imports: [Login],
-      providers: [{ provide: AuthService, useValue: authService }],
+      providers: [
+        { provide: AuthService, useValue: authService },
+        { provide: Router, useValue: router },
+      ],
     }).compileComponents();
   });
 
@@ -63,6 +72,7 @@ describe('Login', () => {
     });
     expect(message.textContent).toContain('Inicio de sesión correcto');
     expect(message.classList).toContain('form-message--success');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/caja/pedidos');
   });
 
   it('debe mostrar un mensaje de conexión cuando el backend no está disponible', () => {
