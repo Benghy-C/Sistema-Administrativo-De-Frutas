@@ -15,7 +15,6 @@
 .empty-state h3 {
   color: var(--text-strong);
   font-family: var(--font-ui);
-  text-wrap: balance;
 }
 
 .page-heading h1 {
@@ -41,10 +40,10 @@
   justify-content: center;
   gap: 0.5rem;
   cursor: not-allowed;
-  border: 1px solid color-mix(in srgb, var(--brand-terracotta) 38%, transparent);
+  border: 1px solid var(--brand-terracotta);
   border-radius: 0.625rem;
-  background: var(--terracotta-soft);
-  color: var(--brand-terracotta);
+  background: var(--brand-terracotta);
+  color: white;
   padding: 0.65rem 1rem;
   font-size: 0.875rem;
   font-weight: 700;
@@ -288,8 +287,8 @@
 }
 
 .summary-icon--total {
-  background: var(--sand-light);
-  color: var(--warning);
+  background: var(--ochre-soft);
+  color: var(--brand-ochre);
 }
 
 .summary-icon--completed {
@@ -304,6 +303,11 @@
 
 .summary-strip > div:nth-child(2) .summary-value {
   color: var(--success);
+}
+
+.summary-label--total,
+.summary-value--total {
+  color: var(--brand-ochre);
 }
 
 .summary-strip > div:nth-child(3) .summary-value {

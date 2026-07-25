@@ -2,6 +2,7 @@
   --brand-green: #5e7254;
   --brand-terracotta: #ad5137;
   --brand-sand: #b99370;
+  --brand-ochre: #8f6d32;
 
   --green-deepest: color-mix(in srgb, var(--brand-green) 34%, black);
   --green-deep: color-mix(in srgb, var(--brand-green) 58%, black);
@@ -12,6 +13,7 @@
   --terracotta-soft: color-mix(in srgb, var(--brand-terracotta) 12%, white);
   --sand-accent: #e5ae7b;
   --sand-light: color-mix(in srgb, var(--brand-sand) 20%, white);
+  --ochre-soft: #f3ecdf;
   --sand-muted: color-mix(in srgb, var(--brand-sand) 52%, white);
 
   --surface-page: white;
