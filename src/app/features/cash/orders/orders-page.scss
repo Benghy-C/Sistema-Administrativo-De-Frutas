@@ -35,18 +35,21 @@
 .new-order-button {
   display: inline-flex;
   min-height: 2.75rem;
-  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  cursor: not-allowed;
-  border: 1px solid var(--brand-terracotta);
+  cursor: pointer;
+  border: 0;
   border-radius: 0.625rem;
   background: var(--brand-terracotta);
-  color: white;
+  color: #fff;
   padding: 0.65rem 1rem;
   font-size: 0.875rem;
   font-weight: 700;
+}
+
+.new-order-button:hover {
+  background: var(--terracotta-dark);
 }
 
 .new-order-button svg {
@@ -253,7 +256,7 @@
 
 .summary-label {
   display: block;
-  color: var(--text-muted);
+  color: var(--text-strong);
   font-size: 0.8rem;
   font-weight: 600;
 }
@@ -293,7 +296,7 @@
 
 .summary-icon--completed {
   background: var(--green-soft);
-  color: var(--success);
+  color: var(--brand-green);
 }
 
 .summary-icon--cancelled {
@@ -302,10 +305,9 @@
 }
 
 .summary-strip > div:nth-child(2) .summary-value {
-  color: var(--success);
+  color: var(--brand-green);
 }
 
-.summary-label--total,
 .summary-value--total {
   color: var(--brand-ochre);
 }
@@ -462,7 +464,7 @@ td strong {
 
 .status--completado {
   background: var(--green-soft);
-  color: var(--green-deep);
+  color: var(--brand-green);
 }
 
 .status--cancelado {

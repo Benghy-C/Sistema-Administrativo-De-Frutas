@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { OrdersPage } from './orders-page';
 
@@ -6,6 +7,7 @@ describe('OrdersPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [OrdersPage],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
@@ -71,7 +73,7 @@ describe('OrdersPage', () => {
     expect(dateInput.hasAttribute('min')).toBe(false);
   });
 
-  it('debe mostrar la navegación de Caja y mantener Envíos deshabilitado', () => {
+  it('debe mostrar la navegación de Caja y permitir crear un pedido', () => {
     const fixture = TestBed.createComponent(OrdersPage);
     fixture.detectChanges();
 
@@ -88,7 +90,7 @@ describe('OrdersPage', () => {
     const newOrderButton = element.querySelector('.new-order-button') as HTMLButtonElement;
 
     expect(newOrderButton.textContent).toContain('Nuevo pedido');
-    expect(newOrderButton.disabled).toBe(true);
+    expect(newOrderButton.disabled).toBe(false);
   });
 
   it('debe mostrar únicamente los estados permitidos', () => {

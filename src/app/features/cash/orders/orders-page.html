@@ -4,15 +4,12 @@
       <h1 id="orders-title">Pedidos</h1>
       <p>Busca y filtra los pedidos registrados para Caja.</p>
     </div>
-    <button class="new-order-button" type="button" aria-describedby="new-order-status" disabled>
+    <button class="new-order-button" type="button" (click)="openNewOrder()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 5v14M5 12h14" />
       </svg>
       Nuevo pedido
     </button>
-    <span id="new-order-status" class="visually-hidden">
-      La creación de pedidos estará disponible cuando se implemente su pantalla.
-    </span>
   </header>
 
   <div class="section-tabs" role="tablist" aria-label="Secciones de Caja">

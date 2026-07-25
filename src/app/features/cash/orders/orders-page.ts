@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { map, startWith } from 'rxjs';
 
 import { Order, OrderSortField, OrderStatus, SortDirection } from './order.models';
@@ -18,6 +19,7 @@ type StatusFilter = OrderStatus | 'Todos';
 })
 export class OrdersPage {
   private readonly formBuilder = inject(FormBuilder);
+  private readonly router = inject(Router);
   private readonly orders: readonly Order[] = ORDERS_MOCK;
   private readonly pageSize = 5;
   private readonly today = this.getLocalDateValue();
@@ -206,6 +208,10 @@ export class OrdersPage {
       status: 'Todos',
     });
     this.resetPage();
+  }
+
+  protected openNewOrder(): void {
+    void this.router.navigate(['/caja/pedidos/nuevo']);
   }
 
   protected goToPage(page: number): void {

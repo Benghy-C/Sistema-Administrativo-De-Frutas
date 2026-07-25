@@ -1,0 +1,46 @@
+<main class="admin-page new-order-page" aria-labelledby="new-order-title">
+  <header class="new-order-heading">
+    <button class="back-link" type="button" (click)="cancel()" aria-label="Volver a pedidos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+      <span>Nuevo pedido</span>
+    </button>
+    <h1 id="new-order-title" class="visually-hidden">Nuevo pedido</h1>
+  </header>
+
+  <form class="order-form" [formGroup]="orderForm" (ngSubmit)="saveOrder()" novalidate>
+    <section class="form-card order-info" aria-labelledby="order-info-title">
+      <div class="card-heading"><h2 id="order-info-title">Información del pedido</h2><span>Campos obligatorios marcados con *</span></div>
+      <div class="order-info-grid">
+        <label class="field"><span>Proveedor <b>*</b></span><select formControlName="provider"><option value="">Seleccionar proveedor...</option>@for (provider of providers; track provider) {<option [value]="provider">{{ provider }}</option>}</select></label>
+        <label class="field"><span>Fecha del pedido <b>*</b></span><input type="date" formControlName="date" [min]="today" /></label>
+        <label class="field field--observations"><span>Observaciones <em>(opcional)</em></span><textarea formControlName="observations" rows="3" placeholder="Añade una observación para este pedido..."></textarea></label>
+      </div>
+    </section>
+
+    <div class="order-content-grid">
+      <section class="form-card products-card" aria-labelledby="products-title">
+        <div class="card-heading"><h2 id="products-title">Productos del pedido</h2><span>{{ productCount() }} cajas agregadas</span></div>
+        <div class="product-selector"><div class="field"><span>Selección de fruta</span><div class="single-product">Plátano</div></div><label class="field"><span>Precio por caja (S/)</span><input type="text" inputmode="numeric" autocomplete="off" formControlName="price" placeholder="0.00" (input)="formatMoneyInput($event)" (blur)="formatMoneyBlur($event)" /></label><button class="secondary-button" type="button" (click)="addProduct()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Agregar fruta</button></div>
+        @if (orderProducts().length) {
+          <div class="product-table" role="table" aria-label="Productos seleccionados">
+            <div class="product-row product-row--head" role="row"><span>Fruta</span><span>Cantidad (caja)</span><span>Precio</span><span>Subtotal</span><span>Acciones</span></div>
+            @for (product of orderProducts(); track product.id) {
+              <div class="product-row" role="row"><strong>{{ product.name }}</strong><div class="quantity-control"><button type="button" (click)="changeQuantity(product.id, -1)" [attr.aria-label]="'Reducir cantidad de ' + product.name">−</button><input class="quantity-input" type="number" inputmode="numeric" min="1" max="999999" step="1" [value]="product.quantity" (input)="changeQuantityInput(product.id, $event)" (blur)="normalizeQuantityInput(product.id, $event)" [attr.aria-label]="'Cantidad de cajas de ' + product.name" /><button type="button" (click)="changeQuantity(product.id, 1)" [attr.aria-label]="'Aumentar cantidad de ' + product.name">+</button></div><input class="row-price" type="text" inputmode="numeric" [value]="rowPriceInput(product.id, product.price)" (input)="changePrice(product.id, $event)" (blur)="formatRowPriceBlur(product.id, $event)" aria-label="Precio por caja" /><strong>{{ formatCurrency(product.price * product.quantity) }}</strong><button class="remove-button" type="button" (click)="removeProduct(product.id)" [attr.aria-label]="'Eliminar ' + product.name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-2h6l1 2m-9 0 1 13h8l1-13" /></svg></button></div>
+            }
+          </div>
+          <div class="products-footer"><button class="text-button" type="button" (click)="clearProducts()">Limpiar lista</button><span>Total de productos: <strong>{{ productCount() }}</strong></span></div>
+        } @else {<div class="products-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5" /></svg><p>Aún no has agregado productos.</p><span>Selecciona una fruta para comenzar el pedido.</span></div>}
+      </section>
+
+      <aside class="form-card order-summary" aria-labelledby="summary-title"><h2 id="summary-title">Resumen del pedido</h2><dl><div><dt>Subtotal</dt><dd>{{ formatCurrency(subtotal()) }}</dd></div><div><dt>Costos extra</dt><dd>{{ formatCurrency(extraCostValue() || 0) }}</dd></div></dl><div class="summary-total"><span>Total</span><strong>{{ formatCurrency(total()) }}</strong></div><p class="summary-note">El pedido quedará preparado para registrarse como <strong>Completado</strong>.</p></aside>
+    </div>
+
+    <div class="order-footer-grid">
+      <div class="order-footer-main">
+        <section class="form-card extra-cost"><label class="field"><span>Costos extra <em>(opcional)</em></span><input type="number" min="0" step="0.01" formControlName="extraCost" placeholder="S/ 0.00" /></label></section>
+        @if (message()) { <p class="form-message" role="status">{{ message() }}</p> }
+      </div>
+      <footer class="form-actions"><button class="cancel-button" type="button" (click)="cancel()">Cancelar</button><button class="save-button" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" /></svg>Guardar pedido</button></footer>
+    </div>
+  </form>
+</main>

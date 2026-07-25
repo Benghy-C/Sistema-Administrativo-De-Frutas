@@ -17,7 +17,15 @@ export const routes: Routes = [
         redirectTo: 'caja/pedidos',
       },
       {
+        path: 'caja/pedidos/nuevo',
+        loadComponent: () =>
+          import('./features/cash/new-order/new-order-page').then(
+            (component) => component.NewOrderPage,
+          ),
+      },
+      {
         path: 'caja/pedidos',
+        pathMatch: 'full',
         loadComponent: () =>
           import('./features/cash/orders/orders-page').then((component) => component.OrdersPage),
       },
