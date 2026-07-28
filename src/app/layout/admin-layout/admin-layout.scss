@@ -132,7 +132,7 @@
   gap: 1.5rem;
   border-bottom: 1px solid var(--border-default);
   background: color-mix(in srgb, var(--surface-panel) 94%, transparent);
-  padding: 0.75rem clamp(1.25rem, 3vw, 2.5rem);
+  padding: 0.75rem var(--admin-page-gutter);
   backdrop-filter: blur(12px);
 }
 
@@ -280,7 +280,7 @@
 
 .main-content {
   min-width: 0;
-  padding: clamp(1.25rem, 2vw, 2rem) clamp(1.5rem, 3vw, 2.75rem);
+  padding: clamp(1.25rem, 2vw, 2rem) var(--admin-page-gutter);
 }
 
 @media (min-width: 64.0625rem) and (max-height: 60rem) {
