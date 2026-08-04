@@ -38,7 +38,7 @@
           <path d="M8 12h8M9 15h6" />
         </svg>
         <span>Cámara de Maduración</span>
-      </span>
+       </span>
 
       <span class="nav-item nav-item--disabled" aria-disabled="true">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -48,7 +48,7 @@
           />
         </svg>
         <span>Caja Chica</span>
-      </span>
+       </span>
 
       <span class="nav-item nav-item--disabled" aria-disabled="true">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -58,15 +58,21 @@
         <span>Dashboard</span>
       </span>
 
-      <span class="nav-item nav-item--disabled" aria-disabled="true">
+      <a
+        class="nav-item"
+        routerLink="/administracion"
+        routerLinkActive="nav-item--active"
+        [routerLinkActiveOptions]="{ exact: false }"
+        (click)="closeMenu()"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="3" />
           <path
             d="M19.4 15a1.8 1.8 0 0 0 .4 2l.1.1-2.8 2.8-.1-.1a1.8 1.8 0 0 0-2-.4 1.8 1.8 0 0 0-1.1 1.7V21H10v-.1A1.8 1.8 0 0 0 8.9 19a1.8 1.8 0 0 0-2 .4l-.1.1L4 16.7l.1-.1a1.8 1.8 0 0 0 .4-2A1.8 1.8 0 0 0 2.9 13H2V9h.9a1.8 1.8 0 0 0 1.7-1.1 1.8 1.8 0 0 0-.4-2l-.1-.1L6.9 3l.1.1a1.8 1.8 0 0 0 2 .4A1.8 1.8 0 0 0 10 1.9V1h4v.9a1.8 1.8 0 0 0 1.1 1.7 1.8 1.8 0 0 0 2-.4l.1-.1L20 5.9l-.1.1a1.8 1.8 0 0 0-.4 2A1.8 1.8 0 0 0 21.1 9h.9v4h-.9a1.8 1.8 0 0 0-1.7 2Z"
           />
         </svg>
-        <span>Ajustes</span>
-      </span>
+        <span>Administración</span>
+      </a>
     </nav>
   </aside>
 

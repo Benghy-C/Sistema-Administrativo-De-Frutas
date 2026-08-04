@@ -1,0 +1,57 @@
+<section class="admin-page administration-page" aria-labelledby="administration-title">
+  <header class="page-heading">
+    <div>
+      <h1 id="administration-title">Administración</h1>
+      <p>Gestiona proveedores y usuarios con la información disponible en el sistema.</p>
+    </div>
+    @if (activeTab() === 'providers') {
+      <button class="new-order-button" type="button" (click)="openProviderDialog()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Nuevo proveedor</button>
+    }
+  </header>
+
+  <nav class="section-tabs" aria-label="Secciones de administración">
+    <button class="section-tab" [class.section-tab--active]="activeTab() === 'providers'" type="button" (click)="setTab('providers')">Proveedores</button>
+    <button class="section-tab" type="button" disabled>Clientes</button>
+    <button class="section-tab" [class.section-tab--active]="activeTab() === 'users'" type="button" (click)="setTab('users')">Usuarios</button>
+  </nav>
+
+  @if (activeTab() === 'providers') {
+    <div class="filters">
+      <label class="filter-field filter-field--search"><span>Buscar proveedor</span><span class="control-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg><input type="search" [value]="providerSearch()" (input)="setProviderSearch($event)" placeholder="Nombre, celular o correo" /></span></label>
+      <label class="filter-field"><span>Estado</span><span class="select-shell"><select [value]="providerStatus()" (change)="setProviderStatus($event)"><option>Todos</option><option>Activos</option><option>Inactivos</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></span></label>
+      <div></div>
+      <button class="clear-button" type="button" [disabled]="!providerSearch() && providerStatus() === 'Todos'" (click)="clearProviderFilters()">Limpiar filtros</button>
+    </div>
+
+    <div class="summary-strip" role="list" aria-label="Resumen de proveedores">
+      <div role="listitem"><span class="summary-icon summary-icon--total" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 5h2l1.5 9.5h10.5l2-7H6"/><circle cx="9" cy="18.5" r="1.25"/><circle cx="17" cy="18.5" r="1.25"/></svg></span><span class="summary-copy"><span class="summary-label summary-label--total">Total de proveedores</span><strong class="summary-value summary-value--total">{{ providerCount() }}</strong></span></div>
+      <div role="listitem"><span class="summary-icon summary-icon--completed" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8 12 2.6 2.6L16.5 9"/></svg></span><span class="summary-copy"><span class="summary-label">Proveedores activos</span><strong class="summary-value">{{ activeProviderCount() }}</strong></span></div>
+      <div role="listitem"><span class="summary-icon summary-icon--cancelled" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/></svg></span><span class="summary-copy"><span class="summary-label">Proveedores inactivos</span><strong class="summary-value">{{ inactiveProviderCount() }}</strong></span></div>
+    </div>
+
+    <section class="table-panel" aria-labelledby="providers-list-title">
+      <div class="panel-heading"><div><h2 id="providers-list-title">Lista de proveedores</h2><span>{{ filteredProviders().length }} registros</span></div></div>
+      <div class="table-container"><table>
+        <thead><tr><th scope="col">Código</th><th scope="col">Proveedor</th><th scope="col">Celular</th><th scope="col">Teléfono</th><th scope="col">Correo</th><th scope="col">Fecha de inscripción</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>@for (provider of visibleProviders(); track provider.id) {<tr><td data-label="Código">{{ providerCode(provider.id) }}</td><td data-label="Proveedor"><strong>{{ provider.nombre || '—' }}</strong></td><td data-label="Celular">{{ provider.cel }}</td><td data-label="Teléfono">{{ provider.telefono }}</td><td data-label="Correo">{{ provider.correo }}</td><td data-label="Fecha de inscripción">{{ formatRegistrationDate(provider.fecha_inscripcion) }}</td><td data-label="Estado"><span class="status" [class.status--inactive]="provider.estado !== 1">{{ statusLabel(provider.estado) }}</span></td><td class="actions-cell" data-label="Acciones"><div class="order-actions"><button class="order-action" type="button" aria-label="Ver proveedor" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z"/><circle cx="12" cy="12" r="2.5"/></svg></button><button class="order-action" type="button" aria-label="Editar proveedor" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10-4-4-10 10v4Z"/><path d="m12.5 7.5 4 4M13.5 19.5h6"/></svg></button><button class="order-action order-action--danger" type="button" aria-label="Cambiar estado" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/></svg></button></div></td></tr>}</tbody>
+      </table></div>
+      @if (providerTotalPages() > 1) {<nav class="pagination" aria-label="Paginación de proveedores"><button type="button" [disabled]="providerPage() === 1" (click)="goToProviderPage(providerPage() - 1)" aria-label="Página anterior"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg></button>@for (page of providerPageNumbers(); track page) {<button type="button" [class.pagination__page--active]="providerPage() === page" [attr.aria-current]="providerPage() === page ? 'page' : null" (click)="goToProviderPage(page)">{{ page }}</button>}<button type="button" [disabled]="providerPage() === providerTotalPages()" (click)="goToProviderPage(providerPage() + 1)" aria-label="Página siguiente"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg></button></nav>}
+    </section>
+  } @else {
+    <section class="table-panel" aria-labelledby="users-list-title">
+      <div class="panel-heading"><div><h2 id="users-list-title">Lista de usuarios</h2><span>Usuarios activos</span></div></div>
+      @if (usersLoading()) { <div class="empty-state">Cargando…</div> } @else if (users().length) {
+        <div class="table-scroll"><table><thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Identificador</th></tr></thead><tbody>@for (user of users(); track user.id) {<tr><td data-label="ID">{{ user.id }}</td><td data-label="Nombre"><strong>{{ user.name }}</strong></td><td data-label="Correo">{{ user.email }}</td><td data-label="Identificador">{{ user.identificador || '—' }}</td></tr>}</tbody></table></div>
+      } @else { <div class="empty-state">—</div> }
+    </section>
+  }
+</section>
+
+@if (providerDialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeProviderDialog()"><section class="provider-dialog" role="dialog" aria-modal="true" aria-labelledby="provider-dialog-title" (click)="$event.stopPropagation()">
+    <div class="dialog-heading"><div><p class="eyebrow">Administración</p><h2 id="provider-dialog-title">Nuevo proveedor</h2></div><button class="dialog-close" type="button" aria-label="Cerrar" (click)="closeProviderDialog()">×</button></div>
+    <form [formGroup]="providerForm" (ngSubmit)="submitProvider()"><div class="form-grid">
+      <label><span>Nombre <b>*</b></span><input formControlName="nombre" autocomplete="organization" /></label><label><span>Celular <b>*</b></span><input formControlName="cel" inputmode="tel" /></label><label><span>Teléfono <b>*</b></span><input formControlName="telefono" inputmode="tel" /></label><label><span>Correo <b>*</b></span><input formControlName="correo" type="email" autocomplete="email" /></label><label class="form-grid__full"><span>Descripción <b>*</b></span><textarea formControlName="descripcion" rows="3"></textarea></label>
+    </div>@if (responseMessage()) { <p class="response" [class.response--error]="responseError()" aria-live="polite">{{ responseMessage() }}</p> }<div class="dialog-actions"><button class="button button--quiet" type="button" [disabled]="loading()" (click)="closeProviderDialog()">Cancelar</button><button class="button button--primary" type="submit" [disabled]="loading()">{{ loading() ? '…' : 'Guardar proveedor' }}</button></div></form>
+  </section></div>
+}

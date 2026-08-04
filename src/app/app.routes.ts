@@ -29,6 +29,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/cash/orders/orders-page').then((component) => component.OrdersPage),
       },
+      {
+        path: 'administracion',
+        loadComponent: () =>
+          import('./features/administration/administration-page').then(
+            (component) => component.AdministrationPage,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: 'login' },

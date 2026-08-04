@@ -48,11 +48,9 @@ export class AuthService {
     sessionStorage.removeItem(this.userNameStorageKey);
   }
 
-  private parseResponse(response: any): AuthenticatedUser {
-    if (response && response.token && response.cliente) {
-      return { 
-        name: response.cliente.nombre,
-      };
+  private parseResponse(response: BackendLoginResponse): AuthenticatedUser {
+    if (Array.isArray(response) && typeof response[0]?.nombre === 'string') {
+      return { name: response[0].nombre };
     }
     if (response && response.mensaje) {
       throw new AuthError('invalid-credentials');

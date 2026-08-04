@@ -35,7 +35,12 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --duration-fast: 160ms;
   --duration-base: 200ms;
-  --admin-content-max-width: 96rem;
+  --admin-content-max-width: 110rem;
+  --admin-page-gutter: clamp(1rem, 1.5vw, 2rem);
+  --ui-panel-radius: 0.75rem;
+  --ui-section-gap: 1.25rem;
+  --ui-summary-padding: 1rem 1.15rem;
+  --ui-table-cell-padding: 0.72rem 1.25rem;
 }
 
 *,

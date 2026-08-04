@@ -29,7 +29,7 @@ describe('AdminLayout', () => {
     expect(navigation.textContent).toContain('Caja');
     expect(navigation.textContent).toContain('Caja Chica');
     expect(navigation.textContent).toContain('Dashboard');
-    expect(navigation.textContent).toContain('Ajustes');
+    expect(navigation.textContent).toContain('Administración');
     expect(navigation.textContent).not.toContain('Próximamente');
     expect(navigation.querySelector('.navigation-heading')).toBeNull();
   });
