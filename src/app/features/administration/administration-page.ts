@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 
@@ -19,13 +19,18 @@ type AdministrationTab = 'providers' | 'clients' | 'users';
   styleUrl: './administration-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AdministrationPage {
+export class AdministrationPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly administrationService = inject(AdministrationService);
 
   protected readonly activeTab = signal<AdministrationTab>('providers');
   protected readonly providerDialogOpen = signal(false);
   protected readonly loading = signal(false);
+  protected readonly providersLoading = signal(true);
+  protected readonly providersLoadError = signal(false);
+  protected readonly providerActionId = signal<number | null>(null);
+  protected readonly providerFeedback = signal('');
+  protected readonly providerFeedbackError = signal(false);
   protected readonly usersLoading = signal(false);
   protected readonly responseMessage = signal('');
   protected readonly responseError = signal(false);
@@ -43,15 +48,11 @@ export class AdministrationPage {
     descripcion: ['', [Validators.required]],
   });
 
-  // Estos son los proveedores que ya aparecen en el dump recibido. El backend aún no expone un endpoint de listado.
-  protected readonly providers = signal<ProviderRecord[]>([
-    { id: 1, nombre: 'PEPITO S.A.C', cel: '977422034', telefono: '0044343434', correo: 'markotito@gmil', descripcion: '', estado: 1 },
-    { id: 2, nombre: '', cel: '977422034', telefono: '0044343434', correo: 'markotito@gmil', descripcion: '', estado: 1 },
-    { id: 3, nombre: 'ROSA SAC', cel: '977422034', telefono: '0044343434', correo: 'markotito@gmil', descripcion: '', estado: 1 },
-    { id: 4, nombre: 'CARLOS SAC', cel: '977422034', telefono: '0044343434', correo: 'markotito@gmil', descripcion: 'TIENDA', estado: 1 },
-    { id: 6, nombre: 'MERCADOS ROSA', cel: '977422034', telefono: '0044343434', correo: 'markotito@gmil', descripcion: 'TIENDA', estado: 1 },
-    { id: 7, nombre: 'Frutos del norte', cel: '964941008', telefono: '0031231424', correo: 'mtito@gmail.com', descripcion: 'super mayorista', estado: 1 },
-  ]);
+  protected readonly providers = signal<ProviderRecord[]>([]);
+
+  ngOnInit(): void {
+    this.loadProviders();
+  }
 
   protected readonly filteredProviders = computed(() => {
     const search = this.providerSearch().trim().toLowerCase();
@@ -98,6 +99,24 @@ export class AdministrationPage {
     if (tab === 'users' && !this.users().length) {
       this.loadUsers();
     }
+  }
+
+  protected loadProviders(): void {
+    this.providersLoading.set(true);
+    this.providersLoadError.set(false);
+    this.administrationService
+      .listProviders()
+      .pipe(finalize(() => this.providersLoading.set(false)))
+      .subscribe({
+        next: (response) => {
+          this.providers.set(response?.[0] ?? []);
+          this.providerPage.set(1);
+        },
+        error: () => {
+          this.providers.set([]);
+          this.providersLoadError.set(true);
+        },
+      });
   }
 
   protected setProviderSearch(event: Event): void {
@@ -152,11 +171,39 @@ export class AdministrationPage {
           this.responseError.set(String(result?.error ?? '') !== '0');
           if (String(result?.error ?? '') === '0') {
             this.providerForm.reset();
+            this.loadProviders();
           }
         },
         error: (error: { error?: { message?: string; mensaje?: string } }) => {
           this.responseMessage.set(error.error?.mensaje ?? error.error?.message ?? '');
           this.responseError.set(true);
+        },
+      });
+  }
+
+  protected toggleProviderStatus(provider: ProviderRecord): void {
+    if (this.providerActionId() !== null) return;
+
+    this.providerActionId.set(provider.id);
+    this.providerFeedback.set('');
+    this.providerFeedbackError.set(false);
+    this.administrationService
+      .changeProviderStatus(provider.id)
+      .pipe(finalize(() => this.providerActionId.set(null)))
+      .subscribe({
+        next: (response) => {
+          const result = this.firstResponse(response);
+          const message = result?.mensaje ?? result?.mensa ?? '';
+          const succeeded = String(result?.error ?? '') === '0';
+          this.providerFeedback.set(message);
+          this.providerFeedbackError.set(!succeeded);
+          if (succeeded) {
+            this.providers.update((providers) => providers.map((item) => item.id === provider.id ? { ...item, estado: item.estado === 1 ? 0 : 1 } : item));
+          }
+        },
+        error: (error: { error?: { message?: string; mensaje?: string } }) => {
+          this.providerFeedback.set(error.error?.mensaje ?? error.error?.message ?? '');
+          this.providerFeedbackError.set(true);
         },
       });
   }

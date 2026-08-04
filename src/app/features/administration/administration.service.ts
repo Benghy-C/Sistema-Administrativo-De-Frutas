@@ -31,6 +31,10 @@ export interface BackendMessage {
 export class AdministrationService {
   private readonly http = inject(HttpClient);
 
+  listProviders(): Observable<ProviderRecord[][]> {
+    return this.http.get<ProviderRecord[][]>('/api/provedor/index');
+  }
+
   createProvider(payload: {
     s_nombre: string;
     s_cel: string;
@@ -39,6 +43,10 @@ export class AdministrationService {
     s_descripcion: string;
   }): Observable<BackendMessage[][]> {
     return this.http.post<BackendMessage[][]>('/api/provedor/store', payload);
+  }
+
+  changeProviderStatus(id: number): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/provedor/cambiar-estado', { s_id: id });
   }
 
   listUsers(): Observable<UserRecord[][]> {
