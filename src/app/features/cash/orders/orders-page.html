@@ -166,7 +166,7 @@
                     <span class="sort-indicator" aria-hidden="true"></span>
                   </button>
                 </th>
-                <th scope="col" [attr.aria-sort]="sortAriaValue('total')">
+                <th class="amount-column" scope="col" [attr.aria-sort]="sortAriaValue('total')">
                   <button
                     class="sort-button"
                     type="button"
@@ -195,42 +195,9 @@
                   </td>
                   <td class="actions-cell">
                     <div class="order-actions">
-                      <button
-                        class="order-action"
-                        type="button"
-                        [attr.aria-label]="'Ver detalle del pedido ' + order.code"
-                        aria-describedby="order-actions-status"
-                        disabled
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" />
-                          <circle cx="12" cy="12" r="2.5" />
-                        </svg>
-                      </button>
-                      <button
-                        class="order-action"
-                        type="button"
-                        [attr.aria-label]="'Editar pedido ' + order.code"
-                        aria-describedby="order-actions-status"
-                        disabled
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" />
-                          <path d="m12.5 7.5 4 4M13.5 19.5h6" />
-                        </svg>
-                      </button>
-                      <button
-                        class="order-action order-action--danger"
-                        type="button"
-                        [attr.aria-label]="'Cancelar pedido ' + order.code"
-                        aria-describedby="order-actions-status"
-                        disabled
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <circle cx="12" cy="12" r="8.5" />
-                          <path d="m9 9 6 6M15 9l-6 6" />
-                        </svg>
-                      </button>
+                      <span title="Ver detalle próximamente"><button class="order-action" type="button" [attr.aria-label]="'Ver detalle del pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button></span>
+                      <span title="Editar próximamente"><button class="order-action" type="button" [attr.aria-label]="'Editar pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" /><path d="m12.5 7.5 4 4M13.5 19.5h6" /></svg></button></span>
+                      <span title="Cancelar próximamente"><button class="order-action order-action--danger" type="button" [attr.aria-label]="'Cancelar pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></svg></button></span>
                     </div>
                   </td>
                 </tr>
@@ -278,42 +245,9 @@
               <footer class="mobile-order__actions">
                 <span>Acciones</span>
                 <div class="order-actions">
-                  <button
-                    class="order-action"
-                    type="button"
-                    [attr.aria-label]="'Ver detalle del pedido ' + order.code"
-                    aria-describedby="order-actions-status"
-                    disabled
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" />
-                      <circle cx="12" cy="12" r="2.5" />
-                    </svg>
-                  </button>
-                  <button
-                    class="order-action"
-                    type="button"
-                    [attr.aria-label]="'Editar pedido ' + order.code"
-                    aria-describedby="order-actions-status"
-                    disabled
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" />
-                      <path d="m12.5 7.5 4 4M13.5 19.5h6" />
-                    </svg>
-                  </button>
-                  <button
-                    class="order-action order-action--danger"
-                    type="button"
-                    [attr.aria-label]="'Cancelar pedido ' + order.code"
-                    aria-describedby="order-actions-status"
-                    disabled
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <circle cx="12" cy="12" r="8.5" />
-                      <path d="m9 9 6 6M15 9l-6 6" />
-                    </svg>
-                  </button>
+                  <span title="Ver detalle próximamente"><button class="order-action" type="button" [attr.aria-label]="'Ver detalle del pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button></span>
+                  <span title="Editar próximamente"><button class="order-action" type="button" [attr.aria-label]="'Editar pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" /><path d="m12.5 7.5 4 4M13.5 19.5h6" /></svg></button></span>
+                  <span title="Cancelar próximamente"><button class="order-action order-action--danger" type="button" [attr.aria-label]="'Cancelar pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></svg></button></span>
                 </div>
               </footer>
             </article>
@@ -374,6 +308,9 @@
 
           <h3>{{ emptyStateTitle() }}</h3>
           <p>{{ emptyStateDescription() }}</p>
+          @if (filtersActive()) {
+            <button class="empty-state__action" type="button" (click)="clearFilters()">Limpiar filtros</button>
+          }
         </div>
       }
     </section>

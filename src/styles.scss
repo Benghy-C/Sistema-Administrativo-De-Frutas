@@ -71,10 +71,164 @@ body {
   margin-inline: auto;
 }
 
+.administration-page .table-container {
+  max-height: min(36rem, calc(100dvh - 16rem));
+  overflow: auto;
+}
+
+.administration-page .table-container thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: 0 1px 0 var(--border-default);
+}
+
+.administration-page .table-container tbody tr {
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.administration-page .provider-code,
+.administration-page .provider-contact,
+.administration-page .provider-date {
+  font-variant-numeric: tabular-nums;
+}
+
+.administration-page .provider-email {
+  max-width: 14rem;
+}
+
+.administration-page .provider-email span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.administration-page .status {
+  border: 1px solid color-mix(in srgb, var(--brand-green) 24%, transparent);
+}
+
+.administration-page .status--inactive {
+  border-color: color-mix(in srgb, var(--error) 20%, transparent);
+}
+
+.administration-page .order-action {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.administration-page .table-empty p {
+  margin: 0;
+}
+
+.administration-page .table-empty__action {
+  min-height: 2.5rem;
+  margin-top: 0.85rem;
+  border: 1px solid var(--brand-terracotta);
+  border-radius: 0.5rem;
+  background: var(--surface-panel);
+  color: var(--brand-terracotta);
+  cursor: pointer;
+  padding: 0.5rem 0.8rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.administration-page .table-empty__action:hover {
+  background: var(--terracotta-soft);
+}
+
+app-administration-page .status-editor-dialog {
+  width: min(100%, 32rem);
+}
+
+app-administration-page .status-editor-copy {
+  margin: 0;
+  color: var(--text-body);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+app-administration-page .status-editor-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem 1rem;
+  margin: 1.15rem 0 0;
+}
+
+app-administration-page .status-editor-details dt {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+app-administration-page .status-editor-details dd {
+  margin: 0.3rem 0 0;
+  color: var(--text-strong);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+app-administration-page .status-editor-current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.15rem;
+  border: 1px solid var(--border-default);
+  border-radius: 0.6rem;
+  background: var(--surface-raised);
+  padding: 0.8rem 0.9rem;
+  color: var(--text-strong);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+app-administration-page .button--success {
+  background: var(--brand-green);
+  color: white;
+}
+
+app-administration-page .button--success:hover:not(:disabled) {
+  background: var(--green-deep);
+}
+
+.administration-page .filter-field--date input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.administration-page .filter-field__error {
+  color: var(--error);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
 button,
 input,
 select {
   font: inherit;
+}
+
+input[type='search'] {
+  appearance: textfield;
+}
+
+input[type='search']::-webkit-search-cancel-button {
+  width: 1.1rem;
+  height: 1.1rem;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--brand-terracotta);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M6.7 5.3 12 10.6l5.3-5.3 1.4 1.4-5.3 5.3 5.3 5.3-1.4 1.4-5.3-5.3-5.3 5.3-1.4-1.4 5.3-5.3-5.3-5.3z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M6.7 5.3 12 10.6l5.3-5.3 1.4 1.4-5.3 5.3 5.3 5.3-1.4 1.4-5.3-5.3-5.3 5.3-1.4-1.4 5.3-5.3-5.3-5.3z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+input[type='search']::-webkit-search-cancel-button:hover {
+  background-color: var(--terracotta-dark);
 }
 
 button,
@@ -112,5 +266,27 @@ select {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .administration-page .table-container tbody tr:hover {
+    background: var(--green-mist);
+  }
+
+  .administration-page .order-action:hover:not(:disabled) {
+    background: var(--green-mist);
+    color: var(--green-deep);
+  }
+}
+
+@media (max-width: 38rem) {
+  .administration-page .table-container {
+    max-height: none;
+    overflow: visible;
+  }
+
+  app-administration-page .status-editor-details {
+    grid-template-columns: 1fr;
   }
 }

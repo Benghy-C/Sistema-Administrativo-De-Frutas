@@ -12,6 +12,7 @@ import {
 } from './administration.service';
 
 type AdministrationTab = 'providers' | 'clients' | 'users';
+type ProviderField = 'nombre' | 'cel' | 'telefono' | 'correo' | 'descripcion';
 type UserField = 'nombre' | 'correo' | 'identificador';
 
 @Component({
@@ -41,7 +42,13 @@ export class AdministrationPage implements OnInit {
   protected readonly providerSearch = signal('');
   protected readonly providerStatus = signal<'Todos' | 'Activos' | 'Inactivos'>('Todos');
   protected readonly providerRegistrationDate = signal('');
+  protected readonly providerRegistrationDateError = signal(false);
+  protected readonly today = this.getLocalDateValue();
   protected readonly selectedProvider = signal<ProviderRecord | null>(null);
+  protected readonly statusProvider = signal<ProviderRecord | null>(null);
+  protected readonly providerStatusUpdating = signal(false);
+  protected readonly providerStatusMessage = signal('');
+  protected readonly providerStatusError = signal(false);
   protected readonly providerPage = signal(1);
   protected readonly userSearch = signal('');
   protected readonly userPage = signal(1);
@@ -52,8 +59,8 @@ export class AdministrationPage implements OnInit {
 
   protected readonly providerForm = this.formBuilder.nonNullable.group({
     nombre: ['', [Validators.required]],
-    cel: ['', [Validators.required]],
-    telefono: ['', [Validators.required]],
+    cel: ['', [Validators.required, Validators.pattern(/^[0-9+\s()\-]+$/)]],
+    telefono: ['', [Validators.required, Validators.pattern(/^[0-9+\s()\-]+$/)]],
     correo: ['', [Validators.required, Validators.email]],
     descripcion: ['', [Validators.required]],
   });
@@ -91,7 +98,7 @@ export class AdministrationPage implements OnInit {
     const search = this.providerSearch().trim().toLowerCase();
     const status = this.providerStatus();
     return this.providers().filter((provider) => {
-      const matchesSearch = !search || [provider.nombre, provider.cel, provider.telefono, provider.correo]
+      const matchesSearch = !search || [this.providerCode(provider.id), provider.nombre, provider.cel, provider.telefono, provider.correo]
         .some((value) => value.toLowerCase().includes(search));
       const matchesStatus = status === 'Todos' || (status === 'Activos' ? provider.estado === 1 : provider.estado !== 1);
       const matchesDate = !this.providerRegistrationDate() || provider.fecha_inscripcion?.slice(0, 10) === this.providerRegistrationDate();
@@ -187,8 +194,34 @@ export class AdministrationPage implements OnInit {
   }
 
   protected setProviderRegistrationDate(event: Event): void {
-    this.providerRegistrationDate.set((event.target as HTMLInputElement).value);
+    const input = event.target as HTMLInputElement;
+
+    if (!input.value || !input.validity.valid || input.value > this.today) {
+      this.providerRegistrationDate.set('');
+      this.providerRegistrationDateError.set(Boolean(input.value) || input.validity.badInput);
+      this.providerPage.set(1);
+      return;
+    }
+
+    this.providerRegistrationDateError.set(false);
+    this.providerRegistrationDate.set(input.value);
     this.providerPage.set(1);
+  }
+
+  protected validateProviderRegistrationDate(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    if (!input.value && !input.validity.badInput) {
+      this.providerRegistrationDateError.set(false);
+      return;
+    }
+
+    if (input.validity.badInput || input.value > this.today) {
+      input.value = '';
+      this.providerRegistrationDate.set('');
+      this.providerRegistrationDateError.set(true);
+      this.providerPage.set(1);
+    }
   }
 
   protected setUserSearch(event: Event): void {
@@ -205,7 +238,15 @@ export class AdministrationPage implements OnInit {
     this.providerSearch.set('');
     this.providerStatus.set('Todos');
     this.providerRegistrationDate.set('');
+    this.providerRegistrationDateError.set(false);
     this.providerPage.set(1);
+  }
+
+  private getLocalDateValue(date = new Date()): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   protected openProviderDetails(provider: ProviderRecord): void {
@@ -214,6 +255,47 @@ export class AdministrationPage implements OnInit {
 
   protected closeProviderDetails(): void {
     this.selectedProvider.set(null);
+  }
+
+  protected openProviderStatusEditor(provider: ProviderRecord): void {
+    this.statusProvider.set(provider);
+    this.providerStatusMessage.set('');
+    this.providerStatusError.set(false);
+  }
+
+  protected closeProviderStatusEditor(): void {
+    if (!this.providerStatusUpdating()) this.statusProvider.set(null);
+  }
+
+  protected toggleProviderStatus(): void {
+    const provider = this.statusProvider();
+    if (!provider || this.providerStatusUpdating()) return;
+
+    this.providerStatusUpdating.set(true);
+    this.providerStatusMessage.set('');
+    this.providerStatusError.set(false);
+    this.administrationService
+      .changeProviderStatus(provider.id)
+      .pipe(finalize(() => this.providerStatusUpdating.set(false)))
+      .subscribe({
+        next: (response) => {
+          const result = this.firstResponse(response);
+          const hasError = String(result?.error ?? '') !== '0';
+          this.providerStatusMessage.set(result?.mensaje ?? result?.mensa ?? '');
+          this.providerStatusError.set(hasError);
+          if (hasError) return;
+
+          const nextStatus = provider.estado === 1 ? 0 : 1;
+          this.providers.update((providers) => providers.map((item) =>
+            item.id === provider.id ? { ...item, estado: nextStatus } : item,
+          ));
+          this.statusProvider.set({ ...provider, estado: nextStatus });
+        },
+        error: (error: { error?: { message?: string; mensaje?: string } }) => {
+          this.providerStatusMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo actualizar el estado del proveedor.');
+          this.providerStatusError.set(true);
+        },
+      });
   }
 
   protected goToProviderPage(page: number): void {
@@ -289,6 +371,15 @@ export class AdministrationPage implements OnInit {
 
   protected inactiveProviderCount(): number {
     return this.providers().filter((provider) => provider.estado !== 1).length;
+  }
+
+  protected providerFieldInvalid(field: ProviderField): boolean {
+    const control = this.providerForm.controls[field];
+    return control.invalid && control.touched;
+  }
+
+  protected providerSubmitDisabled(): boolean {
+    return this.loading() || this.providerForm.invalid;
   }
 
   protected userFieldInvalid(field: UserField): boolean {

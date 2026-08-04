@@ -340,7 +340,9 @@
 }
 
 .table-container {
+  max-height: min(36rem, calc(100dvh - 16rem));
   overflow-x: auto;
+  overflow-y: auto;
   border-top: 1px solid var(--border-default);
 }
 
@@ -358,7 +360,11 @@ td {
 }
 
 th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   background: var(--green-mist);
+  box-shadow: 0 1px 0 var(--border-default);
   color: var(--text-body);
   font-size: 0.78rem;
   font-weight: 700;
@@ -383,8 +389,10 @@ th {
 }
 
 .sort-indicator::before {
-  content: '';
+  content: '↕';
   font-size: 0.78rem;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
 th[aria-sort='ascending'] .sort-indicator::before {
@@ -400,6 +408,11 @@ th[aria-sort='descending'] .sort-indicator::before {
 td {
   border-top: 1px solid var(--border-default);
   color: var(--text-body);
+}
+
+.amount-column,
+td.amount {
+  text-align: right;
 }
 
 td strong {
@@ -422,13 +435,19 @@ td strong {
 
 .order-action {
   display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   place-items: center;
   border: 0;
+  border-radius: 0.5rem;
   background: transparent;
   color: var(--text-muted);
   padding: 0;
+}
+
+.order-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.78;
 }
 
 .order-action--danger {
@@ -459,11 +478,13 @@ td strong {
 }
 
 .status--completado {
+  border: 1px solid color-mix(in srgb, var(--brand-green) 24%, transparent);
   background: var(--green-soft);
   color: var(--brand-green);
 }
 
 .status--cancelado {
+  border: 1px solid color-mix(in srgb, var(--error) 20%, transparent);
   background: var(--terracotta-soft);
   color: var(--error);
 }
@@ -558,8 +579,17 @@ td strong {
     color: var(--brand-green);
   }
 
+  th:not([aria-sort]) .sort-button:hover .sort-indicator::before,
+  .sort-button:focus-visible .sort-indicator::before {
+    opacity: 0.72;
+  }
+
   tbody tr:hover {
     background: var(--green-mist);
+  }
+
+  tbody tr {
+    transition: background-color var(--duration-fast) var(--ease-out);
   }
 }
 
@@ -665,6 +695,10 @@ td strong {
     display: none;
   }
 
+  .mobile-order .amount {
+    text-align: left;
+  }
+
   .mobile-sort {
     display: flex;
     align-items: stretch;
@@ -761,4 +795,22 @@ td strong {
   .pagination {
     justify-content: center;
   }
+}
+
+.empty-state__action {
+  min-height: 2.5rem;
+  margin-top: 1rem;
+  border: 1px solid var(--brand-terracotta);
+  border-radius: 0.5rem;
+  background: var(--surface-panel);
+  color: var(--brand-terracotta);
+  cursor: pointer;
+  padding: 0.55rem 0.8rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.empty-state__action:hover {
+  background: var(--terracotta-soft);
 }
