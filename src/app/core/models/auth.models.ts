@@ -5,6 +5,8 @@ export interface LoginCredentials {
 
 export interface AuthenticatedUser {
   name: string;
+  id?: number;
+  email?: string;
 }
 
 export type AuthErrorReason = 'invalid-credentials' | 'server-unavailable' | 'unexpected-response';

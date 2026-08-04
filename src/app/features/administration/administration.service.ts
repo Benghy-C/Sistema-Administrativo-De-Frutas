@@ -18,6 +18,7 @@ export interface UserRecord {
   name: string;
   email: string;
   identificador: string;
+  estado?: number;
 }
 
 export interface BackendMessage {
@@ -51,5 +52,17 @@ export class AdministrationService {
 
   listUsers(): Observable<UserRecord[][]> {
     return this.http.post<UserRecord[][]>('/api/auth/listar-usuarios', { s_nada: 'listar' });
+  }
+
+  createUser(payload: { s_nombre: string; s_email: string; s_password: string }): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/auth/make/user', payload);
+  }
+
+  updateUser(payload: { s_id: number; s_nombre: string; s_email: string; s_documento: string }): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/auth/update/user', payload);
+  }
+
+  changeUserStatus(id: number): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/auth/cambiar-estado/user', { s_id_user: id });
   }
 }
