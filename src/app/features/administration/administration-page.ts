@@ -12,6 +12,7 @@ import {
 } from './administration.service';
 
 type AdministrationTab = 'providers' | 'clients' | 'users';
+type UserField = 'nombre' | 'correo' | 'identificador';
 
 @Component({
   selector: 'app-administration-page',
@@ -60,7 +61,7 @@ export class AdministrationPage implements OnInit {
   protected readonly userForm = this.formBuilder.nonNullable.group({
     nombre: ['', [Validators.required]],
     correo: ['', [Validators.required, Validators.email]],
-    identificador: [''],
+    identificador: ['', [Validators.required]],
     password: [''],
   });
 
@@ -290,7 +291,18 @@ export class AdministrationPage implements OnInit {
     return this.providers().filter((provider) => provider.estado !== 1).length;
   }
 
-  protected userCount(): number { return this.users().length; }
+  protected userFieldInvalid(field: UserField): boolean {
+    const control = this.userForm.controls[field];
+    return control.invalid && control.touched;
+  }
+
+  protected userPasswordMissing(): boolean {
+    return !this.editingUserId() && this.userForm.controls.password.touched && !this.userForm.controls.password.value.trim();
+  }
+
+  protected userSubmitDisabled(): boolean {
+    return this.loading() || this.userForm.invalid || (!this.editingUserId() && !this.userForm.controls.password.value.trim());
+  }
 
   protected submitUser(): void {
     if (this.userForm.invalid || (!this.editingUserId() && !this.userForm.controls.password.value.trim())) {
@@ -303,7 +315,12 @@ export class AdministrationPage implements OnInit {
     this.responseError.set(false);
     const request = this.editingUserId()
       ? this.administrationService.updateUser({ s_id: this.editingUserId()!, s_nombre: value.nombre.trim(), s_email: value.correo.trim(), s_documento: value.identificador.trim() })
-      : this.administrationService.createUser({ s_nombre: value.nombre.trim(), s_email: value.correo.trim(), s_password: value.password });
+      : this.administrationService.createUser({
+        s_nombre: value.nombre.trim(),
+        s_email: value.correo.trim(),
+        s_password: value.password,
+        s_documento: value.identificador.trim(),
+      });
     request.pipe(finalize(() => this.loading.set(false))).subscribe({
       next: (response) => {
         const result = this.firstResponse(response);

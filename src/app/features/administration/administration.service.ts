@@ -54,7 +54,7 @@ export class AdministrationService {
     return this.http.post<UserRecord[][]>('/api/auth/listar-usuarios', { s_nada: 'listar' });
   }
 
-  createUser(payload: { s_nombre: string; s_email: string; s_password: string }): Observable<BackendMessage[][]> {
+  createUser(payload: { s_nombre: string; s_email: string; s_password: string; s_documento: string }): Observable<BackendMessage[][]> {
     return this.http.post<BackendMessage[][]>('/api/auth/make/user', payload);
   }
 
