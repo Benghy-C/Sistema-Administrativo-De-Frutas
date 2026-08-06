@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+
+import { AuthService } from '../../core/services/auth.service';
 
 import {
   AdministrationService,
@@ -10,6 +12,8 @@ import {
 } from './administration.service';
 
 type AdministrationTab = 'providers' | 'clients' | 'users';
+type ProviderField = 'nombre' | 'cel' | 'telefono' | 'correo' | 'descripcion';
+type UserField = 'nombre' | 'correo' | 'identificador';
 
 @Component({
   selector: 'app-administration-page',
@@ -19,48 +23,86 @@ type AdministrationTab = 'providers' | 'clients' | 'users';
   styleUrl: './administration-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AdministrationPage {
+export class AdministrationPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly administrationService = inject(AdministrationService);
+  private readonly authService = inject(AuthService);
 
   protected readonly activeTab = signal<AdministrationTab>('providers');
   protected readonly providerDialogOpen = signal(false);
+  protected readonly userDialogOpen = signal(false);
   protected readonly loading = signal(false);
+  protected readonly providersLoading = signal(true);
+  protected readonly providersLoadError = signal(false);
   protected readonly usersLoading = signal(false);
+  protected readonly usersLoadError = signal(false);
   protected readonly responseMessage = signal('');
   protected readonly responseError = signal(false);
   protected readonly users = signal<UserRecord[]>([]);
   protected readonly providerSearch = signal('');
   protected readonly providerStatus = signal<'Todos' | 'Activos' | 'Inactivos'>('Todos');
+  protected readonly providerRegistrationDate = signal('');
+  protected readonly providerRegistrationDateError = signal(false);
+  protected readonly today = this.getLocalDateValue();
+  protected readonly selectedProvider = signal<ProviderRecord | null>(null);
+  protected readonly statusProvider = signal<ProviderRecord | null>(null);
+  protected readonly providerStatusUpdating = signal(false);
+  protected readonly providerStatusMessage = signal('');
+  protected readonly providerStatusError = signal(false);
   protected readonly providerPage = signal(1);
+  protected readonly userSearch = signal('');
+  protected readonly userPage = signal(1);
+  protected readonly editingUserId = signal<number | null>(null);
+  private readonly editingUserEmail = signal('');
   private readonly providerPageSize = 5;
+  private readonly userPageSize = 5;
 
   protected readonly providerForm = this.formBuilder.nonNullable.group({
     nombre: ['', [Validators.required]],
-    cel: ['', [Validators.required]],
-    telefono: ['', [Validators.required]],
+    cel: ['', [Validators.required, Validators.pattern(/^[0-9+\s()\-]+$/)]],
+    telefono: ['', [Validators.required, Validators.pattern(/^[0-9+\s()\-]+$/)]],
     correo: ['', [Validators.required, Validators.email]],
     descripcion: ['', [Validators.required]],
   });
 
-  // Estos son los proveedores que ya aparecen en el dump recibido. El backend aún no expone un endpoint de listado.
-  protected readonly providers = signal<ProviderRecord[]>([
-    { id: 1, nombre: 'PEPITO S.A.C', cel: '977422034', telefono: '0044343434', correo: 'markotito@gmil', descripcion: '', estado: 1 },
-    { id: 2, nombre: '', cel: '977422034', telefono: '0044343434', correo: 'markotito@gmil', descripcion: '', estado: 1 },
-    { id: 3, nombre: 'ROSA SAC', cel: '977422034', telefono: '0044343434', correo: 'markotito@gmil', descripcion: '', estado: 1 },
-    { id: 4, nombre: 'CARLOS SAC', cel: '977422034', telefono: '0044343434', correo: 'markotito@gmil', descripcion: 'TIENDA', estado: 1 },
-    { id: 6, nombre: 'MERCADOS ROSA', cel: '977422034', telefono: '0044343434', correo: 'markotito@gmil', descripcion: 'TIENDA', estado: 1 },
-    { id: 7, nombre: 'Frutos del norte', cel: '964941008', telefono: '0031231424', correo: 'mtito@gmail.com', descripcion: 'super mayorista', estado: 1 },
-  ]);
+  protected readonly userForm = this.formBuilder.nonNullable.group({
+    nombre: ['', [Validators.required]],
+    correo: ['', [Validators.required, Validators.email]],
+    identificador: ['', [Validators.required]],
+    password: [''],
+  });
+
+  protected readonly providers = signal<ProviderRecord[]>([]);
+
+  protected readonly filteredUsers = computed(() => {
+    const search = this.userSearch().trim().toLowerCase();
+    return this.users().filter((user) => {
+      const matchesSearch = !search || [user.name, user.email, user.identificador].some((value) => (value ?? '').toLowerCase().includes(search));
+      return matchesSearch;
+    });
+  });
+
+  protected readonly userTotalPages = computed(() => Math.max(1, Math.ceil(this.filteredUsers().length / this.userPageSize)));
+  protected readonly userPageNumbers = computed(() => Array.from({ length: this.userTotalPages() }, (_, index) => index + 1));
+  protected readonly visibleUsers = computed(() => {
+    const page = Math.min(this.userPage(), this.userTotalPages());
+    const start = (page - 1) * this.userPageSize;
+    return this.filteredUsers().slice(start, start + this.userPageSize);
+  });
+
+  ngOnInit(): void {
+    this.loadProviders();
+  }
 
   protected readonly filteredProviders = computed(() => {
     const search = this.providerSearch().trim().toLowerCase();
     const status = this.providerStatus();
     return this.providers().filter((provider) => {
-      const matchesSearch = !search || [provider.nombre, provider.cel, provider.telefono, provider.correo]
+      const matchesSearch = !search || [this.providerCode(provider.id), provider.nombre, provider.cel, provider.telefono, provider.correo]
         .some((value) => value.toLowerCase().includes(search));
       const matchesStatus = status === 'Todos' || (status === 'Activos' ? provider.estado === 1 : provider.estado !== 1);
-      return matchesSearch && matchesStatus;
+      const matchesDate = !this.providerRegistrationDate() || provider.fecha_inscripcion?.slice(0, 10) === this.providerRegistrationDate();
+      return matchesSearch && matchesStatus && matchesDate;
     });
   });
 
@@ -82,6 +124,7 @@ export class AdministrationPage {
     this.providerForm.reset();
     this.responseMessage.set('');
     this.responseError.set(false);
+    this.editingUserId.set(null);
     this.providerDialogOpen.set(true);
   }
 
@@ -93,11 +136,48 @@ export class AdministrationPage {
 
   protected setTab(tab: AdministrationTab): void {
     this.activeTab.set(tab);
+    this.selectedProvider.set(null);
     this.responseMessage.set('');
     this.responseError.set(false);
     if (tab === 'users' && !this.users().length) {
       this.loadUsers();
     }
+  }
+
+  protected openUserDialog(user?: UserRecord): void {
+    this.responseMessage.set('');
+    this.responseError.set(false);
+    this.editingUserId.set(user?.id ?? null);
+    this.editingUserEmail.set(user?.email ?? '');
+    this.userForm.reset({
+      nombre: user?.name ?? '',
+      correo: user?.email ?? '',
+      identificador: user?.identificador ?? '',
+      password: '',
+    });
+    this.userDialogOpen.set(true);
+  }
+
+  protected closeUserDialog(): void {
+    if (!this.loading()) this.userDialogOpen.set(false);
+  }
+
+  protected loadProviders(): void {
+    this.providersLoading.set(true);
+    this.providersLoadError.set(false);
+    this.administrationService
+      .listProviders()
+      .pipe(finalize(() => this.providersLoading.set(false)))
+      .subscribe({
+        next: (response) => {
+          this.providers.set(response?.[0] ?? []);
+          this.providerPage.set(1);
+        },
+        error: () => {
+          this.providers.set([]);
+          this.providersLoadError.set(true);
+        },
+      });
   }
 
   protected setProviderSearch(event: Event): void {
@@ -113,16 +193,119 @@ export class AdministrationPage {
     }
   }
 
+  protected setProviderRegistrationDate(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    if (!input.value || !input.validity.valid || input.value > this.today) {
+      this.providerRegistrationDate.set('');
+      this.providerRegistrationDateError.set(Boolean(input.value) || input.validity.badInput);
+      this.providerPage.set(1);
+      return;
+    }
+
+    this.providerRegistrationDateError.set(false);
+    this.providerRegistrationDate.set(input.value);
+    this.providerPage.set(1);
+  }
+
+  protected validateProviderRegistrationDate(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    if (!input.value && !input.validity.badInput) {
+      this.providerRegistrationDateError.set(false);
+      return;
+    }
+
+    if (input.validity.badInput || input.value > this.today) {
+      input.value = '';
+      this.providerRegistrationDate.set('');
+      this.providerRegistrationDateError.set(true);
+      this.providerPage.set(1);
+    }
+  }
+
+  protected setUserSearch(event: Event): void {
+    this.userSearch.set((event.target as HTMLInputElement).value);
+    this.userPage.set(1);
+  }
+
+  protected clearUserFilters(): void {
+    this.userSearch.set('');
+    this.userPage.set(1);
+  }
+
   protected clearProviderFilters(): void {
     this.providerSearch.set('');
     this.providerStatus.set('Todos');
+    this.providerRegistrationDate.set('');
+    this.providerRegistrationDateError.set(false);
     this.providerPage.set(1);
+  }
+
+  private getLocalDateValue(date = new Date()): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  protected openProviderDetails(provider: ProviderRecord): void {
+    this.selectedProvider.set(provider);
+  }
+
+  protected closeProviderDetails(): void {
+    this.selectedProvider.set(null);
+  }
+
+  protected openProviderStatusEditor(provider: ProviderRecord): void {
+    this.statusProvider.set(provider);
+    this.providerStatusMessage.set('');
+    this.providerStatusError.set(false);
+  }
+
+  protected closeProviderStatusEditor(): void {
+    if (!this.providerStatusUpdating()) this.statusProvider.set(null);
+  }
+
+  protected toggleProviderStatus(): void {
+    const provider = this.statusProvider();
+    if (!provider || this.providerStatusUpdating()) return;
+
+    this.providerStatusUpdating.set(true);
+    this.providerStatusMessage.set('');
+    this.providerStatusError.set(false);
+    this.administrationService
+      .changeProviderStatus(provider.id)
+      .pipe(finalize(() => this.providerStatusUpdating.set(false)))
+      .subscribe({
+        next: (response) => {
+          const result = this.firstResponse(response);
+          const hasError = String(result?.error ?? '') !== '0';
+          this.providerStatusMessage.set(result?.mensaje ?? result?.mensa ?? '');
+          this.providerStatusError.set(hasError);
+          if (hasError) return;
+
+          const nextStatus = provider.estado === 1 ? 0 : 1;
+          this.providers.update((providers) => providers.map((item) =>
+            item.id === provider.id ? { ...item, estado: nextStatus } : item,
+          ));
+          this.statusProvider.set({ ...provider, estado: nextStatus });
+        },
+        error: (error: { error?: { message?: string; mensaje?: string } }) => {
+          this.providerStatusMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo actualizar el estado del proveedor.');
+          this.providerStatusError.set(true);
+        },
+      });
   }
 
   protected goToProviderPage(page: number): void {
     if (page >= 1 && page <= this.providerTotalPages()) {
       this.providerPage.set(page);
     }
+  }
+
+  protected goToUserPage(page: number): void {
+    if (page >= 1 && page <= this.userTotalPages()) this.userPage.set(page);
   }
 
   protected submitProvider(): void {
@@ -152,6 +335,7 @@ export class AdministrationPage {
           this.responseError.set(String(result?.error ?? '') !== '0');
           if (String(result?.error ?? '') === '0') {
             this.providerForm.reset();
+            this.loadProviders();
           }
         },
         error: (error: { error?: { message?: string; mensaje?: string } }) => {
@@ -189,14 +373,79 @@ export class AdministrationPage {
     return this.providers().filter((provider) => provider.estado !== 1).length;
   }
 
-  private loadUsers(): void {
+  protected providerFieldInvalid(field: ProviderField): boolean {
+    const control = this.providerForm.controls[field];
+    return control.invalid && control.touched;
+  }
+
+  protected providerSubmitDisabled(): boolean {
+    return this.loading() || this.providerForm.invalid;
+  }
+
+  protected userFieldInvalid(field: UserField): boolean {
+    const control = this.userForm.controls[field];
+    return control.invalid && control.touched;
+  }
+
+  protected userPasswordMissing(): boolean {
+    return !this.editingUserId() && this.userForm.controls.password.touched && !this.userForm.controls.password.value.trim();
+  }
+
+  protected userSubmitDisabled(): boolean {
+    return this.loading() || this.userForm.invalid || (!this.editingUserId() && !this.userForm.controls.password.value.trim());
+  }
+
+  protected submitUser(): void {
+    if (this.userForm.invalid || (!this.editingUserId() && !this.userForm.controls.password.value.trim())) {
+      this.userForm.markAllAsTouched();
+      return;
+    }
+    const value = this.userForm.getRawValue();
+    this.loading.set(true);
+    this.responseMessage.set('');
+    this.responseError.set(false);
+    const request = this.editingUserId()
+      ? this.administrationService.updateUser({ s_id: this.editingUserId()!, s_nombre: value.nombre.trim(), s_email: value.correo.trim(), s_documento: value.identificador.trim() })
+      : this.administrationService.createUser({
+        s_nombre: value.nombre.trim(),
+        s_email: value.correo.trim(),
+        s_password: value.password,
+        s_documento: value.identificador.trim(),
+      });
+    request.pipe(finalize(() => this.loading.set(false))).subscribe({
+      next: (response) => {
+        const result = this.firstResponse(response);
+        this.responseMessage.set(result?.mensaje ?? result?.mensa ?? '');
+        this.responseError.set(String(result?.error ?? '') !== '0');
+        if (String(result?.error ?? '') === '0') {
+          const currentUser = this.authService.currentUser();
+          const editedId = this.editingUserId();
+          const matchesCurrentUser = Boolean(currentUser && editedId !== null &&
+            ((currentUser.id !== undefined && currentUser.id === editedId) ||
+              (!!currentUser.email && currentUser.email === this.editingUserEmail())));
+          if (matchesCurrentUser) {
+            this.authService.updateCurrentUser({ name: value.nombre.trim(), email: value.correo.trim() });
+          }
+          if (!this.editingUserId()) this.userForm.reset();
+          this.loadUsers();
+        }
+      },
+      error: (error: { error?: { message?: string; mensaje?: string } }) => {
+        this.responseMessage.set(error.error?.mensaje ?? error.error?.message ?? '');
+        this.responseError.set(true);
+      },
+    });
+  }
+
+  protected loadUsers(): void {
     this.usersLoading.set(true);
+    this.usersLoadError.set(false);
     this.administrationService
       .listUsers()
       .pipe(finalize(() => this.usersLoading.set(false)))
       .subscribe({
-        next: (response) => this.users.set(response[0] ?? []),
-        error: () => this.users.set([]),
+        next: (response) => { this.users.set(response[0] ?? []); this.userPage.set(1); },
+        error: () => { this.users.set([]); this.usersLoadError.set(true); },
       });
   }
 

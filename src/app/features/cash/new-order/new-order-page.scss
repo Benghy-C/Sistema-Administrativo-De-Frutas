@@ -11,13 +11,18 @@
 .card-heading > span { color: var(--text-muted); font-size: .78rem; }
 .order-info-grid { display: grid; grid-template-columns: minmax(14rem, 1.15fr) minmax(12rem, .85fr) minmax(17rem, 1fr); gap: 1rem; }
 .field { display: flex; min-width: 0; flex-direction: column; gap: .45rem; }
-.field > span { color: var(--text-strong); font-size: .8rem; font-weight: 700; }
+.field__label { display: flex; flex-direction: column; gap: .45rem; }
+.field > span, .field__label > span { color: var(--text-strong); font-size: .8rem; font-weight: 700; }
 .field b { color: var(--brand-terracotta); }
 .field em { color: var(--text-muted); font-style: normal; font-weight: 500; }
 .field select, .field input, .field textarea { width: 100%; min-height: 2.7rem; border: 1px solid var(--border-strong); border-radius: .5rem; background: white; color: var(--text-body); padding: .65rem .75rem; font: inherit; font-size: .88rem; }
 .field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235e7254' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-position: right .8rem center; background-repeat: no-repeat; background-size: 1rem; padding-right: 2.5rem; }
 .field textarea { height: 6rem; min-height: 6rem; max-height: 8rem; overflow: auto; resize: vertical; }
 .field select:focus-visible, .field input:focus-visible, .field textarea:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand-terracotta) 22%, transparent); outline-offset: 1px; border-color: var(--brand-terracotta); }
+.field--invalid select, .field--invalid input { border-color: var(--error); }
+.field-error { color: var(--error); font-size: .75rem; font-weight: 600; line-height: 1.35; }
+.provider-load-error { display: flex; align-items: center; gap: .65rem; }
+.provider-load-error .text-button { margin-left: auto; }
 .order-content-grid, .order-footer-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(16rem, .7fr); align-items: start; gap: 1rem; }
 .products-card { min-width: 0; }
 .product-selector { display: grid; grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem) auto; align-items: end; gap: .75rem; margin-bottom: 1rem; }
@@ -25,6 +30,7 @@
 .secondary-button, .save-button, .cancel-button, .text-button { display: inline-flex; min-height: 2.7rem; align-items: center; justify-content: center; gap: .45rem; border-radius: .5rem; cursor: pointer; font: inherit; font-size: .85rem; font-weight: 700; }
 .secondary-button { border: 1px solid var(--brand-terracotta); background: white; color: var(--brand-terracotta); padding: .6rem .85rem; }
 .secondary-button:hover { background: var(--terracotta-soft); }
+.secondary-button:disabled { border-color: var(--border-strong); background: var(--surface-panel); color: var(--text-muted); cursor: not-allowed; opacity: .7; }
 .secondary-button svg { width: 1rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; }
 .product-table { overflow: hidden; border: 1px solid var(--border-strong); border-radius: .65rem; }
 .product-row { display: grid; grid-template-columns: minmax(8rem, 1.3fr) minmax(8rem, 1fr) minmax(5rem, .7fr) minmax(6rem, .8fr) 3rem; align-items: center; gap: .75rem; min-height: 3.4rem; border-top: 1px solid var(--border-default); padding: .55rem .75rem; color: var(--text-body); font-size: .84rem; }
@@ -48,6 +54,7 @@
 .products-empty svg { width: 1.65rem; fill: none; stroke: var(--brand-sand); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
 .products-empty p { margin: .25rem 0 0; color: var(--text-body); font-weight: 700; }
 .products-empty span { font-size: .8rem; }
+.products-empty--invalid { border-color: var(--error); }
 .order-summary { position: sticky; top: 1rem; }
 .order-summary dl { display: grid; gap: .8rem; margin: 1.25rem 0; }
 .order-summary dl div { display: flex; justify-content: space-between; gap: 1rem; color: var(--text-body); font-size: .86rem; }
@@ -58,7 +65,7 @@
 .order-footer-main { min-width: 0; }
 .extra-cost { width: 100%; }
 .extra-cost .field { max-width: 17rem; }
-.form-message { margin: 0; color: var(--brand-green); font-size: .84rem; font-weight: 700; }
+.form-message { margin: 0; color: var(--text-body); font-size: .84rem; font-weight: 700; }
 .form-actions { display: flex; align-self: end; justify-content: flex-end; gap: .75rem; }
 .cancel-button { min-width: 8rem; border: 1px solid var(--border-strong); background: white; color: var(--text-body); padding: .65rem 1rem; }
 .save-button { min-width: 10rem; border: 1px solid var(--brand-terracotta); background: var(--brand-terracotta); color: white; padding: .65rem 1rem; }

@@ -10,7 +10,10 @@ interface BackendLoginRequest {
 }
 
 interface BackendUser {
+  id?: unknown;
   nombre?: unknown;
+  email?: unknown;
+  correo?: unknown;
 }
 
 interface BackendLoginError {
@@ -26,6 +29,8 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly loginUrl = '/api/auth/login';
   private readonly userNameStorageKey = 'sistema-frutas.authenticated-user-name';
+  private readonly userIdStorageKey = 'sistema-frutas.authenticated-user-id';
+  private readonly userEmailStorageKey = 'sistema-frutas.authenticated-user-email';
   private readonly user = signal<AuthenticatedUser | null>(this.restoreUser());
 
   readonly currentUser = this.user.asReadonly();
@@ -46,11 +51,31 @@ export class AuthService {
   logout(): void {
     this.user.set(null);
     sessionStorage.removeItem(this.userNameStorageKey);
+    sessionStorage.removeItem(this.userIdStorageKey);
+    sessionStorage.removeItem(this.userEmailStorageKey);
   }
 
+  updateCurrentUser(user: Pick<AuthenticatedUser, 'name' | 'email'>): void {
+    const current = this.user();
+    if (!current) return;
+    this.saveUser({ ...current, ...user });
+  }
+
+<<<<<<< HEAD
   private parseResponse(response: BackendLoginResponse): AuthenticatedUser {
     if (Array.isArray(response) && typeof response[0]?.nombre === 'string') {
       return { name: response[0].nombre };
+=======
+  private parseResponse(response: any): AuthenticatedUser {
+    if (response && response.token && response.cliente) {
+      const cliente = response.cliente as BackendUser;
+      const id = Number(cliente.id);
+      return {
+        name: String(cliente.nombre ?? ''),
+        ...(Number.isFinite(id) ? { id } : {}),
+        ...((cliente.email ?? cliente.correo) ? { email: String(cliente.email ?? cliente.correo) } : {}),
+      };
+>>>>>>> f26cf3e27f3ffffe1d0919c27ca9567cbdfe000c
     }
     if (response && response.mensaje) {
       throw new AuthError('invalid-credentials');
@@ -80,10 +105,15 @@ export class AuthService {
   private saveUser(user: AuthenticatedUser): void {
     this.user.set(user);
     sessionStorage.setItem(this.userNameStorageKey, user.name);
+    if (user.id !== undefined) sessionStorage.setItem(this.userIdStorageKey, String(user.id));
+    if (user.email) sessionStorage.setItem(this.userEmailStorageKey, user.email);
   }
 
   private restoreUser(): AuthenticatedUser | null {
     const name = sessionStorage.getItem(this.userNameStorageKey)?.trim();
-    return name ? { name } : null;
+    if (!name) return null;
+    const id = Number(sessionStorage.getItem(this.userIdStorageKey));
+    const email = sessionStorage.getItem(this.userEmailStorageKey)?.trim();
+    return { name, ...(Number.isFinite(id) ? { id } : {}), ...(email ? { email } : {}) };
   }
 }

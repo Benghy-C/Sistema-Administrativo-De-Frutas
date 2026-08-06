@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { startWith } from 'rxjs';
+import { finalize, startWith } from 'rxjs';
+
+import { NewOrderService, OrderProvider } from './new-order.service';
 
 interface ProductOption {
   id: number;
@@ -13,6 +15,8 @@ interface ProductOption {
 interface OrderProduct extends ProductOption {
   quantity: number;
 }
+
+type OrderField = 'provider' | 'date' | 'price' | 'extraCost';
 
 @Component({
   selector: 'app-new-order-page',
@@ -25,17 +29,21 @@ interface OrderProduct extends ProductOption {
 export class NewOrderPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly newOrderService = inject(NewOrderService);
   private readonly currencyFormatter = new Intl.NumberFormat('es-PE', {
     style: 'currency',
     currency: 'PEN',
   });
 
-  protected readonly providers = ['Frutas del Valle S.A.C.', 'Agrícola San José', 'Comercial La Huerta'];
+  protected readonly providers = signal<OrderProvider[]>([]);
+  protected readonly providersLoading = signal(true);
+  protected readonly providersLoadError = signal(false);
   protected readonly today = this.getLocalDateValue();
   protected readonly products: readonly ProductOption[] = [{ id: 1, name: 'Plátano', price: 0 }];
   protected readonly orderProducts = signal<OrderProduct[]>([]);
   protected readonly rowPriceInputs = signal<Record<number, string>>({});
   protected readonly message = signal('');
+  protected readonly showOrderValidation = signal(false);
   protected readonly orderForm = this.formBuilder.nonNullable.group({
     provider: ['', Validators.required],
     date: [this.today, Validators.required],
@@ -57,6 +65,34 @@ export class NewOrderPage {
     this.orderProducts().reduce((total, product) => total + product.quantity, 0),
   );
   protected readonly total = computed(() => this.subtotal() + (this.extraCostValue() || 0));
+
+  constructor() {
+    this.loadProviders();
+  }
+
+  protected fieldInvalid(field: OrderField): boolean {
+    const control = this.orderForm.controls[field];
+    return control.invalid && (control.touched || this.showOrderValidation());
+  }
+
+  protected hasProductsError(): boolean {
+    return this.showOrderValidation() && !this.orderProducts().length;
+  }
+
+  protected loadProviders(): void {
+    this.providersLoading.set(true);
+    this.providersLoadError.set(false);
+    this.newOrderService
+      .listActiveProviders()
+      .pipe(finalize(() => this.providersLoading.set(false)))
+      .subscribe({
+        next: (providers) => this.providers.set(providers),
+        error: () => {
+          this.providers.set([]);
+          this.providersLoadError.set(true);
+        },
+      });
+  }
 
   protected addProduct(): void {
     const product = this.products[0];
@@ -160,12 +196,13 @@ export class NewOrderPage {
   }
 
   protected saveOrder(): void {
+    this.showOrderValidation.set(true);
     this.orderForm.markAllAsTouched();
     if (this.orderForm.invalid || !this.orderProducts().length) {
-      this.message.set('Completa los campos obligatorios y agrega al menos un producto.');
+      this.message.set('Revisa los campos marcados y agrega al menos una fruta al pedido.');
       return;
     }
-    this.message.set('Pedido preparado correctamente. Se registrará al conectar el backend.');
+    this.message.set('El pedido está listo para registrarse cuando se conecte el servicio de compras.');
   }
 
   protected cancel(): void {

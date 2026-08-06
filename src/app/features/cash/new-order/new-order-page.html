@@ -11,8 +11,8 @@
     <section class="form-card order-info" aria-labelledby="order-info-title">
       <div class="card-heading"><h2 id="order-info-title">Información del pedido</h2><span>Campos obligatorios marcados con *</span></div>
       <div class="order-info-grid">
-        <label class="field"><span>Proveedor <b>*</b></span><select formControlName="provider"><option value="">Seleccionar proveedor...</option>@for (provider of providers; track provider) {<option [value]="provider">{{ provider }}</option>}</select></label>
-        <label class="field"><span>Fecha del pedido <b>*</b></span><input type="date" formControlName="date" [min]="today" /></label>
+        <div class="field" [class.field--invalid]="fieldInvalid('provider')"><label class="field__label" for="order-provider"><span>Proveedor <b>*</b></span><select id="order-provider" formControlName="provider" [attr.aria-invalid]="fieldInvalid('provider')" [attr.aria-describedby]="fieldInvalid('provider') ? 'provider-error' : null"><option value="">{{ providersLoading() ? 'Cargando proveedores…' : 'Seleccionar proveedor...' }}</option>@for (provider of providers(); track provider.id) {<option [value]="provider.id">{{ provider.nombre }}</option>}</select></label>@if (fieldInvalid('provider')) { <small id="provider-error" class="field-error">Selecciona un proveedor.</small> } @if (providersLoadError()) { <div class="provider-load-error"><small class="field-error">No se pudieron cargar los proveedores.</small><button class="text-button" type="button" (click)="loadProviders()">Reintentar</button></div> }</div>
+        <label class="field" [class.field--invalid]="fieldInvalid('date')"><span>Fecha del pedido <b>*</b></span><input type="date" formControlName="date" [min]="today" [attr.aria-invalid]="fieldInvalid('date')" [attr.aria-describedby]="fieldInvalid('date') ? 'date-error' : null" />@if (fieldInvalid('date')) { <small id="date-error" class="field-error">Indica la fecha del pedido.</small> }</label>
         <label class="field field--observations"><span>Observaciones <em>(opcional)</em></span><textarea formControlName="observations" rows="3" placeholder="Añade una observación para este pedido..."></textarea></label>
       </div>
     </section>
@@ -20,7 +20,7 @@
     <div class="order-content-grid">
       <section class="form-card products-card" aria-labelledby="products-title">
         <div class="card-heading"><h2 id="products-title">Productos del pedido</h2><span>{{ productCount() }} cajas agregadas</span></div>
-        <div class="product-selector"><div class="field"><span>Selección de fruta</span><div class="single-product">Plátano</div></div><label class="field"><span>Precio por caja (S/)</span><input type="text" inputmode="numeric" autocomplete="off" formControlName="price" placeholder="0.00" (input)="formatMoneyInput($event)" (blur)="formatMoneyBlur($event)" /></label><button class="secondary-button" type="button" (click)="addProduct()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Agregar fruta</button></div>
+        <div class="product-selector"><div class="field"><span>Selección de fruta</span><div class="single-product">Plátano</div></div><label class="field" [class.field--invalid]="fieldInvalid('price')"><span>Precio por caja (S/) <b>*</b></span><input type="text" inputmode="numeric" autocomplete="off" formControlName="price" placeholder="0.00" (input)="formatMoneyInput($event)" (blur)="formatMoneyBlur($event)" [attr.aria-invalid]="fieldInvalid('price')" [attr.aria-describedby]="fieldInvalid('price') ? 'price-error' : null" />@if (fieldInvalid('price')) { <small id="price-error" class="field-error">Ingresa un precio mayor a S/ 0.00.</small> }</label><button class="secondary-button" type="button" (click)="addProduct()" [disabled]="orderForm.controls.price.invalid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Agregar fruta</button></div>
         @if (orderProducts().length) {
           <div class="product-table" role="table" aria-label="Productos seleccionados">
             <div class="product-row product-row--head" role="row"><span>Fruta</span><span>Cantidad (caja)</span><span>Precio</span><span>Subtotal</span><span>Acciones</span></div>
@@ -29,7 +29,7 @@
             }
           </div>
           <div class="products-footer"><button class="text-button" type="button" (click)="clearProducts()">Limpiar lista</button><span>Total de productos: <strong>{{ productCount() }}</strong></span></div>
-        } @else {<div class="products-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5" /></svg><p>Aún no has agregado productos.</p><span>Selecciona una fruta para comenzar el pedido.</span></div>}
+        } @else {<div class="products-empty" [class.products-empty--invalid]="hasProductsError()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5" /></svg><p>Aún no has agregado productos.</p><span>Selecciona una fruta para comenzar el pedido.</span>@if (hasProductsError()) { <small class="field-error">Agrega al menos una fruta al pedido.</small> }</div>}
       </section>
 
       <aside class="form-card order-summary" aria-labelledby="summary-title"><h2 id="summary-title">Resumen del pedido</h2><dl><div><dt>Subtotal</dt><dd>{{ formatCurrency(subtotal()) }}</dd></div><div><dt>Costos extra</dt><dd>{{ formatCurrency(extraCostValue() || 0) }}</dd></div></dl><div class="summary-total"><span>Total</span><strong>{{ formatCurrency(total()) }}</strong></div><p class="summary-note">El pedido quedará preparado para registrarse como <strong>Completado</strong>.</p></aside>
@@ -37,7 +37,7 @@
 
     <div class="order-footer-grid">
       <div class="order-footer-main">
-        <section class="form-card extra-cost"><label class="field"><span>Costos extra <em>(opcional)</em></span><input type="number" min="0" step="0.01" formControlName="extraCost" placeholder="S/ 0.00" /></label></section>
+        <section class="form-card extra-cost"><label class="field" [class.field--invalid]="fieldInvalid('extraCost')"><span>Costos extra <em>(opcional)</em></span><input type="number" min="0" step="0.01" formControlName="extraCost" placeholder="0.00" [attr.aria-invalid]="fieldInvalid('extraCost')" [attr.aria-describedby]="fieldInvalid('extraCost') ? 'extra-cost-error' : null" />@if (fieldInvalid('extraCost')) { <small id="extra-cost-error" class="field-error">El costo extra no puede ser negativo.</small> }</label></section>
         @if (message()) { <p class="form-message" role="status">{{ message() }}</p> }
       </div>
       <footer class="form-actions"><button class="cancel-button" type="button" (click)="cancel()">Cancelar</button><button class="save-button" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" /></svg>Guardar pedido</button></footer>

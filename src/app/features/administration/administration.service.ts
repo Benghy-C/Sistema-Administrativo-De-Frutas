@@ -18,6 +18,7 @@ export interface UserRecord {
   name: string;
   email: string;
   identificador: string;
+  estado?: number;
 }
 
 export interface BackendMessage {
@@ -31,6 +32,10 @@ export interface BackendMessage {
 export class AdministrationService {
   private readonly http = inject(HttpClient);
 
+  listProviders(): Observable<ProviderRecord[][]> {
+    return this.http.get<ProviderRecord[][]>('/api/provedor/index');
+  }
+
   createProvider(payload: {
     s_nombre: string;
     s_cel: string;
@@ -41,7 +46,23 @@ export class AdministrationService {
     return this.http.post<BackendMessage[][]>('/api/provedor/store', payload);
   }
 
+  changeProviderStatus(id: number): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/provedor/cambiar-estado', { s_id: id });
+  }
+
   listUsers(): Observable<UserRecord[][]> {
     return this.http.post<UserRecord[][]>('/api/auth/listar-usuarios', { s_nada: 'listar' });
+  }
+
+  createUser(payload: { s_nombre: string; s_email: string; s_password: string; s_documento: string }): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/auth/make/user', payload);
+  }
+
+  updateUser(payload: { s_id: number; s_nombre: string; s_email: string; s_documento: string }): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/auth/update/user', payload);
+  }
+
+  changeUserStatus(id: number): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/auth/cambiar-estado/user', { s_id_user: id });
   }
 }
