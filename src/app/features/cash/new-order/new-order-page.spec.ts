@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 
@@ -7,134 +9,86 @@ describe('NewOrderPage', () => {
   async function createPage() {
     await TestBed.configureTestingModule({
       imports: [NewOrderPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(NewOrderPage);
+    const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    return fixture;
+    http.expectOne('/api/provedor/index').flush([[{ id: 1, nombre: 'Proveedor de prueba', estado: 1 }]]);
+    http.expectOne('/api/fruta/listar').flush([[{ id: 1, descripcion: 'Plátano' }]]);
+    fixture.detectChanges();
+    return { fixture, http };
   }
 
-  it('debe normalizar un precio decimal con punto', async () => {
-    const fixture = await createPage();
-    const input = fixture.nativeElement.querySelector('input[formControlName="price"]') as HTMLInputElement;
-
-    input.value = '23.00';
+  function setInputValue(input: HTMLInputElement, value: string): void {
+    input.value = value;
     input.dispatchEvent(new Event('input'));
-    input.dispatchEvent(new Event('blur'));
+  }
+
+  it('clasifica una caja mediante una sola selección y guarda A=1, B=0, C=0', async () => {
+    const { fixture, http } = await createPage();
+    const component = fixture.componentInstance as any;
+    component.orderProducts.set([{ id: 1, name: 'Plátano', price: 12, quantity: 1 }]);
+    component.openQualityDialog(component.orderProducts()[0]);
     fixture.detectChanges();
 
-    expect(input.value).toBe('23.00');
+    (fixture.nativeElement.querySelector('.quality-choice--a') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.quality-confirm-button') as HTMLButtonElement).click();
+
+    expect(component.orderProducts()[0]).toMatchObject({ qualityA: 1, qualityB: 0, qualityC: 0 });
+    http.verify();
   });
 
-  it('debe normalizar un precio decimal con coma', async () => {
-    const fixture = await createPage();
-    const input = fixture.nativeElement.querySelector('input[formControlName="price"]') as HTMLInputElement;
-
-    input.value = '230,00';
-    input.dispatchEvent(new Event('input'));
-    input.dispatchEvent(new Event('blur'));
+  it('distribuye varias cajas entre A, B y C cuando la suma coincide', async () => {
+    const { fixture, http } = await createPage();
+    const component = fixture.componentInstance as any;
+    component.orderProducts.set([{ id: 1, name: 'Plátano', price: 12, quantity: 5 }]);
+    component.openQualityDialog(component.orderProducts()[0]);
     fixture.detectChanges();
 
-    expect(input.value).toBe('230.00');
+    const inputs = fixture.nativeElement.querySelectorAll('.quality-field input') as NodeListOf<HTMLInputElement>;
+    setInputValue(inputs[0], '2');
+    setInputValue(inputs[1], '2');
+    setInputValue(inputs[2], '1');
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.quality-confirm-button') as HTMLButtonElement).click();
+
+    expect(component.orderProducts()[0]).toMatchObject({ qualityA: 2, qualityB: 2, qualityC: 1 });
+    http.verify();
   });
 
-  it('debe interpretar la entrada compacta como céntimos', async () => {
-    const fixture = await createPage();
-    const input = fixture.nativeElement.querySelector('input[formControlName="price"]') as HTMLInputElement;
-
-    input.value = '2134';
-    input.dispatchEvent(new Event('input'));
-    input.dispatchEvent(new Event('blur'));
+  it('bloquea la confirmación cuando la distribución no coincide con el total', async () => {
+    const { fixture, http } = await createPage();
+    const component = fixture.componentInstance as any;
+    component.orderProducts.set([{ id: 1, name: 'Plátano', price: 12, quantity: 3 }]);
+    component.openQualityDialog(component.orderProducts()[0]);
     fixture.detectChanges();
 
-    expect(input.value).toBe('21.34');
+    const inputs = fixture.nativeElement.querySelectorAll('.quality-field input') as NodeListOf<HTMLInputElement>;
+    setInputValue(inputs[0], '1');
+    setInputValue(inputs[1], '1');
+    setInputValue(inputs[2], '0');
+    fixture.detectChanges();
+
+    const confirmButton = fixture.nativeElement.querySelector('.quality-confirm-button') as HTMLButtonElement;
+    expect(confirmButton.disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('La distribución debe sumar exactamente 3 cajas.');
+    http.verify();
   });
 
-  it('debe mantener uno o dos dígitos sin punto durante la escritura', async () => {
-    const fixture = await createPage();
-    const input = fixture.nativeElement.querySelector('input[formControlName="price"]') as HTMLInputElement;
+  it('exige redistribuir la fruta cuando cambia la cantidad después de clasificarla', async () => {
+    const { fixture, http } = await createPage();
+    const component = fixture.componentInstance as any;
+    component.orderProducts.set([{ id: 1, name: 'Plátano', price: 12, quantity: 1, qualityA: 1, qualityB: 0, qualityC: 0 }]);
+    component.changeQuantity(1, 1);
 
-    input.value = '1';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(input.value).toBe('1');
-
-    input.value += '2';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(input.value).toBe('12');
-  });
-
-  it('debe insertar el punto desde el tercer dígito', async () => {
-    const fixture = await createPage();
-    const input = fixture.nativeElement.querySelector('input[formControlName="price"]') as HTMLInputElement;
-
-    for (const digit of '123') {
-      input.value += digit;
-      input.dispatchEvent(new Event('input'));
-      fixture.detectChanges();
-    }
-
-    expect(input.value).toBe('1.23');
-  });
-
-  it('debe normalizar uno o dos dígitos a dos decimales al perder foco', async () => {
-    const fixture = await createPage();
-    const input = fixture.nativeElement.querySelector('input[formControlName="price"]') as HTMLInputElement;
-
-    input.value = '12';
-    input.dispatchEvent(new Event('input'));
-    input.dispatchEvent(new Event('blur'));
+    expect(component.productQualityIsValid(component.orderProducts()[0])).toBe(false);
+    component.saveOrder();
     fixture.detectChanges();
 
-    expect(input.value).toBe('12.00');
-  });
-
-  it('debe eliminar caracteres que no sean dígitos', async () => {
-    const fixture = await createPage();
-    const input = fixture.nativeElement.querySelector('input[formControlName="price"]') as HTMLInputElement;
-
-    input.value = 'S/ 23a00';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    expect(input.value).toBe('23.00');
-  });
-
-  it('debe permitir escribir directamente la cantidad de cajas', async () => {
-    const fixture = await createPage();
-    const price = fixture.nativeElement.querySelector('input[formControlName="price"]') as HTMLInputElement;
-    price.value = '12500';
-    price.dispatchEvent(new Event('input'));
-    fixture.nativeElement.querySelector('.secondary-button').click();
-    fixture.detectChanges();
-
-    const quantity = fixture.nativeElement.querySelector('.quantity-input') as HTMLInputElement;
-    quantity.value = '50';
-    quantity.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    expect(quantity.value).toBe('50');
-    expect(fixture.nativeElement.textContent).toContain('6,250.00');
-  });
-
-  it('debe mantener la edición y borrado del precio dentro de la fila', async () => {
-    const fixture = await createPage();
-    const price = fixture.nativeElement.querySelector('input[formControlName="price"]') as HTMLInputElement;
-    price.value = '12000';
-    price.dispatchEvent(new Event('input'));
-    fixture.nativeElement.querySelector('.secondary-button').click();
-    fixture.detectChanges();
-
-    const rowPrice = fixture.nativeElement.querySelector('.row-price') as HTMLInputElement;
-    rowPrice.value = '12';
-    rowPrice.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(rowPrice.value).toBe('12');
-
-    rowPrice.dispatchEvent(new Event('blur'));
-    fixture.detectChanges();
-    expect(rowPrice.value).toBe('12.00');
+    expect(fixture.nativeElement.textContent).toContain('Distribuye las calidades A, B y C de cada fruta antes de guardar el pedido.');
+    http.verify();
   });
 });

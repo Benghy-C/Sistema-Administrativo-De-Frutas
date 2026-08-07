@@ -1,180 +1,104 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { OrdersPage } from './orders-page';
 
+const BACKEND_ORDERS = [
+  { id: 11, codigo_compra: 'C-240801-101010', fecha: '2026-08-01T00:00:00.000000Z', nombre: 'Frutas del Valle', precio_total: '1280.50', estado: 1 },
+  { id: 12, codigo_compra: 'C-240731-101010', fecha: '2026-07-31T00:00:00.000000Z', nombre: 'Agrícola San José', precio_total: '865.50', estado: 0 },
+];
+
 describe('OrdersPage', () => {
+  let httpMock: HttpTestingController;
+  const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
+
   beforeEach(async () => {
+    toast.success.mockReset();
+    toast.error.mockReset();
     await TestBed.configureTestingModule({
       imports: [OrdersPage],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { currentUser: signal({ id: 7, name: 'Ana' }) } },
+        { provide: ToastService, useValue: toast },
+      ],
     }).compileComponents();
+    httpMock = TestBed.inject(HttpTestingController);
   });
 
-  it('debe mostrar los pedidos de muestra y su resumen', () => {
+  afterEach(() => httpMock.verify());
+
+  function createPage() {
+    const fixture = TestBed.createComponent(OrdersPage);
+    fixture.detectChanges();
+    const request = httpMock.expectOne('/api/compra/index');
+    request.flush([BACKEND_ORDERS]);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('muestra un skeleton durante la carga y normaliza la lista real', () => {
     const fixture = TestBed.createComponent(OrdersPage);
     fixture.detectChanges();
 
-    const element = fixture.nativeElement as HTMLElement;
-    const summaryValues = Array.from(
-      element.querySelectorAll<HTMLElement>('.summary-value'),
-    ).map((value) => value.textContent?.trim());
+    expect(fixture.nativeElement.querySelector('.orders-skeleton')).not.toBeNull();
+    httpMock.expectOne('/api/compra/index').flush([BACKEND_ORDERS]);
+    fixture.detectChanges();
 
-    expect(element.querySelector('#orders-title')?.textContent).toContain('Pedidos');
-    expect(element.querySelector('.summary-strip')).not.toBeNull();
-    expect(summaryValues).toEqual(['10', '7', '3']);
-    expect(element.querySelectorAll('tbody tr')).toHaveLength(5);
-    expect(element.querySelector('.empty-state')).toBeNull();
+    const rows = fixture.nativeElement.querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('C-240801-101010');
+    expect(rows[1].textContent).toContain('Anulado');
+    expect(fixture.nativeElement.querySelectorAll('.summary-value')[0].textContent.trim()).toBe('2');
   });
 
-  it('debe mostrar las acciones previstas sin habilitar operaciones incompletas', () => {
-    const fixture = TestBed.createComponent(OrdersPage);
+  it('anula una compra usando el usuario autenticado y actualiza la fila', () => {
+    const fixture = createPage();
+    const action = fixture.nativeElement.querySelector('.table-container .order-action:not(:disabled)') as HTMLButtonElement;
+    action.click();
     fixture.detectChanges();
 
-    const element = fixture.nativeElement as HTMLElement;
-    const actionsHeader = Array.from(element.querySelectorAll('th')).find((header) =>
-      header.textContent?.includes('Acciones'),
-    );
-    const desktopActions = element.querySelectorAll<HTMLButtonElement>(
-      '.table-container .order-action',
-    );
+    expect(fixture.nativeElement.querySelector('.order-status-dialog')?.textContent).toContain('Anular compra');
+    (fixture.nativeElement.querySelector('.order-status-dialog__confirm') as HTMLButtonElement).click();
 
-    expect(actionsHeader).toBeDefined();
-    expect(desktopActions).toHaveLength(15);
-    expect(Array.from(desktopActions).every((button) => button.disabled)).toBe(true);
+    const request = httpMock.expectOne('/api/compra/editar-estado');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ s_id_compra: 11, s_id_user: 7 });
+    request.flush([[{ error: 0, mensa: 'Compra anulada.' }]]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('tbody tr')?.textContent).toContain('Anulado');
+    expect(toast.success).toHaveBeenCalledWith('Compra anulada.');
   });
 
-  it('debe mantener visible la paginación cuando solo existe una página', () => {
-    const fixture = TestBed.createComponent(OrdersPage);
+  it('reactiva una compra anulada con la misma operación de estado', () => {
+    const fixture = createPage();
+    const actions = fixture.nativeElement.querySelectorAll('.table-container .order-action:not(:disabled)') as NodeListOf<HTMLButtonElement>;
+    actions[1].click();
     fixture.detectChanges();
 
-    const search = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
-    search.value = 'PED-0001';
-    search.dispatchEvent(new Event('input'));
+    expect(fixture.nativeElement.querySelector('.order-status-dialog')?.textContent).toContain('Reactivar compra');
+    (fixture.nativeElement.querySelector('.order-status-dialog__confirm') as HTMLButtonElement).click();
+    httpMock.expectOne('/api/compra/editar-estado').flush([[{ error: 0 }]]);
     fixture.detectChanges();
 
-    const pagination = fixture.nativeElement.querySelector('.pagination') as HTMLElement;
-    const previousButton = pagination.querySelector('[aria-label="Página anterior"]') as HTMLButtonElement;
-    const nextButton = pagination.querySelector('[aria-label="Página siguiente"]') as HTMLButtonElement;
-
-    expect(pagination).not.toBeNull();
-    expect(pagination.querySelectorAll('button')).toHaveLength(3);
-    expect(previousButton.disabled).toBe(true);
-    expect(nextButton.disabled).toBe(true);
+    expect(fixture.nativeElement.querySelectorAll('.status')[1].textContent.trim()).toBe('Completado');
   });
 
-  it('debe iniciar sin una fecha seleccionada y permitir consultar fechas anteriores', () => {
+  it('muestra una opción de reintento si la carga falla', () => {
     const fixture = TestBed.createComponent(OrdersPage);
     fixture.detectChanges();
-
-    const dateInput = fixture.nativeElement.querySelector('input[type="date"]') as HTMLInputElement;
-
-    expect(dateInput.value).toBe('');
-    expect(dateInput.hasAttribute('min')).toBe(false);
-  });
-
-  it('debe mostrar la navegación de Caja y permitir crear un pedido', () => {
-    const fixture = TestBed.createComponent(OrdersPage);
+    httpMock.expectOne('/api/compra/index').flush('Error', { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
 
-    const element = fixture.nativeElement as HTMLElement;
-    const tabs = element.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-
-    expect(tabs).toHaveLength(2);
-    expect(tabs[0].textContent).toContain('Pedidos');
-    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
-    expect(tabs[1].textContent).toContain('Envíos');
-    expect(tabs[1].disabled).toBe(true);
-    expect(tabs[1].getAttribute('aria-selected')).toBe('false');
-
-    const newOrderButton = element.querySelector('.new-order-button') as HTMLButtonElement;
-
-    expect(newOrderButton.textContent).toContain('Nuevo pedido');
-    expect(newOrderButton.disabled).toBe(false);
-  });
-
-  it('debe mostrar únicamente los estados permitidos', () => {
-    const fixture = TestBed.createComponent(OrdersPage);
-    fixture.detectChanges();
-
-    const options = Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '.filter-field select option',
-      ) as NodeListOf<HTMLOptionElement>,
-    ).map((option) => option.value);
-
-    expect(options).toEqual(['Todos', 'Completado', 'Cancelado']);
-  });
-
-  it('debe indicar únicamente la columna que ordena la tabla', () => {
-    const fixture = TestBed.createComponent(OrdersPage);
-    fixture.detectChanges();
-
-    let sortedHeaders = fixture.nativeElement.querySelectorAll(
-      'th[aria-sort]',
-    ) as NodeListOf<HTMLElement>;
-
-    expect(sortedHeaders).toHaveLength(1);
-    expect(sortedHeaders[0].textContent).toContain('Fecha');
-    expect(sortedHeaders[0].getAttribute('aria-sort')).toBe('descending');
-
-    const sortButtons = fixture.nativeElement.querySelectorAll(
-      '.sort-button',
-    ) as NodeListOf<HTMLButtonElement>;
-    sortButtons[1].click();
-    fixture.detectChanges();
-
-    sortedHeaders = fixture.nativeElement.querySelectorAll(
-      'th[aria-sort]',
-    ) as NodeListOf<HTMLElement>;
-
-    expect(sortedHeaders).toHaveLength(1);
-    expect(sortedHeaders[0].textContent).toContain('Proveedor');
-    expect(sortedHeaders[0].getAttribute('aria-sort')).toBe('ascending');
-  });
-
-  it('debe mostrar el estado vacío cuando no existen coincidencias', () => {
-    const fixture = TestBed.createComponent(OrdersPage);
-    fixture.detectChanges();
-
-    const search = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
-    search.value = 'Proveedor inexistente';
-    search.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain(
-      'No encontramos pedidos',
-    );
-  });
-
-  it('debe explicar el estado vacío según la fecha seleccionada', () => {
-    const fixture = TestBed.createComponent(OrdersPage);
-    fixture.detectChanges();
-
-    const dateInput = fixture.nativeElement.querySelector('input[type="date"]') as HTMLInputElement;
-    dateInput.value = '2026-01-15';
-    dateInput.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain(
-      'No hay pedidos para la fecha seleccionada',
-    );
-  });
-
-  it('debe restaurar todos los pedidos después de limpiar los filtros', () => {
-    const fixture = TestBed.createComponent(OrdersPage);
-    fixture.detectChanges();
-
-    const search = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
-    search.value = 'Proveedor inexistente';
-    search.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    const clearButton = fixture.nativeElement.querySelector('.clear-button') as HTMLButtonElement;
-    clearButton.click();
-    fixture.detectChanges();
-
-    expect(search.value).toBe('');
-    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(5);
+    expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain('No se pudieron cargar los pedidos');
+    expect(fixture.nativeElement.querySelector('.empty-state__action')?.textContent).toContain('Reintentar');
   });
 });

@@ -1,4 +1,4 @@
-export type OrderStatus = 'Completado' | 'Cancelado';
+export type OrderStatus = 'Completado' | 'Anulado';
 export type OrderSortField = 'date' | 'provider' | 'total';
 export type SortDirection = 'asc' | 'desc';
 

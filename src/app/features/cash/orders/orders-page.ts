@@ -2,10 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { map, startWith } from 'rxjs';
+import { finalize, map, startWith } from 'rxjs';
 
+import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { Order, OrderSortField, OrderStatus, SortDirection } from './order.models';
-import { ORDERS_MOCK } from './orders.mock';
+import { OrdersService } from './orders.service';
 
 type StatusFilter = OrderStatus | 'Todos';
 
@@ -20,7 +22,9 @@ type StatusFilter = OrderStatus | 'Todos';
 export class OrdersPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
-  private readonly orders: readonly Order[] = ORDERS_MOCK;
+  private readonly ordersService = inject(OrdersService);
+  private readonly authService = inject(AuthService);
+  private readonly toastService = inject(ToastService);
   private readonly pageSize = 5;
   private readonly today = this.getLocalDateValue();
   private readonly providerCollator = new Intl.Collator('es', {
@@ -39,6 +43,11 @@ export class OrdersPage {
   });
 
   protected readonly currentPage = signal(1);
+  protected readonly orders = signal<Order[]>([]);
+  protected readonly ordersLoading = signal(true);
+  protected readonly ordersLoadError = signal(false);
+  protected readonly selectedOrder = signal<Order | null>(null);
+  protected readonly statusChanging = signal(false);
   protected readonly sortField = signal<OrderSortField>('date');
   protected readonly sortDirection = signal<SortDirection>('desc');
   protected readonly filterForm = this.formBuilder.nonNullable.group({
@@ -55,11 +64,13 @@ export class OrdersPage {
     { initialValue: this.filterForm.getRawValue() },
   );
 
+  protected readonly canChangeOrderStatus = computed(() => Number.isFinite(this.authService.currentUser()?.id));
+
   protected readonly filteredOrders = computed(() => {
     const filters = this.filters();
     const search = this.normalize(filters.search);
 
-    return this.orders.filter((order) => {
+    return this.orders().filter((order) => {
       const matchesSearch =
         !search ||
         this.normalize(order.code).includes(search) ||
@@ -76,7 +87,7 @@ export class OrdersPage {
     () => this.filteredOrders().filter((order) => order.status === 'Completado').length,
   );
   protected readonly cancelledOrders = computed(
-    () => this.filteredOrders().filter((order) => order.status === 'Cancelado').length,
+    () => this.filteredOrders().filter((order) => order.status === 'Anulado').length,
   );
 
   protected readonly sortedOrders = computed(() => {
@@ -156,6 +167,28 @@ export class OrdersPage {
     return 'Cuando se registre el primer pedido, aparecerá en esta lista.';
   });
 
+  constructor() {
+    this.loadOrders();
+  }
+
+  protected loadOrders(): void {
+    this.ordersLoading.set(true);
+    this.ordersLoadError.set(false);
+    this.ordersService
+      .listOrders()
+      .pipe(finalize(() => this.ordersLoading.set(false)))
+      .subscribe({
+        next: (orders) => {
+          this.orders.set(orders);
+          this.resetPage();
+        },
+        error: () => {
+          this.orders.set([]);
+          this.ordersLoadError.set(true);
+        },
+      });
+  }
+
   protected resetPage(): void {
     this.currentPage.set(1);
   }
@@ -212,6 +245,51 @@ export class OrdersPage {
 
   protected openNewOrder(): void {
     void this.router.navigate(['/caja/pedidos/nuevo']);
+  }
+
+  protected openStatusDialog(order: Order): void {
+    if (!this.canChangeOrderStatus()) {
+      this.toastService.error('No se pudo identificar al usuario autenticado para actualizar la compra.');
+      return;
+    }
+    this.selectedOrder.set(order);
+  }
+
+  protected closeStatusDialog(): void {
+    if (!this.statusChanging()) this.selectedOrder.set(null);
+  }
+
+  protected confirmStatusChange(): void {
+    const order = this.selectedOrder();
+    const userId = this.authService.currentUser()?.id;
+    if (!order || !Number.isFinite(userId) || this.statusChanging()) return;
+
+    this.statusChanging.set(true);
+    this.ordersService
+      .changeOrderStatus(order.id, userId!)
+      .pipe(finalize(() => this.statusChanging.set(false)))
+      .subscribe({
+        next: (response) => {
+          if (response.error !== undefined && Number(response.error) !== 0) {
+            this.toastService.error(String(response.mensa ?? 'No se pudo actualizar el estado de la compra.'));
+            return;
+          }
+
+          const nextStatus: OrderStatus = order.status === 'Completado' ? 'Anulado' : 'Completado';
+          this.orders.update((orders) => orders.map((item) => item.id === order.id ? { ...item, status: nextStatus } : item));
+          this.selectedOrder.set(null);
+          this.toastService.success(String(response.mensa ?? `Compra ${order.code} ${nextStatus === 'Anulado' ? 'anulada' : 'reactivada'} correctamente.`));
+        },
+        error: () => this.toastService.error('No se pudo actualizar el estado de la compra. Inténtalo nuevamente.'),
+      });
+  }
+
+  protected statusActionLabel(order: Order): string {
+    return order.status === 'Completado' ? 'Anular compra' : 'Reactivar compra';
+  }
+
+  protected isActiveOrder(order: Order): boolean {
+    return order.status === 'Completado';
   }
 
   protected goToPage(page: number): void {

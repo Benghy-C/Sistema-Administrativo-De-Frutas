@@ -4,7 +4,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize, startWith } from 'rxjs';
 
-import { NewOrderService, OrderProvider } from './new-order.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { CreateOrderRequest, NewOrderService, OrderFruit, OrderProvider } from './new-order.service';
 
 interface ProductOption {
   id: number;
@@ -14,9 +15,20 @@ interface ProductOption {
 
 interface OrderProduct extends ProductOption {
   quantity: number;
+  qualityA?: number;
+  qualityB?: number;
+  qualityC?: number;
 }
 
-type OrderField = 'provider' | 'date' | 'price' | 'extraCost';
+interface QualityInputs {
+  a: string;
+  b: string;
+  c: string;
+}
+
+type QualityKey = keyof QualityInputs;
+
+type OrderField = 'provider' | 'date' | 'fruit' | 'price' | 'extraCost';
 
 @Component({
   selector: 'app-new-order-page',
@@ -30,6 +42,7 @@ export class NewOrderPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly newOrderService = inject(NewOrderService);
+  private readonly toastService = inject(ToastService);
   private readonly currencyFormatter = new Intl.NumberFormat('es-PE', {
     style: 'currency',
     currency: 'PEN',
@@ -38,17 +51,24 @@ export class NewOrderPage {
   protected readonly providers = signal<OrderProvider[]>([]);
   protected readonly providersLoading = signal(true);
   protected readonly providersLoadError = signal(false);
+  protected readonly fruits = signal<OrderFruit[]>([]);
+  protected readonly fruitsLoading = signal(true);
+  protected readonly fruitsLoadError = signal(false);
   protected readonly today = this.getLocalDateValue();
-  protected readonly products: readonly ProductOption[] = [{ id: 1, name: 'Plátano', price: 0 }];
   protected readonly orderProducts = signal<OrderProduct[]>([]);
   protected readonly rowPriceInputs = signal<Record<number, string>>({});
+  protected readonly qualityDialogProduct = signal<OrderProduct | null>(null);
+  protected readonly qualityInputs = signal<QualityInputs>({ a: '', b: '', c: '' });
+  protected readonly singleBoxQuality = signal<QualityKey | null>(null);
   protected readonly message = signal('');
+  protected readonly savingOrder = signal(false);
   protected readonly showOrderValidation = signal(false);
   protected readonly orderForm = this.formBuilder.nonNullable.group({
     provider: ['', Validators.required],
     date: [this.today, Validators.required],
     observations: [''],
     extraCost: [0, [Validators.min(0)]],
+    fruit: ['', Validators.required],
     price: ['', [Validators.required, Validators.min(0.01)]],
   });
   protected readonly extraCostValue = toSignal(
@@ -65,9 +85,27 @@ export class NewOrderPage {
     this.orderProducts().reduce((total, product) => total + product.quantity, 0),
   );
   protected readonly total = computed(() => this.subtotal() + (this.extraCostValue() || 0));
+  protected readonly qualityValues = computed(() => ({
+    a: this.toQualityNumber(this.qualityInputs().a),
+    b: this.toQualityNumber(this.qualityInputs().b),
+    c: this.toQualityNumber(this.qualityInputs().c),
+  }));
+  protected readonly qualityFieldsValid = computed(() => Object.values(this.qualityValues()).every((value) => value !== null));
+  protected readonly distributedQuantity = computed(() => {
+    const values = this.qualityValues();
+    return (values.a ?? 0) + (values.b ?? 0) + (values.c ?? 0);
+  });
+  protected readonly pendingQuantity = computed(() => (this.qualityDialogProduct()?.quantity ?? 0) - this.distributedQuantity());
+  protected readonly qualityDistributionValid = computed(() =>
+    this.qualityFieldsValid()
+    && this.qualityDialogProduct() !== null
+    && this.distributedQuantity() === this.qualityDialogProduct()!.quantity,
+  );
+  protected readonly isSingleBoxQuality = computed(() => this.qualityDialogProduct()?.quantity === 1);
 
   constructor() {
     this.loadProviders();
+    this.loadFruits();
   }
 
   protected fieldInvalid(field: OrderField): boolean {
@@ -90,18 +128,42 @@ export class NewOrderPage {
         error: () => {
           this.providers.set([]);
           this.providersLoadError.set(true);
+          this.toastService.error('No se pudieron cargar los proveedores. Puedes reintentar.');
+        },
+      });
+  }
+
+  protected loadFruits(): void {
+    this.fruitsLoading.set(true);
+    this.fruitsLoadError.set(false);
+    this.newOrderService
+      .listOrderFruits()
+      .pipe(finalize(() => this.fruitsLoading.set(false)))
+      .subscribe({
+        next: (fruits) => this.fruits.set(fruits),
+        error: () => {
+          this.fruits.set([]);
+          this.fruitsLoadError.set(true);
+          this.toastService.error('No se pudo cargar la fruta. Puedes reintentar.');
         },
       });
   }
 
   protected addProduct(): void {
-    const product = this.products[0];
+    const fruitId = Number(this.orderForm.controls.fruit.value);
+    const fruit = this.fruits().find((item) => item.id === fruitId);
     const price = Number(this.orderForm.controls.price.value);
+    if (!fruit) {
+      this.orderForm.controls.fruit.markAsTouched();
+      this.message.set('Selecciona el plátano antes de agregarlo al pedido.');
+      return;
+    }
     if (!price || price <= 0) {
       this.orderForm.controls.price.markAsTouched();
       this.message.set('Ingresa un precio válido por caja antes de agregar el plátano.');
       return;
     }
+    const product: ProductOption = { id: fruit.id, name: fruit.descripcion, price };
 
     this.orderProducts.update((items) => {
       const existing = items.find((item) => item.id === product.id);
@@ -195,14 +257,104 @@ export class NewOrderPage {
     this.rowPriceInputs.set({});
   }
 
+  protected openQualityDialog(product: OrderProduct): void {
+    const initialValue = product.quantity === 1 ? '' : '0';
+    this.qualityDialogProduct.set(product);
+    this.qualityInputs.set({
+      a: product.qualityA?.toString() ?? initialValue,
+      b: product.qualityB?.toString() ?? initialValue,
+      c: product.qualityC?.toString() ?? initialValue,
+    });
+    this.singleBoxQuality.set(product.quantity === 1 ? this.getSingleBoxQuality(product) : null);
+  }
+
+  protected closeQualityDialog(): void {
+    this.qualityDialogProduct.set(null);
+    this.singleBoxQuality.set(null);
+  }
+
+  protected changeQualityInput(quality: QualityKey, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const value = input.value.replace(/\D/g, '').slice(0, 6);
+    input.value = value;
+    this.qualityInputs.update((values) => ({ ...values, [quality]: value }));
+  }
+
+  protected selectSingleBoxQuality(quality: QualityKey): void {
+    this.singleBoxQuality.set(quality);
+    this.qualityInputs.set({
+      a: quality === 'a' ? '1' : '0',
+      b: quality === 'b' ? '1' : '0',
+      c: quality === 'c' ? '1' : '0',
+    });
+  }
+
+  protected confirmQualityDistribution(): void {
+    const product = this.qualityDialogProduct();
+    const values = this.qualityValues();
+    const { a: qualityA, b: qualityB, c: qualityC } = values;
+    if (!product || !this.qualityDistributionValid() || qualityA === null || qualityB === null || qualityC === null) return;
+
+    this.orderProducts.update((items) => items.map((item) => item.id === product.id ? {
+      ...item,
+      qualityA,
+      qualityB,
+      qualityC,
+    } : item));
+    this.closeQualityDialog();
+  }
+
+  protected hasQualityDistribution(product: OrderProduct): boolean {
+    return product.qualityA !== undefined || product.qualityB !== undefined || product.qualityC !== undefined;
+  }
+
+  protected productQualityIsValid(product: OrderProduct): boolean {
+    return Number.isInteger(product.qualityA)
+      && Number.isInteger(product.qualityB)
+      && Number.isInteger(product.qualityC)
+      && product.qualityA! >= 0
+      && product.qualityB! >= 0
+      && product.qualityC! >= 0
+      && product.qualityA! + product.qualityB! + product.qualityC! === product.quantity;
+  }
+
+  protected hasInvalidQualityDistributions(): boolean {
+    return this.orderProducts().some((product) => !this.productQualityIsValid(product));
+  }
+
   protected saveOrder(): void {
     this.showOrderValidation.set(true);
     this.orderForm.markAllAsTouched();
-    if (this.orderForm.invalid || !this.orderProducts().length) {
-      this.message.set('Revisa los campos marcados y agrega al menos una fruta al pedido.');
+    if (this.orderForm.invalid || !this.orderProducts().length || this.hasInvalidQualityDistributions()) {
+      this.message.set(this.hasInvalidQualityDistributions()
+        ? 'Distribuye las calidades A, B y C de cada fruta antes de guardar el pedido.'
+        : 'Revisa los campos marcados y agrega al menos una fruta al pedido.');
       return;
     }
-    this.message.set('El pedido está listo para registrarse cuando se conecte el servicio de compras.');
+    this.savingOrder.set(true);
+    this.message.set('');
+    this.newOrderService
+      .createOrder(this.buildPurchaseRequest())
+      .pipe(finalize(() => this.savingOrder.set(false)))
+      .subscribe({
+        next: (response) => {
+          if (response.error !== 0) {
+            const errorMessage = response.mensa || 'No se pudo registrar el pedido. Verifica la información e inténtalo nuevamente.';
+            this.message.set(errorMessage);
+            this.toastService.error(errorMessage);
+            return;
+          }
+
+          this.resetOrder();
+          this.toastService.success(response.mensa || 'Pedido registrado correctamente.');
+          void this.router.navigate(['/caja/pedidos']);
+        },
+        error: () => {
+          const errorMessage = 'No se pudo registrar el pedido. Verifica la información e inténtalo nuevamente.';
+          this.message.set(errorMessage);
+          this.toastService.error(errorMessage);
+        },
+      });
   }
 
   protected cancel(): void {
@@ -211,6 +363,10 @@ export class NewOrderPage {
 
   protected formatCurrency(value: number): string {
     return this.currencyFormatter.format(value);
+  }
+
+  protected formatBoxes(quantity: number): string {
+    return `${quantity} ${quantity === 1 ? 'caja' : 'cajas'}`;
   }
 
   protected formatAmount(value: number): string {
@@ -228,6 +384,22 @@ export class NewOrderPage {
     return `${year}-${month}-${day}`;
   }
 
+  private resetOrder(): void {
+    this.orderForm.reset({
+      provider: '',
+      date: this.today,
+      observations: '',
+      extraCost: 0,
+      fruit: '',
+      price: '',
+    });
+    this.orderProducts.set([]);
+    this.rowPriceInputs.set({});
+    this.closeQualityDialog();
+    this.message.set('');
+    this.showOrderValidation.set(false);
+  }
+
   private formatMoneyChange(value: string): string {
     const digits = value.replace(/\D/g, '');
     if (digits.length <= 2) return digits;
@@ -238,5 +410,47 @@ export class NewOrderPage {
     if (!value) return '';
     const amount = Number(value);
     return Number.isFinite(amount) ? amount.toFixed(2) : '';
+  }
+
+  private toQualityNumber(value: string): number | null {
+    if (!/^\d+$/.test(value)) return null;
+    const quantity = Number(value);
+    return Number.isSafeInteger(quantity) && quantity >= 0 ? quantity : null;
+  }
+
+  private getSingleBoxQuality(product: OrderProduct): QualityKey | null {
+    if (product.qualityA === 1 && product.qualityB === 0 && product.qualityC === 0) return 'a';
+    if (product.qualityA === 0 && product.qualityB === 1 && product.qualityC === 0) return 'b';
+    if (product.qualityA === 0 && product.qualityB === 0 && product.qualityC === 1) return 'c';
+    return null;
+  }
+
+  private buildPurchaseRequest(): CreateOrderRequest {
+    const product = this.orderProducts()[0];
+    const date = this.orderForm.controls.date.value;
+    return {
+      s_codigo: this.buildPurchaseCode(date),
+      s_id_provedor: Number(this.orderForm.controls.provider.value),
+      s_fecha: this.orderForm.controls.date.value,
+      s_observacion: this.orderForm.controls.observations.value.trim() || 'Sin observaciones',
+      s_total: this.total(),
+      s_cost_adi: this.extraCostValue() || 0,
+      s_id_fru: product.id,
+      s_cantidad: product.quantity,
+      s_subtotal: product.price,
+      s_cantA: product.qualityA!,
+      s_cantB: product.qualityB!,
+      s_cantC: product.qualityC!,
+    };
+  }
+
+  private buildPurchaseCode(orderDate: string): string {
+    const compactDate = orderDate.replaceAll('-', '').slice(-6);
+    const now = new Date();
+    const time = [now.getHours(), now.getMinutes(), now.getSeconds()]
+      .map((value) => String(value).padStart(2, '0'))
+      .join('');
+
+    return `C-${compactDate}-${time}`;
   }
 }
