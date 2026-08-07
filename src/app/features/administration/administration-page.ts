@@ -3,6 +3,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 
 import { AuthService } from '../../core/services/auth.service';
+import { SummarySkeleton } from '../../core/components/summary-skeleton/summary-skeleton';
+import { TableSkeleton } from '../../core/components/table-skeleton/table-skeleton';
 
 import {
   AdministrationService,
@@ -18,7 +20,7 @@ type UserField = 'nombre' | 'correo' | 'identificador';
 @Component({
   selector: 'app-administration-page',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SummarySkeleton, TableSkeleton],
   templateUrl: './administration-page.html',
   styleUrl: './administration-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +55,7 @@ export class AdministrationPage implements OnInit {
   protected readonly userSearch = signal('');
   protected readonly userPage = signal(1);
   protected readonly editingUserId = signal<number | null>(null);
+  protected readonly showPassword = signal(false);
   private readonly editingUserEmail = signal('');
   private readonly providerPageSize = 5;
   private readonly userPageSize = 5;
@@ -149,6 +152,7 @@ export class AdministrationPage implements OnInit {
     this.responseError.set(false);
     this.editingUserId.set(user?.id ?? null);
     this.editingUserEmail.set(user?.email ?? '');
+    this.showPassword.set(false);
     this.userForm.reset({
       nombre: user?.name ?? '',
       correo: user?.email ?? '',
@@ -159,7 +163,14 @@ export class AdministrationPage implements OnInit {
   }
 
   protected closeUserDialog(): void {
-    if (!this.loading()) this.userDialogOpen.set(false);
+    if (!this.loading()) {
+      this.showPassword.set(false);
+      this.userDialogOpen.set(false);
+    }
+  }
+
+  protected togglePasswordVisibility(): void {
+    this.showPassword.update((visible) => !visible);
   }
 
   protected loadProviders(): void {

@@ -1,0 +1,9 @@
+<div class="summary-skeleton" [style.--summary-skeleton-items]="items()" aria-busy="true" role="status">
+  <span class="visually-hidden">{{ label() }}</span>
+  @for (item of itemList(); track $index) {
+    <div class="summary-skeleton__item" aria-hidden="true">
+      <span class="summary-skeleton__icon"></span>
+      <span class="summary-skeleton__copy"><span [style.--summary-skeleton-label-width]="labelWidth($index)"></span><strong></strong></span>
+    </div>
+  }
+</div>

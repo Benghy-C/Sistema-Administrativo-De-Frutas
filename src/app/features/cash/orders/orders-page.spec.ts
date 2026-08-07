@@ -48,7 +48,8 @@ describe('OrdersPage', () => {
     const fixture = TestBed.createComponent(OrdersPage);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.orders-skeleton')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-table-skeleton')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-summary-skeleton')).not.toBeNull();
     httpMock.expectOne('/api/compra/index').flush([BACKEND_ORDERS]);
     fixture.detectChanges();
 
@@ -100,5 +101,23 @@ describe('OrdersPage', () => {
 
     expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain('No se pudieron cargar los pedidos');
     expect(fixture.nativeElement.querySelector('.empty-state__action')?.textContent).toContain('Reintentar');
+  });
+
+  it('filtra por una fecha válida, vuelve a mostrar todo al borrarla y limita el calendario hasta hoy', () => {
+    const fixture = createPage();
+    const dateInput = fixture.nativeElement.querySelector('input[type="date"]') as HTMLInputElement;
+
+    expect(dateInput.max).toBe((fixture.componentInstance as any).today);
+
+    dateInput.value = '2026-07-31';
+    dateInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(fixture.nativeElement.textContent).toContain('Agrícola San José');
+
+    dateInput.value = '';
+    dateInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
   });
 });

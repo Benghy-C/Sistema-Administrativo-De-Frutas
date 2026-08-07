@@ -5,6 +5,8 @@ import { Router } from '@angular/router';
 import { finalize, map, startWith } from 'rxjs';
 
 import { AuthService } from '../../../core/services/auth.service';
+import { SummarySkeleton } from '../../../core/components/summary-skeleton/summary-skeleton';
+import { TableSkeleton } from '../../../core/components/table-skeleton/table-skeleton';
 import { ToastService } from '../../../core/services/toast.service';
 import { Order, OrderSortField, OrderStatus, SortDirection } from './order.models';
 import { OrdersService } from './orders.service';
@@ -14,7 +16,7 @@ type StatusFilter = OrderStatus | 'Todos';
 @Component({
   selector: 'app-orders-page',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SummarySkeleton, TableSkeleton],
   templateUrl: './orders-page.html',
   styleUrl: './orders-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,7 +28,7 @@ export class OrdersPage {
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService);
   private readonly pageSize = 5;
-  private readonly today = this.getLocalDateValue();
+  protected readonly today = this.getLocalDateValue();
   private readonly providerCollator = new Intl.Collator('es', {
     sensitivity: 'base',
     numeric: true,

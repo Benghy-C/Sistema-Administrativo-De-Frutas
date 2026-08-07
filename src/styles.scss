@@ -286,6 +286,15 @@ select {
     overflow: visible;
   }
 
+  .administration-page .provider-email {
+    max-width: none;
+  }
+
+  .administration-page .provider-email span {
+    max-width: 62%;
+    text-align: right;
+  }
+
   app-administration-page .status-editor-details {
     grid-template-columns: 1fr;
   }
@@ -422,6 +431,81 @@ app-new-order-page .quality-choice:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--brand-terracotta) 28%, transparent);
   outline-offset: 2px;
 }
+
+app-administration-page .form-grid {
+  align-items: start;
+}
+
+app-administration-page .form-grid label {
+  display: grid;
+  grid-template-rows: auto minmax(2.75rem, auto) minmax(1.02rem, auto);
+  align-items: start;
+}
+
+app-administration-page .form-grid input:-webkit-autofill,
+app-administration-page .form-grid input:-webkit-autofill:hover,
+app-administration-page .form-grid input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-strong);
+  box-shadow: 0 0 0 1000px var(--surface-panel) inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+app-administration-page .password-control {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+app-administration-page .password-control input {
+  padding-right: 3rem;
+}
+
+app-administration-page .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+app-administration-page .password-toggle:hover {
+  background: var(--green-mist);
+  color: var(--green-deep);
+}
+
+app-administration-page .password-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+app-administration-page .password-toggle svg {
+  width: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+app-orders-page .mobile-sort select {
+  appearance: none;
+  background-color: var(--surface-panel);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 10 5 5 5-5' fill='none' stroke='%235e7254' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'/%3E%3C/svg%3E");
+  background-position: right 0.9rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  padding-right: 2.75rem;
+}
+
 
 @media (max-width: 42rem) {
   app-new-order-page .quality-single-choice__options {

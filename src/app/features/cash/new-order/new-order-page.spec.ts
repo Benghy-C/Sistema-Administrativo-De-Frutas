@@ -91,4 +91,21 @@ describe('NewOrderPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Distribuye las calidades A, B y C de cada fruta antes de guardar el pedido.');
     http.verify();
   });
+
+  it('inicia con la fecha de hoy, permite una fecha pasada y bloquea una fecha futura', async () => {
+    const { fixture, http } = await createPage();
+    const component = fixture.componentInstance as any;
+    const dateInput = fixture.nativeElement.querySelector('input[type="date"]') as HTMLInputElement;
+
+    expect(dateInput.value).toBe(component.today);
+    expect(dateInput.max).toBe(component.today);
+
+    component.orderForm.controls.date.setValue('2026-08-01');
+    expect(component.orderForm.controls.date.valid).toBe(true);
+
+    component.orderForm.controls.date.setValue('2999-01-01');
+    expect(component.orderForm.controls.date.hasError('futureDate')).toBe(true);
+    expect(component.orderForm.controls.date.invalid).toBe(true);
+    http.verify();
+  });
 });

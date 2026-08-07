@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, ReactiveFormsModule, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize, startWith } from 'rxjs';
 
@@ -65,7 +65,7 @@ export class NewOrderPage {
   protected readonly showOrderValidation = signal(false);
   protected readonly orderForm = this.formBuilder.nonNullable.group({
     provider: ['', Validators.required],
-    date: [this.today, Validators.required],
+    date: [this.today, [Validators.required, (control) => this.validateOrderDate(control)]],
     observations: [''],
     extraCost: [0, [Validators.min(0)]],
     fruit: ['', Validators.required],
@@ -382,6 +382,10 @@ export class NewOrderPage {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  private validateOrderDate(control: AbstractControl<string>): ValidationErrors | null {
+    return control.value && control.value > this.today ? { futureDate: true } : null;
   }
 
   private resetOrder(): void {
