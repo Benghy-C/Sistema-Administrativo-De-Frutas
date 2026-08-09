@@ -23,7 +23,7 @@ export const ORDERS_MOCK = [
     date: '2026-07-22',
     provider: 'Comercial La Huerta',
     total: 420,
-    status: 'Cancelado',
+    status: 'Anulado',
   },
   {
     id: 4,
@@ -39,7 +39,7 @@ export const ORDERS_MOCK = [
     date: '2026-07-20',
     provider: 'Frutas Selectas del Sur',
     total: 742.3,
-    status: 'Cancelado',
+    status: 'Anulado',
   },
   {
     id: 6,
@@ -63,7 +63,7 @@ export const ORDERS_MOCK = [
     date: '2026-07-17',
     provider: 'Campos de Lima',
     total: 510,
-    status: 'Cancelado',
+    status: 'Anulado',
   },
   {
     id: 9,

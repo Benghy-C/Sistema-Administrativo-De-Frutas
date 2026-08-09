@@ -1,0 +1,14 @@
+:host { position: fixed; z-index: 40; right: clamp(1rem, 2vw, 1.5rem); bottom: clamp(1rem, 2vw, 1.5rem); pointer-events: none; }
+
+.toast-region { width: min(calc(100vw - 2rem), 26rem); }
+.toast { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: .7rem; border: 1px solid var(--border-default); border-radius: .65rem; background: var(--surface-panel); box-shadow: 0 8px 20px color-mix(in srgb, var(--green-deepest) 16%, transparent); padding: .8rem; pointer-events: auto; }
+.toast__icon { display: grid; width: 1.55rem; height: 1.55rem; place-items: center; border-radius: 50%; background: var(--green-soft); color: var(--green-deep); font-size: .82rem; font-weight: 900; }
+.toast p { margin: .12rem 0; color: var(--text-strong); font-size: .86rem; font-weight: 700; line-height: 1.45; }
+.toast button { display: grid; width: 2rem; height: 2rem; place-items: center; border: 0; border-radius: .4rem; background: transparent; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 1.35rem; line-height: 1; }
+.toast button:hover { background: var(--green-mist); color: var(--text-strong); }
+.toast button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.toast--error { border-color: color-mix(in srgb, var(--brand-terracotta) 38%, white); }
+.toast--error .toast__icon { background: var(--terracotta-soft); color: var(--error); }
+.toast--info .toast__icon { background: var(--sand-light); color: var(--warning); }
+
+@media (max-width: 42rem) { :host { right: 1rem; bottom: 1rem; left: 1rem; } .toast-region { width: 100%; } }

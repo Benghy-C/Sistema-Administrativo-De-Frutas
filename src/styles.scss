@@ -286,7 +286,234 @@ select {
     overflow: visible;
   }
 
+  .administration-page .provider-email {
+    max-width: none;
+  }
+
+  .administration-page .provider-email span {
+    max-width: 62%;
+    text-align: right;
+  }
+
   app-administration-page .status-editor-details {
     grid-template-columns: 1fr;
+  }
+}
+
+app-new-order-page .quality-dialog-backdrop{position:fixed;z-index:40;inset:0;display:grid;place-items:center;overflow-y:auto;background:color-mix(in srgb,var(--green-deepest) 52%,transparent);padding:1rem}app-new-order-page .quality-dialog{width:min(100%,34rem);margin:auto;border:1px solid var(--border-default);border-radius:.85rem;background:var(--surface-panel);box-shadow:0 8px 24px color-mix(in srgb,var(--green-deepest) 18%,transparent);padding:1.3rem}app-new-order-page .quality-dialog__heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--border-default);padding-bottom:1rem}app-new-order-page .quality-dialog__heading p{margin:0 0 .22rem;color:var(--brand-green);font-size:.75rem;font-weight:800}app-new-order-page .quality-dialog__heading h2{margin:0;color:var(--text-strong);font-size:1.2rem}app-new-order-page .quality-dialog__close{display:grid;width:2.25rem;height:2.25rem;flex:0 0 auto;place-items:center;border:0;border-radius:.45rem;background:transparent;color:var(--text-body);cursor:pointer;font-size:1.55rem;line-height:1}app-new-order-page .quality-dialog__close:hover{background:var(--terracotta-soft);color:var(--brand-terracotta)}app-new-order-page .quality-dialog__close:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}app-new-order-page .quality-dialog__intro{margin:1rem 0;color:var(--text-body);font-size:.86rem;line-height:1.45}app-new-order-page .quality-dialog__context{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 1rem;border:1px solid var(--border-default);border-radius:.6rem;background:var(--surface-raised)}app-new-order-page .quality-dialog__context div{min-width:0;padding:.75rem .85rem}app-new-order-page .quality-dialog__context div+div{border-left:1px solid var(--border-default)}app-new-order-page .quality-dialog__context dt{color:var(--text-muted);font-size:.72rem;font-weight:700}app-new-order-page .quality-dialog__context dd{margin:.25rem 0 0;color:var(--text-strong);font-size:.9rem;font-weight:800}app-new-order-page .quality-fields{display:grid;gap:.6rem}app-new-order-page .quality-field{display:grid;grid-template-columns:minmax(0,1fr) 6rem auto;align-items:center;gap:.65rem;border:1px solid var(--border-default);border-radius:.6rem;background:var(--surface-panel);padding:.65rem .75rem}app-new-order-page .quality-field>span{display:flex;align-items:center;gap:.6rem;min-width:0}app-new-order-page .quality-field b{display:grid;width:1.9rem;height:1.9rem;flex:0 0 auto;place-items:center;border-radius:50%;background:var(--green-mist);color:var(--brand-green);font-size:.86rem}app-new-order-page .quality-field--b b{background:var(--sand-light);color:var(--warning)}app-new-order-page .quality-field--c b{background:var(--terracotta-soft);color:var(--brand-terracotta)}app-new-order-page .quality-field strong{color:var(--text-strong);font-size:.84rem}app-new-order-page .quality-field input{width:100%;min-height:2.4rem;border:1px solid var(--border-strong);border-radius:.4rem;background:white;color:var(--text-strong);padding:.4rem .5rem;text-align:center;font:inherit;font-size:.88rem;font-weight:800;font-variant-numeric:tabular-nums}app-new-order-page .quality-field input[aria-invalid='true']{border-color:var(--error)}app-new-order-page .quality-field input:focus-visible{outline:3px solid color-mix(in srgb,var(--brand-terracotta) 22%,transparent);outline-offset:1px;border-color:var(--brand-terracotta)}app-new-order-page .quality-field small{color:var(--text-muted);font-size:.75rem;font-weight:600}app-new-order-page .quality-balance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;overflow:hidden;margin-top:1rem;border:1px solid var(--border-default);border-radius:.6rem;background:var(--border-default)}app-new-order-page .quality-balance div{background:var(--surface-raised);padding:.72rem .8rem}app-new-order-page .quality-balance span{display:block;color:var(--text-muted);font-size:.72rem;font-weight:700}app-new-order-page .quality-balance strong{display:block;margin-top:.22rem;color:var(--text-strong);font-size:.86rem;font-variant-numeric:tabular-nums}app-new-order-page .quality-balance--valid{border-color:color-mix(in srgb,var(--brand-green) 45%,white);background:color-mix(in srgb,var(--brand-green) 45%,white)}app-new-order-page .quality-balance--valid div{background:var(--green-soft)}app-new-order-page .quality-balance--valid strong{color:var(--green-deep)}app-new-order-page .quality-balance--invalid{border-color:color-mix(in srgb,var(--brand-terracotta) 45%,white);background:color-mix(in srgb,var(--brand-terracotta) 45%,white)}app-new-order-page .quality-balance--invalid div{background:var(--terracotta-soft)}app-new-order-page .quality-balance--invalid strong{color:var(--error)}app-new-order-page .quality-validation{min-height:1.2rem;margin:.55rem 0 0;color:var(--error);font-size:.76rem;font-weight:700;line-height:1.4}app-new-order-page .quality-dialog__actions{display:flex;justify-content:flex-end;gap:.65rem;margin-top:1.1rem}app-new-order-page .quality-confirm-button{display:inline-flex;min-height:2.7rem;align-items:center;justify-content:center;border:1px solid var(--brand-green);border-radius:.5rem;background:var(--brand-green);color:white;cursor:pointer;padding:.65rem 1rem;font:inherit;font-size:.85rem;font-weight:700}app-new-order-page .quality-confirm-button:hover:not(:disabled){background:var(--green-deep)}app-new-order-page .quality-confirm-button:disabled{border-color:var(--border-strong);background:var(--surface-raised);color:var(--text-muted);cursor:not-allowed}app-new-order-page .quality-confirm-button:focus-visible{outline:3px solid color-mix(in srgb,var(--brand-terracotta) 28%,transparent);outline-offset:1px}
+
+@media (max-width:42rem){app-new-order-page .quality-dialog-backdrop{align-items:start;padding:.65rem}app-new-order-page .quality-dialog{padding:1rem}app-new-order-page .quality-field{grid-template-columns:minmax(0,1fr) 5.25rem auto;gap:.5rem;padding:.6rem}app-new-order-page .quality-dialog__actions{flex-direction:column-reverse}app-new-order-page .quality-dialog__actions .cancel-button,app-new-order-page .quality-confirm-button{width:100%}}
+
+app-orders-page .orders-skeleton{display:grid;gap:1px;background:var(--border-default);padding:1px}app-orders-page .orders-skeleton__row{display:grid;grid-template-columns:1.2fr repeat(4,1fr) .65fr;gap:1rem;background:var(--surface-panel);padding:1rem 1.25rem}app-orders-page .orders-skeleton__row span{height:1rem;border-radius:.25rem;background:var(--green-mist);animation:orders-skeleton-pulse 1.2s ease-in-out infinite alternate}@keyframes orders-skeleton-pulse{to{opacity:.45}}app-orders-page .order-action--reactivate{color:var(--brand-green)}app-orders-page .order-status-dialog-backdrop{position:fixed;z-index:40;inset:0;display:grid;place-items:center;overflow-y:auto;background:color-mix(in srgb,var(--green-deepest) 52%,transparent);padding:1rem}app-orders-page .order-status-dialog{width:min(100%,31rem);margin:auto;border:1px solid var(--border-default);border-radius:.8rem;background:var(--surface-panel);box-shadow:0 8px 24px color-mix(in srgb,var(--green-deepest) 18%,transparent);padding:1.25rem}app-orders-page .order-status-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--border-default);padding-bottom:1rem}app-orders-page .order-status-dialog header p{margin:0 0 .25rem;color:var(--brand-green);font-size:.75rem;font-weight:800}app-orders-page .order-status-dialog h2{margin:0;color:var(--text-strong);font-size:1.2rem}app-orders-page .order-status-dialog header button{display:grid;width:2.25rem;height:2.25rem;place-items:center;border:0;border-radius:.45rem;background:transparent;color:var(--text-body);cursor:pointer;font-size:1.55rem;line-height:1}app-orders-page .order-status-dialog header button:hover:not(:disabled){background:var(--terracotta-soft);color:var(--brand-terracotta)}app-orders-page .order-status-dialog>p{margin:1rem 0;color:var(--text-body);font-size:.88rem;line-height:1.5}app-orders-page .order-status-dialog>p strong{color:var(--text-strong)}app-orders-page .order-status-dialog footer{display:flex;justify-content:flex-end;gap:.65rem}app-orders-page .order-status-dialog__cancel,app-orders-page .order-status-dialog__confirm{min-height:2.7rem;border-radius:.5rem;cursor:pointer;padding:.65rem 1rem;font:inherit;font-size:.85rem;font-weight:700}app-orders-page .order-status-dialog__cancel{border:1px solid var(--border-default);background:var(--surface-panel);color:var(--text-strong)}app-orders-page .order-status-dialog__confirm{border:1px solid var(--brand-terracotta);background:var(--brand-terracotta);color:white}app-orders-page .order-status-dialog__confirm--reactivate{border-color:var(--brand-green);background:var(--brand-green)}app-orders-page .order-status-dialog__cancel:disabled,app-orders-page .order-status-dialog__confirm:disabled,app-orders-page .order-status-dialog header button:disabled{cursor:not-allowed;opacity:.55}app-orders-page .order-status-dialog__confirm:hover:not(:disabled){background:var(--terracotta-dark)}app-orders-page .order-status-dialog__confirm--reactivate:hover:not(:disabled){background:var(--green-deep)}app-orders-page .order-status-dialog button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+app-orders-page .orders-skeleton{display:grid;gap:1px;background:var(--border-default);padding:1px}app-orders-page .orders-skeleton__row{display:grid;grid-template-columns:1.2fr repeat(4,1fr) .65fr;gap:1rem;background:var(--surface-panel);padding:1rem 1.25rem}app-orders-page .orders-skeleton__row span{height:1rem;border-radius:.25rem;background:var(--green-mist);animation:orders-skeleton-pulse 1.2s ease-in-out infinite alternate}@keyframes orders-skeleton-pulse{to{opacity:.45}}app-orders-page .order-action--danger:not(:disabled){transition:background-color var(--duration-fast) var(--ease-out),color var(--duration-fast) var(--ease-out),transform var(--duration-fast) var(--ease-out)}app-orders-page .order-action--danger:hover:not(:disabled){background:var(--terracotta-soft);color:var(--terracotta-dark);transform:translateY(-1px)}app-orders-page .order-action--danger:focus-visible{background:var(--terracotta-soft);color:var(--terracotta-dark)}app-orders-page .order-action--reactivate{color:var(--brand-green)}app-orders-page .order-status-dialog-backdrop{position:fixed;z-index:40;inset:0;display:grid;place-items:center;overflow-y:auto;background:color-mix(in srgb,var(--green-deepest) 52%,transparent);padding:1rem}app-orders-page .order-status-dialog{width:min(100%,31rem);margin:auto;border:1px solid var(--border-default);border-radius:.8rem;background:var(--surface-panel);box-shadow:0 8px 24px color-mix(in srgb,var(--green-deepest) 18%,transparent);padding:1.25rem}app-orders-page .order-status-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--border-default);padding-bottom:1rem}app-orders-page .order-status-dialog header p{margin:0 0 .25rem;color:var(--brand-green);font-size:.75rem;font-weight:800}app-orders-page .order-status-dialog h2{margin:0;color:var(--text-strong);font-size:1.2rem}app-orders-page .order-status-dialog header button{display:grid;width:2.25rem;height:2.25rem;place-items:center;border:0;border-radius:.45rem;background:transparent;color:var(--text-body);cursor:pointer;font-size:1.55rem;line-height:1}app-orders-page .order-status-dialog header button:hover:not(:disabled){background:var(--terracotta-soft);color:var(--brand-terracotta)}app-orders-page .order-status-dialog>p{margin:1rem 0;color:var(--text-body);font-size:.88rem;line-height:1.5}app-orders-page .order-status-dialog>p strong{color:var(--text-strong)}app-orders-page .order-status-dialog footer{display:flex;justify-content:flex-end;gap:.65rem}app-orders-page .order-status-dialog__cancel,app-orders-page .order-status-dialog__confirm{min-height:2.7rem;border-radius:.5rem;cursor:pointer;padding:.65rem 1rem;font:inherit;font-size:.85rem;font-weight:700}app-orders-page .order-status-dialog__cancel{border:1px solid var(--border-default);background:var(--surface-panel);color:var(--text-strong)}app-orders-page .order-status-dialog__confirm{border:1px solid var(--brand-terracotta);background:var(--brand-terracotta);color:white}app-orders-page .order-status-dialog__confirm--reactivate{border-color:var(--brand-green);background:var(--brand-green)}app-orders-page .order-status-dialog__cancel:disabled,app-orders-page .order-status-dialog__confirm:disabled,app-orders-page .order-status-dialog header button:disabled{cursor:not-allowed;opacity:.55}app-orders-page .order-status-dialog__confirm:hover:not(:disabled){background:var(--terracotta-dark)}app-orders-page .order-status-dialog__confirm--reactivate:hover:not(:disabled){background:var(--green-deep)}app-orders-page .order-status-dialog button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+
+@media (max-width:48rem){app-orders-page .orders-skeleton__row{grid-template-columns:1fr 1fr;padding:.9rem}app-orders-page .orders-skeleton__row span:nth-child(n+5){display:none}app-orders-page .order-status-dialog-backdrop{align-items:start;padding:.65rem}app-orders-page .order-status-dialog{padding:1rem}app-orders-page .order-status-dialog footer{flex-direction:column-reverse}app-orders-page .order-status-dialog__cancel,app-orders-page .order-status-dialog__confirm{width:100%}}
+
+app-orders-page .order-actions .order-action,
+app-administration-page .order-actions .order-action {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+app-orders-page .order-actions .order-action:not(:disabled),
+app-administration-page .order-actions .order-action:not(:disabled) {
+  cursor: pointer;
+}
+
+app-orders-page .order-actions .order-action:not(:disabled):hover,
+app-orders-page .order-actions .order-action:not(:disabled):focus-visible,
+app-orders-page .order-actions .order-action:not(:disabled):active,
+app-administration-page .order-actions .order-action:not(:disabled):hover,
+app-administration-page .order-actions .order-action:not(:disabled):focus-visible,
+app-administration-page .order-actions .order-action:not(:disabled):active {
+  background: var(--green-soft);
+  color: var(--green-deep);
+}
+
+app-orders-page .order-actions .order-action--danger:not(:disabled):hover,
+app-orders-page .order-actions .order-action--danger:not(:disabled):focus-visible,
+app-orders-page .order-actions .order-action--danger:not(:disabled):active,
+app-administration-page .order-actions .order-action--danger:not(:disabled):hover,
+app-administration-page .order-actions .order-action--danger:not(:disabled):focus-visible,
+app-administration-page .order-actions .order-action--danger:not(:disabled):active {
+  background: var(--terracotta-soft);
+  color: var(--terracotta-dark);
+}
+
+app-orders-page .order-actions .order-action:focus-visible,
+app-administration-page .order-actions .order-action:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+app-orders-page .order-actions .order-action:disabled,
+app-administration-page .order-actions .order-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+app-new-order-page .quality-single-choice {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+app-new-order-page .quality-single-choice legend {
+  margin-bottom: 0.65rem;
+  color: var(--text-strong);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+app-new-order-page .quality-single-choice__options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+app-new-order-page .quality-choice {
+  display: grid;
+  min-height: 5.5rem;
+  place-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--border-default);
+  border-radius: 0.6rem;
+  background: var(--surface-panel);
+  color: var(--text-strong);
+  cursor: pointer;
+  padding: 0.65rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+app-new-order-page .quality-choice b {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--green-mist);
+  color: var(--brand-green);
+  font-size: 0.9rem;
+}
+
+app-new-order-page .quality-choice--b b {
+  background: var(--sand-light);
+  color: var(--warning);
+}
+
+app-new-order-page .quality-choice--c b {
+  background: var(--terracotta-soft);
+  color: var(--brand-terracotta);
+}
+
+app-new-order-page .quality-choice:hover,
+app-new-order-page .quality-choice--selected {
+  border-color: var(--brand-green);
+  background: var(--green-mist);
+}
+
+app-new-order-page .quality-choice--selected {
+  color: var(--green-deep);
+}
+
+app-new-order-page .quality-choice:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand-terracotta) 28%, transparent);
+  outline-offset: 2px;
+}
+
+app-administration-page .form-grid {
+  align-items: start;
+}
+
+app-administration-page .form-grid label {
+  display: grid;
+  grid-template-rows: auto minmax(2.75rem, auto) minmax(1.02rem, auto);
+  align-items: start;
+}
+
+app-administration-page .form-grid input:-webkit-autofill,
+app-administration-page .form-grid input:-webkit-autofill:hover,
+app-administration-page .form-grid input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-strong);
+  box-shadow: 0 0 0 1000px var(--surface-panel) inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+app-administration-page .password-control {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+app-administration-page .password-control input {
+  padding-right: 3rem;
+}
+
+app-administration-page .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+app-administration-page .password-toggle:hover {
+  background: var(--green-mist);
+  color: var(--green-deep);
+}
+
+app-administration-page .password-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+app-administration-page .password-toggle svg {
+  width: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+app-orders-page .mobile-sort select {
+  appearance: none;
+  background-color: var(--surface-panel);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 10 5 5 5-5' fill='none' stroke='%235e7254' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'/%3E%3C/svg%3E");
+  background-position: right 0.9rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  padding-right: 2.75rem;
+}
+
+
+@media (max-width: 42rem) {
+  app-new-order-page .quality-single-choice__options {
+    gap: 0.45rem;
+  }
+
+  app-new-order-page .quality-choice {
+    min-height: 5rem;
+    padding: 0.5rem;
   }
 }

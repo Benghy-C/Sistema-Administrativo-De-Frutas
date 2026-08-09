@@ -1,0 +1,25 @@
+<div
+  class="table-skeleton"
+  [style.--table-skeleton-columns]="columns()"
+  aria-busy="true"
+  role="status"
+>
+  <span class="visually-hidden">{{ label() }}</span>
+  <div class="table-skeleton__header" aria-hidden="true">
+    @for (column of columnItems(); track $index) {
+      <span class="table-skeleton__header-bar"></span>
+    }
+  </div>
+  @for (row of rowItems(); track $index) {
+    <div class="table-skeleton__row" aria-hidden="true">
+      @for (column of columnItems(); track $index) {
+        <span class="table-skeleton__bar"></span>
+      }
+    </div>
+  }
+  @if (footer()) {
+    <div class="table-skeleton__footer" aria-hidden="true">
+      <span></span><strong></strong><span></span>
+    </div>
+  }
+</div>

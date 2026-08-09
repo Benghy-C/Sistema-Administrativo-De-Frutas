@@ -483,7 +483,7 @@ td strong {
   color: var(--brand-green);
 }
 
-.status--cancelado {
+.status--anulado {
   border: 1px solid color-mix(in srgb, var(--error) 20%, transparent);
   background: var(--terracotta-soft);
   color: var(--error);
@@ -714,15 +714,14 @@ td strong {
     font-weight: 700;
   }
 
-  .mobile-sort select {
-    width: 100%;
-    min-height: 2.75rem;
-    border: 1px solid var(--border-default);
-    border-radius: 0.5rem;
-    background: var(--surface-panel);
-    color: var(--text-strong);
-    padding: 0.65rem 0.75rem;
-    font-size: 0.875rem;
+.mobile-sort select {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--border-default);
+  border-radius: 0.5rem;
+  color: var(--text-strong);
+  padding: 0.65rem 0.75rem;
+  font-size: 0.875rem;
   }
 
   .mobile-orders {

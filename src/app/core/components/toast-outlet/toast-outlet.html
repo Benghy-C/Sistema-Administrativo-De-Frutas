@@ -1,0 +1,11 @@
+@if (toastService.toast(); as toast) {
+  <div class="toast-region" aria-live="polite" aria-atomic="true">
+    <div class="toast" [class]="'toast toast--' + toast.tone" [attr.role]="toast.tone === 'error' ? 'alert' : 'status'">
+      <span class="toast__icon" aria-hidden="true">
+        @if (toast.tone === 'success') { ✓ } @else if (toast.tone === 'error') { ! } @else { i }
+      </span>
+      <p>{{ toast.message }}</p>
+      <button type="button" (click)="toastService.dismiss()" aria-label="Cerrar notificación">×</button>
+    </div>
+  </div>
+}

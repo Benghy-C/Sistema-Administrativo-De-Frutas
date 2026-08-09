@@ -55,7 +55,7 @@
 
       <label class="filter-field">
         <span>Fecha del pedido</span>
-        <input type="date" formControlName="date" (change)="resetPage()" />
+        <input type="date" formControlName="date" [max]="today" (change)="resetPage()" />
       </label>
 
       <label class="filter-field">
@@ -64,7 +64,7 @@
           <select formControlName="status" (change)="resetPage()">
             <option value="Todos">Todos</option>
             <option value="Completado">Completado</option>
-            <option value="Cancelado">Cancelado</option>
+            <option value="Anulado">Anulado</option>
           </select>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="m7 10 5 5 5-5" />
@@ -82,6 +82,9 @@
       </button>
     </form>
 
+    @if (ordersLoading()) {
+      <app-summary-skeleton label="Cargando resumen de pedidos" [labelWidths]="['6.9rem', '5.35rem', '3.55rem']" />
+    } @else {
     <div class="summary-strip" role="list" aria-label="Resumen de pedidos filtrados">
       <div role="listitem">
         <span class="summary-icon summary-icon--total" aria-hidden="true">
@@ -116,26 +119,28 @@
           </svg>
         </span>
         <span class="summary-copy">
-          <span class="summary-label">Cancelados</span>
+            <span class="summary-label">Anulados</span>
           <strong class="summary-value">{{ cancelledOrders() }}</strong>
         </span>
       </div>
     </div>
+    }
 
     <section class="orders-list" aria-labelledby="orders-list-title">
       <header class="list-heading">
         <div>
           <h2 id="orders-list-title">Lista de pedidos</h2>
-          <p [class.visually-hidden]="!filteredOrders().length" aria-live="polite">
-            {{ resultsLabel() }}
-          </p>
-          <p id="order-actions-status" class="visually-hidden">
-            Las acciones estarán disponibles cuando se implementen sus pantallas y operaciones.
+          <p [class.visually-hidden]="!ordersLoading() && !filteredOrders().length" aria-live="polite">
+            {{ ordersLoading() ? 'Cargando registros…' : resultsLabel() }}
           </p>
         </div>
       </header>
 
-      @if (visibleOrders().length) {
+      @if (ordersLoading()) {
+        <app-table-skeleton [columns]="6" [footer]="true" label="Cargando pedidos" />
+      } @else if (ordersLoadError()) {
+        <div class="empty-state" role="alert"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 8v5M12 16.5h.01" /></svg><h3>No se pudieron cargar los pedidos</h3><p>Verifica la conexión con el servicio de compras e inténtalo nuevamente.</p><button class="empty-state__action" type="button" (click)="loadOrders()">Reintentar</button></div>
+      } @else if (visibleOrders().length) {
         <div class="table-container">
           <table>
             <caption class="visually-hidden">
@@ -195,9 +200,9 @@
                   </td>
                   <td class="actions-cell">
                     <div class="order-actions">
-                      <span title="Ver detalle próximamente"><button class="order-action" type="button" [attr.aria-label]="'Ver detalle del pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button></span>
-                      <span title="Editar próximamente"><button class="order-action" type="button" [attr.aria-label]="'Editar pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" /><path d="m12.5 7.5 4 4M13.5 19.5h6" /></svg></button></span>
-                      <span title="Cancelar próximamente"><button class="order-action order-action--danger" type="button" [attr.aria-label]="'Cancelar pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></svg></button></span>
+                      <span title="El detalle de compra aún no está disponible"><button class="order-action" type="button" [attr.aria-label]="'Ver detalle de la compra ' + order.code" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button></span>
+                      <span title="La edición de compra aún no está disponible"><button class="order-action" type="button" [attr.aria-label]="'Editar compra ' + order.code" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" /><path d="m12.5 7.5 4 4M13.5 19.5h6" /></svg></button></span>
+                      <button class="order-action" [class.order-action--danger]="isActiveOrder(order)" [class.order-action--reactivate]="!isActiveOrder(order)" type="button" [disabled]="!canChangeOrderStatus() || statusChanging()" (click)="openStatusDialog(order)" [attr.aria-label]="statusActionLabel(order) + ': ' + order.code" [attr.title]="statusActionLabel(order)"><svg viewBox="0 0 24 24" aria-hidden="true">@if (isActiveOrder(order)) { <ng-container><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></ng-container> } @else { <ng-container><path d="M9 5.5a8 8 0 1 1-2 12" /><path d="M3 5v5h5" /></ng-container> }</svg></button>
                     </div>
                   </td>
                 </tr>
@@ -245,9 +250,9 @@
               <footer class="mobile-order__actions">
                 <span>Acciones</span>
                 <div class="order-actions">
-                  <span title="Ver detalle próximamente"><button class="order-action" type="button" [attr.aria-label]="'Ver detalle del pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button></span>
-                  <span title="Editar próximamente"><button class="order-action" type="button" [attr.aria-label]="'Editar pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" /><path d="m12.5 7.5 4 4M13.5 19.5h6" /></svg></button></span>
-                  <span title="Cancelar próximamente"><button class="order-action order-action--danger" type="button" [attr.aria-label]="'Cancelar pedido ' + order.code" aria-describedby="order-actions-status" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></svg></button></span>
+                  <span title="El detalle de compra aún no está disponible"><button class="order-action" type="button" [attr.aria-label]="'Ver detalle de la compra ' + order.code" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button></span>
+                  <span title="La edición de compra aún no está disponible"><button class="order-action" type="button" [attr.aria-label]="'Editar compra ' + order.code" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" /><path d="m12.5 7.5 4 4M13.5 19.5h6" /></svg></button></span>
+                  <button class="order-action" [class.order-action--danger]="isActiveOrder(order)" [class.order-action--reactivate]="!isActiveOrder(order)" type="button" [disabled]="!canChangeOrderStatus() || statusChanging()" (click)="openStatusDialog(order)" [attr.aria-label]="statusActionLabel(order) + ': ' + order.code" [attr.title]="statusActionLabel(order)"><svg viewBox="0 0 24 24" aria-hidden="true">@if (isActiveOrder(order)) { <ng-container><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></ng-container> } @else { <ng-container><path d="M9 5.5a8 8 0 1 1-2 12" /><path d="M3 5v5h5" /></ng-container> }</svg></button>
                 </div>
               </footer>
             </article>
@@ -316,3 +321,13 @@
     </section>
   </div>
 </section>
+
+@if (selectedOrder(); as order) {
+  <div class="order-status-dialog-backdrop" (click)="closeStatusDialog()" (keydown.escape)="closeStatusDialog()">
+    <section class="order-status-dialog" role="dialog" aria-modal="true" aria-labelledby="order-status-dialog-title" (click)="$event.stopPropagation()">
+      <header><div><p>Actualización de compra</p><h2 id="order-status-dialog-title">{{ isActiveOrder(order) ? 'Anular compra' : 'Reactivar compra' }}</h2></div><button type="button" (click)="closeStatusDialog()" [disabled]="statusChanging()" aria-label="Cerrar confirmación">×</button></header>
+      <p>{{ isActiveOrder(order) ? '¿Deseas anular la compra ' : '¿Deseas reactivar la compra ' }}<strong>{{ order.code }}</strong>? {{ isActiveOrder(order) ? 'Su información se conservará y podrás reactivarla desde este listado cuando sea necesario.' : 'Volverá a mostrarse como completada en el listado.' }}</p>
+      <footer><button class="order-status-dialog__cancel" type="button" (click)="closeStatusDialog()" [disabled]="statusChanging()">Cancelar</button><button class="order-status-dialog__confirm" [class.order-status-dialog__confirm--reactivate]="!isActiveOrder(order)" type="button" (click)="confirmStatusChange()" [disabled]="statusChanging()">{{ statusChanging() ? 'Actualizando…' : (isActiveOrder(order) ? 'Sí, anular compra' : 'Sí, reactivar compra') }}</button></footer>
+    </section>
+  </div>
+}
