@@ -61,11 +61,6 @@ export class AuthService {
     this.saveUser({ ...current, ...user });
   }
 
-<<<<<<< HEAD
-  private parseResponse(response: BackendLoginResponse): AuthenticatedUser {
-    if (Array.isArray(response) && typeof response[0]?.nombre === 'string') {
-      return { name: response[0].nombre };
-=======
   private parseResponse(response: any): AuthenticatedUser {
     if (response && response.token && response.cliente) {
       const cliente = response.cliente as BackendUser;
@@ -75,7 +70,6 @@ export class AuthService {
         ...(Number.isFinite(id) ? { id } : {}),
         ...((cliente.email ?? cliente.correo) ? { email: String(cliente.email ?? cliente.correo) } : {}),
       };
->>>>>>> f26cf3e27f3ffffe1d0919c27ca9567cbdfe000c
     }
     if (response && response.mensaje) {
       throw new AuthError('invalid-credentials');

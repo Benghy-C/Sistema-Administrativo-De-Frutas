@@ -30,6 +30,13 @@ export const routes: Routes = [
           import('./features/cash/orders/orders-page').then((component) => component.OrdersPage),
       },
       {
+        path: 'camara-maduracion',
+        loadComponent: () =>
+          import('./features/maturation-chamber/maturation-chamber-page/maturation-chamber-page').then(
+            (component) => component.MaturationChamberPageComponent 
+          ),
+      },
+      {
         path: 'administracion',
         loadComponent: () =>
           import('./features/administration/administration-page').then(
