@@ -1,0 +1,41 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+
+import { AdministrationService } from './administration.service';
+
+describe('AdministrationService', () => {
+  let service: AdministrationService;
+  let httpTesting: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [AdministrationService, provideHttpClient(), provideHttpClientTesting()],
+    });
+
+    service = TestBed.inject(AdministrationService);
+    httpTesting = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => httpTesting.verify());
+
+  it('debe enviar el usuario al endpoint de cambio de estado', () => {
+    service.changeUserStatus(2).subscribe();
+
+    const request = httpTesting.expectOne('/api/auth/cambiar-estado/user');
+
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ s_id_user: 2 });
+    request.flush([[{ mensa: 'Estado actualizado correctamente', error: 0, numid: 2 }]]);
+  });
+
+  it('debe enviar la nueva contraseña al endpoint específico', () => {
+    service.changeUserPassword({ s_id_user: 2, s_password: 'nuevaClave8' }).subscribe();
+
+    const request = httpTesting.expectOne('/api/auth/cambiar-contra/user');
+
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ s_id_user: 2, s_password: 'nuevaClave8' });
+    request.flush([[{ mensa: 'Contraseña actualizada correctamente', error: 0, numid: 2 }]]);
+  });
+});

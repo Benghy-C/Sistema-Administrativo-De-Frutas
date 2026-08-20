@@ -58,6 +58,14 @@ export class AdministrationPage implements OnInit {
   protected readonly userPage = signal(1);
   protected readonly editingUserId = signal<number | null>(null);
   protected readonly showPassword = signal(false);
+  protected readonly passwordChangeOpen = signal(false);
+  protected readonly passwordChangeLoading = signal(false);
+  protected readonly passwordChangeMessage = signal('');
+  protected readonly passwordChangeError = signal(false);
+  protected readonly statusUser = signal<UserRecord | null>(null);
+  protected readonly userStatusUpdating = signal(false);
+  protected readonly userStatusMessage = signal('');
+  protected readonly userStatusError = signal(false);
   private readonly editingUserEmail = signal('');
   private readonly providerPageSize = 5;
   private readonly userPageSize = 5;
@@ -74,7 +82,8 @@ export class AdministrationPage implements OnInit {
     nombre: ['', [Validators.required]],
     correo: ['', [Validators.required, Validators.email]],
     identificador: ['', [Validators.required]],
-    password: [''],
+    password: ['', [Validators.minLength(8)]],
+    passwordConfirmation: [''],
   });
 
   protected readonly providers = signal<ProviderRecord[]>([]);
@@ -155,24 +164,105 @@ export class AdministrationPage implements OnInit {
     this.editingUserId.set(user?.id ?? null);
     this.editingUserEmail.set(user?.email ?? '');
     this.showPassword.set(false);
+    this.passwordChangeOpen.set(false);
+    this.passwordChangeLoading.set(false);
+    this.passwordChangeMessage.set('');
+    this.passwordChangeError.set(false);
     this.userForm.reset({
       nombre: user?.name ?? '',
       correo: user?.email ?? '',
       identificador: user?.identificador ?? '',
       password: '',
+      passwordConfirmation: '',
     });
     this.userDialogOpen.set(true);
   }
 
   protected closeUserDialog(): void {
-    if (!this.loading()) {
+    if (!this.loading() && !this.passwordChangeLoading()) {
       this.showPassword.set(false);
+      this.passwordChangeOpen.set(false);
+      this.passwordChangeLoading.set(false);
+      this.passwordChangeMessage.set('');
+      this.passwordChangeError.set(false);
       this.userDialogOpen.set(false);
     }
   }
 
   protected togglePasswordVisibility(): void {
     this.showPassword.update((visible) => !visible);
+  }
+
+  protected openPasswordChange(): void {
+    if (this.loading() || this.passwordChangeLoading()) return;
+    this.passwordChangeOpen.set(true);
+    this.showPassword.set(false);
+    this.passwordChangeMessage.set('');
+    this.passwordChangeError.set(false);
+    this.userForm.controls.password.reset('');
+    this.userForm.controls.passwordConfirmation.reset('');
+  }
+
+  protected cancelPasswordChange(): void {
+    if (this.passwordChangeLoading()) return;
+    this.passwordChangeOpen.set(false);
+    this.showPassword.set(false);
+    this.passwordChangeMessage.set('');
+    this.passwordChangeError.set(false);
+    this.userForm.controls.password.reset('');
+    this.userForm.controls.passwordConfirmation.reset('');
+  }
+
+  protected passwordChangeInvalid(): boolean {
+    const password = this.userForm.controls.password;
+    const confirmation = this.userForm.controls.passwordConfirmation;
+    return password.invalid || !password.value.trim() || password.value !== confirmation.value;
+  }
+
+  protected passwordChangeHasError(): boolean {
+    const password = this.userForm.controls.password;
+    const confirmation = this.userForm.controls.passwordConfirmation;
+    return (password.touched || confirmation.touched) && this.passwordChangeInvalid();
+  }
+
+  protected changeUserPassword(): void {
+    const userId = this.editingUserId();
+    if (!userId || this.passwordChangeLoading()) return;
+
+    if (this.passwordChangeInvalid()) {
+      this.userForm.controls.password.markAsTouched();
+      this.userForm.controls.passwordConfirmation.markAsTouched();
+      return;
+    }
+
+    this.passwordChangeLoading.set(true);
+    this.passwordChangeMessage.set('');
+    this.passwordChangeError.set(false);
+    this.administrationService
+      .changeUserPassword({ s_id_user: userId, s_password: this.userForm.controls.password.value })
+      .pipe(finalize(() => this.passwordChangeLoading.set(false)))
+      .subscribe({
+        next: (response) => {
+          const result = this.firstResponse(response);
+          if (String(result?.error ?? '') !== '0') {
+            this.passwordChangeMessage.set(result?.mensaje ?? result?.mensa ?? 'No se pudo actualizar la contraseña.');
+            this.passwordChangeError.set(true);
+            return;
+          }
+
+          this.passwordChangeOpen.set(false);
+          this.showPassword.set(false);
+          this.passwordChangeMessage.set('');
+          this.passwordChangeError.set(false);
+          this.userForm.controls.password.reset('');
+          this.userForm.controls.passwordConfirmation.reset('');
+          this.toastService.success('Contraseña actualizada correctamente.');
+        },
+        error: (error: { error?: { message?: string; mensaje?: string } }) => {
+          this.passwordChangeMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo actualizar la contraseña.');
+          this.passwordChangeError.set(true);
+        },
+      });
   }
 
   protected loadProviders(): void {
@@ -274,6 +364,49 @@ export class AdministrationPage implements OnInit {
     this.statusProvider.set(provider);
     this.providerStatusMessage.set('');
     this.providerStatusError.set(false);
+  }
+
+  protected openUserStatusEditor(user: UserRecord): void {
+    this.statusUser.set(user);
+    this.userStatusMessage.set('');
+    this.userStatusError.set(false);
+  }
+
+  protected closeUserStatusEditor(): void {
+    if (!this.userStatusUpdating()) this.statusUser.set(null);
+  }
+
+  protected toggleUserStatus(): void {
+    const user = this.statusUser();
+    if (!user || this.userStatusUpdating()) return;
+
+    this.userStatusUpdating.set(true);
+    this.userStatusMessage.set('');
+    this.userStatusError.set(false);
+    this.administrationService
+      .changeUserStatus(user.id)
+      .pipe(finalize(() => this.userStatusUpdating.set(false)))
+      .subscribe({
+        next: (response) => {
+          const result = this.firstResponse(response);
+          if (String(result?.error ?? '') !== '0') {
+            this.userStatusMessage.set(result?.mensaje ?? result?.mensa ?? 'No se pudo actualizar el estado del usuario.');
+            this.userStatusError.set(true);
+            return;
+          }
+
+          const nextStatus = user.estado === 1 ? 0 : 1;
+          this.users.update((users) => users.map((item) =>
+            item.id === user.id ? { ...item, estado: nextStatus } : item,
+          ));
+          this.statusUser.set(null);
+          this.toastService.success(`Usuario ${user.name || user.email || user.id} ${nextStatus === 1 ? 'activado' : 'inactivado'} correctamente.`);
+        },
+        error: (error: { error?: { message?: string; mensaje?: string } }) => {
+          this.userStatusMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo actualizar el estado del usuario.');
+          this.userStatusError.set(true);
+        },
+      });
   }
 
   protected closeProviderStatusEditor(): void {
@@ -404,7 +537,8 @@ export class AdministrationPage implements OnInit {
   }
 
   protected userPasswordMissing(): boolean {
-    return !this.editingUserId() && this.userForm.controls.password.touched && !this.userForm.controls.password.value.trim();
+    const password = this.userForm.controls.password;
+    return !this.editingUserId() && password.touched && (password.invalid || !password.value.trim());
   }
 
   protected userSubmitDisabled(): boolean {
@@ -460,7 +594,10 @@ export class AdministrationPage implements OnInit {
       .listUsers()
       .pipe(finalize(() => this.usersLoading.set(false)))
       .subscribe({
-        next: (response) => { this.users.set(response[0] ?? []); this.userPage.set(1); },
+        next: (response) => {
+          this.users.set((response[0] ?? []).map((user) => ({ ...user, estado: Number(user.estado) === 1 ? 1 : 0 })));
+          this.userPage.set(1);
+        },
         error: () => { this.users.set([]); this.usersLoadError.set(true); },
       });
   }
