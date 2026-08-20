@@ -1,191 +1,101 @@
-<section class="admin-page orders-page" aria-labelledby="maturation-title">
-  
+<section class="admin-page maturation-page" aria-labelledby="maturation-title">
   <header class="page-heading">
     <div>
       <h1 id="maturation-title">Cámara de maduración</h1>
-      <p>Los lotes de frutas se crean automáticamente al registrar un pedido y se almacenan aquí.</p>
+      <p>Consulta los lotes registrados desde las compras y su distribución por calidad.</p>
     </div>
   </header>
 
-  <form class="filters" aria-label="Filtros de lotes">
+  <form class="filters" aria-label="Filtros de lotes" (submit)="$event.preventDefault()">
     <label class="filter-field filter-field--search">
-      <span>Buscar Lote</span>
+      <span>Buscar</span>
       <span class="control-shell">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="m16 16 4 4" />
-        </svg>
-        <input 
-          type="search" 
-          name="buscar"
-          [(ngModel)]="filtros.buscar" 
-          placeholder="Lote, pedido o proveedor..." 
-          (input)="cargarLotes()" 
-        />
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+        <input type="search" [value]="filters().search" placeholder="Código, proveedor o fruta" (input)="updateSearch($any($event.target).value)" />
       </span>
     </label>
 
     <label class="filter-field">
       <span>Fecha de ingreso</span>
-      <input 
-        type="date" 
-        name="fecha"
-        [(ngModel)]="filtros.fecha" 
-        (change)="cargarLotes()" 
-      />
+      <input type="date" [value]="filters().date" (change)="updateDate($any($event.target).value)" />
     </label>
 
     <label class="filter-field">
       <span>Proveedor</span>
       <span class="select-shell">
-        <select name="proveedor" [(ngModel)]="filtros.proveedor" (change)="cargarLotes()">
+        <select [value]="filters().provider" [disabled]="providersLoadError()" (change)="updateProvider($any($event.target).value)">
           <option value="">Todos</option>
-          @for (prov of proveedores; track prov.id) {
-            <option [value]="prov.nombre">{{ prov.nombre }}</option>
+          @for (provider of providers(); track provider.id) {
+            <option [value]="provider.nombre">{{ provider.nombre }}</option>
           }
         </select>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m7 10 5 5 5-5" />
-        </svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
       </span>
     </label>
 
-    <button class="clear-button" type="button" (click)="limpiarFiltros()">
-      Limpiar filtros
-    </button>
+    <button class="clear-button" type="button" [disabled]="!filtersActive()" (click)="clearFilters()">Limpiar filtros</button>
   </form>
 
-  <div class="summary-strip summary-strip--5" role="list" aria-label="Resumen de cámara">
-    
-    <div role="listitem">
-      <span class="summary-icon summary-icon--lotes" aria-hidden="true">
-        <!-- Icono de Caja (Box) Verde -->
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-          <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-          <line x1="12" y1="22.08" x2="12" y2="12" />
-        </svg>
-      </span>
-      <span class="summary-copy">
-        <span class="summary-label">Lotes registrados</span>
-        <strong class="summary-value summary-value--lotes">{{ stats?.lotes_registrados ?? 0 }}</strong>
-      </span>
+  @if (statsLoading()) {
+    <app-summary-skeleton [items]="5" label="Cargando resumen de cámara" [labelWidths]="['7rem', '6.5rem', '5rem', '5rem', '5rem']" />
+  } @else if (statsLoadError()) {
+    <div class="summary-state" role="alert">
+      <p>No se pudo cargar el resumen de la cámara.</p>
+      <button type="button" (click)="retryLots()">Reintentar</button>
     </div>
-
-    <div role="listitem">
-      <span class="summary-icon summary-icon--cajas" aria-hidden="true">
-        <!-- Icono de Caja (Package) Ocre/Naranja -->
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12.89 1.45l8 4A2 2 0 0 1 22 7.24v9.53a2 2 0 0 1-1.11 1.79l-8 4a2 2 0 0 1-1.79 0l-8-4a2 2 0 0 1-1.1-1.8V7.24a2 2 0 0 1 1.11-1.79l8-4a2 2 0 0 1 1.78 0z" />
-          <polyline points="2.32 6.16 12 11 21.68 6.16" />
-          <line x1="12" y1="22.76" x2="12" y2="11" />
-        </svg>
-      </span>
-      <span class="summary-copy">
-        <span class="summary-label">Total de cajas</span>
-        <strong class="summary-value summary-value--cajas">{{ stats?.total_cajas ?? 0 }}</strong>
-      </span>
+  } @else {
+    <div class="summary-strip summary-strip--5" role="list" aria-label="Resumen de cámara">
+      <div role="listitem"><span class="summary-icon summary-icon--lotes" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><path d="m3.3 7 8.7 5 8.7-5M12 22V12" /></svg></span><span class="summary-copy"><span class="summary-label">Lotes registrados</span><strong class="summary-value summary-value--lotes">{{ stats()?.lotesRegistrados ?? 0 }}</strong></span></div>
+      <div role="listitem"><span class="summary-icon summary-icon--cajas" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 5h2l1.5 9.5h10.5l2-7H6" /><circle cx="9" cy="18.5" r="1.25" /><circle cx="17" cy="18.5" r="1.25" /></svg></span><span class="summary-copy"><span class="summary-label">Total de cajas</span><strong class="summary-value summary-value--cajas">{{ formatQuantity(stats()?.totalCajas ?? 0) }}</strong></span></div>
+      <div role="listitem"><span class="summary-icon summary-icon--letter summary-icon--cat-a" aria-hidden="true">A</span><span class="summary-copy"><span class="summary-label">Calidad A</span><strong class="summary-value summary-value--cat-a">{{ formatQuantity(stats()?.categoriaA ?? 0) }}</strong></span></div>
+      <div role="listitem"><span class="summary-icon summary-icon--letter summary-icon--cat-b" aria-hidden="true">B</span><span class="summary-copy"><span class="summary-label">Calidad B</span><strong class="summary-value summary-value--cat-b">{{ formatQuantity(stats()?.categoriaB ?? 0) }}</strong></span></div>
+      <div role="listitem"><span class="summary-icon summary-icon--letter summary-icon--cat-c" aria-hidden="true">C</span><span class="summary-copy"><span class="summary-label">Calidad C</span><strong class="summary-value summary-value--cat-c">{{ formatQuantity(stats()?.categoriaC ?? 0) }}</strong></span></div>
     </div>
-
-    <div role="listitem">
-      <span class="summary-icon summary-icon--letter summary-icon--cat-a" aria-hidden="true">A</span>
-      <span class="summary-copy">
-        <span class="summary-label">Categoría A</span>
-        <strong class="summary-value summary-value--cat-a">{{ stats?.categoria_a ?? 0 }}</strong>
-      </span>
-    </div>
-
-    <div role="listitem">
-      <span class="summary-icon summary-icon--letter summary-icon--cat-b" aria-hidden="true">B</span>
-      <span class="summary-copy">
-        <span class="summary-label">Categoría B</span>
-        <strong class="summary-value summary-value--cat-b">{{ stats?.categoria_b ?? 0 }}</strong>
-      </span>
-    </div>
-
-    <div role="listitem">
-      <span class="summary-icon summary-icon--letter summary-icon--cat-c" aria-hidden="true">C</span>
-      <span class="summary-copy">
-        <span class="summary-label">Categoría C</span>
-        <strong class="summary-value summary-value--cat-c">{{ stats?.categoria_c ?? 0 }}</strong>
-      </span>
-    </div>
-
-  </div>
+  }
 
   <section class="orders-list" aria-labelledby="list-title">
     <header class="list-heading">
       <div>
-        <h2 id="list-title">Lista de lotes en cámaras de maduración</h2>
-        <p>{{ lots.length }} resultados</p>
+        <h2 id="list-title">Lotes en cámara de maduración</h2>
+        <p aria-live="polite">{{ lotsLoading() ? 'Cargando registros…' : filteredLots().length + ' resultados' }}</p>
       </div>
     </header>
 
-    @if (lots.length) {
+    @if (lotsLoading()) {
+      <app-table-skeleton [columns]="7" label="Cargando lotes de cámara" />
+    } @else if (lotsLoadError()) {
+      <div class="empty-state" role="alert">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 8v5M12 16h.01" /></svg>
+        <h3>No se pudieron cargar los lotes.</h3>
+        <p>Verifica la conexión e inténtalo nuevamente.</p>
+        <button class="empty-state__action" type="button" (click)="retryLots()">Reintentar</button>
+      </div>
+    } @else if (filteredLots().length) {
       <div class="table-container">
         <table>
-          <thead>
-            <tr>
-              <th scope="col">Lote</th>
-              <th scope="col">Pedido</th>
-              <th scope="col">Proveedor</th>
-              <th scope="col">Frutas</th>
-              <th class="amount-column" scope="col">Cajas</th>
-              <th scope="col">Fecha de Ingreso</th>
-              <th scope="col">Tiempo en cámara</th>
-              <th class="actions-column" scope="col">Acciones</th>
-            </tr>
-          </thead>
+          <caption class="visually-hidden">Lotes de frutas registrados en cámara de maduración</caption>
+          <thead><tr><th scope="col">Lote</th><th scope="col">Pedido</th><th scope="col">Proveedor</th><th scope="col">Fruta</th><th class="amount-column" scope="col">Cajas</th><th scope="col">Fecha de ingreso</th><th scope="col">Estado</th></tr></thead>
           <tbody>
-            @for (lot of lots; track lot.lote) {
+            @for (lot of filteredLots(); track lot.id) {
               <tr>
-                <td><strong>{{ lot.lote }}</strong></td>
-                <td>{{ lot.pedido }}</td>
-                <td>{{ lot.proveedor }}</td>
-                <td>{{ lot.frutas }}</td>
-                <td class="amount">{{ lot.cantidad }}</td>
-                <td>{{ lot.fecha_ingreso }}</td>
-                <td>
-                  <div class="progress-cell">
-                    <span class="progress-text">{{ lot.tiempo_texto }}</span>
-                    <div class="progress-track" aria-hidden="true">
-                      <div class="progress-fill" [style.width.%]="lot.progreso" [class.progress-fill--danger]="lot.progreso >= 90"></div>
-                    </div>
-                  </div>
-                </td>
-                <td class="actions-cell">
-                  <div class="order-actions">
-                    <button class="order-action" type="button" [attr.aria-label]="'Ver detalle del lote ' + lot.lote">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="12" r="2.5" />
-                        <path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" />
-                      </svg>
-                    </button>
-                  </div>
-                </td>
+                <td data-label="Lote"><strong>{{ formatLotCode(lot.id) }}</strong></td>
+                <td data-label="Pedido">{{ lot.codigo }}</td>
+                <td data-label="Proveedor">{{ lot.proveedor }}</td>
+                <td data-label="Fruta">{{ lot.fruta }}</td>
+                <td class="amount" data-label="Cajas">{{ formatQuantity(lot.cantidad) }}</td>
+                <td data-label="Fecha de ingreso">{{ formatDate(lot.fecha) }}</td>
+                <td data-label="Estado"><span class="status" [class.status--inactive]="lot.estado !== 1">{{ lot.estado === 1 ? 'Activo' : 'Anulado' }}</span></td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-
-      <nav class="pagination" aria-label="Páginas de lotes">
-        <button type="button" aria-label="Página anterior" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-        </button>
-        <button type="button" class="pagination__page--active" aria-current="page" aria-label="Página 1">1</button>
-        <button type="button" aria-label="Página siguiente" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-        </button>
-      </nav>
     } @else {
       <div class="empty-state" role="status">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="m16 16 4 4M8.5 11h5" />
-        </svg>
-        <h3>No se encontraron lotes.</h3>
-        <p>Ajusta los filtros de búsqueda para ver resultados.</p>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4M8.5 11h5" /></svg>
+        <h3>{{ filtersActive() ? 'No encontramos lotes' : 'Aún no hay lotes registrados' }}</h3>
+        <p>{{ filtersActive() ? 'Prueba con otro código, proveedor, fruta o fecha.' : 'Los lotes de las compras registradas aparecerán aquí.' }}</p>
+        @if (filtersActive()) { <button class="empty-state__action" type="button" (click)="clearFilters()">Limpiar filtros</button> }
       </div>
     }
   </section>

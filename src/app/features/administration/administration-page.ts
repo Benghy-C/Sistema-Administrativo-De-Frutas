@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { SummarySkeleton } from '../../core/components/summary-skeleton/summary-skeleton';
 import { TableSkeleton } from '../../core/components/table-skeleton/table-skeleton';
+import { ToastService } from '../../core/services/toast.service';
 
 import {
   AdministrationService,
@@ -29,6 +30,7 @@ export class AdministrationPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly administrationService = inject(AdministrationService);
   private readonly authService = inject(AuthService);
+  private readonly toastService = inject(ToastService);
 
   protected readonly activeTab = signal<AdministrationTab>('providers');
   protected readonly providerDialogOpen = signal(false);
@@ -292,15 +294,18 @@ export class AdministrationPage implements OnInit {
         next: (response) => {
           const result = this.firstResponse(response);
           const hasError = String(result?.error ?? '') !== '0';
-          this.providerStatusMessage.set(result?.mensaje ?? result?.mensa ?? '');
-          this.providerStatusError.set(hasError);
-          if (hasError) return;
+          if (hasError) {
+            this.providerStatusMessage.set(result?.mensaje ?? result?.mensa ?? 'No se pudo actualizar el estado del proveedor.');
+            this.providerStatusError.set(true);
+            return;
+          }
 
           const nextStatus = provider.estado === 1 ? 0 : 1;
           this.providers.update((providers) => providers.map((item) =>
             item.id === provider.id ? { ...item, estado: nextStatus } : item,
           ));
-          this.statusProvider.set({ ...provider, estado: nextStatus });
+          this.statusProvider.set(null);
+          this.toastService.success(`Proveedor ${provider.nombre || this.providerCode(provider.id)} ${nextStatus === 1 ? 'activado' : 'inactivado'} correctamente.`);
         },
         error: (error: { error?: { message?: string; mensaje?: string } }) => {
           this.providerStatusMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo actualizar el estado del proveedor.');
