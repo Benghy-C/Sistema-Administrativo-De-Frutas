@@ -18,7 +18,7 @@ export interface UserRecord {
   name: string;
   email: string;
   identificador: string;
-  estado?: number;
+  estado: number;
 }
 
 export interface BackendMessage {
@@ -64,5 +64,9 @@ export class AdministrationService {
 
   changeUserStatus(id: number): Observable<BackendMessage[][]> {
     return this.http.post<BackendMessage[][]>('/api/auth/cambiar-estado/user', { s_id_user: id });
+  }
+
+  changeUserPassword(payload: { s_id_user: number; s_password: string }): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/auth/cambiar-contra/user', payload);
   }
 }

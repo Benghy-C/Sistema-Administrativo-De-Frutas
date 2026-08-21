@@ -212,6 +212,29 @@ select {
   font: inherit;
 }
 
+button:not(:disabled):not(.password-toggle) {
+  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+}
+
+button:not(:disabled):not(.password-toggle):active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 90ms;
+}
+
+button:disabled,
+button[disabled] {
+  cursor: not-allowed !important;
+}
+
+.button--primary:not(.button--success):hover:not(:disabled) {
+  background: var(--terracotta-dark);
+}
+
+.button--quiet:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand-green) 42%, white);
+  background: var(--green-mist);
+}
+
 input[type='search'] {
   appearance: textfield;
 }
@@ -270,6 +293,10 @@ select {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):not(.password-toggle):hover {
+    transform: translateY(-1px);
+  }
+
   .administration-page .table-container tbody tr:hover {
     background: var(--green-mist);
   }
@@ -480,6 +507,10 @@ app-administration-page .password-toggle {
 app-administration-page .password-toggle:hover {
   background: var(--green-mist);
   color: var(--green-deep);
+}
+
+app-administration-page .password-toggle:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.94);
 }
 
 app-administration-page .password-toggle:focus-visible {

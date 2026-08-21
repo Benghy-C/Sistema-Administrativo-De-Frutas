@@ -1,25 +1,23 @@
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, map } from 'rxjs';
 
 export interface MaturationLot {
-  lote: string;
-  pedido: string;
+  id: number;
+  codigo: string;
   proveedor: string;
-  frutas: string;
+  fruta: string;
   cantidad: number;
-  fecha_ingreso: string;
-  tiempo_texto: string;
-  progreso: number;
+  fecha: string;
+  estado: number;
 }
 
 export interface MaturationStats {
-  lotes_registrados: number;
-  total_cajas: number;
-  categoria_a: number;
-  categoria_b: number;
-  categoria_c: number;
+  lotesRegistrados: number;
+  totalCajas: number;
+  categoriaA: number;
+  categoriaB: number;
+  categoriaC: number;
 }
 
 export interface Proveedor {
@@ -28,38 +26,70 @@ export interface Proveedor {
   estado: number;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
-export class MaturationChamberService {
+interface BackendMaturationLot {
+  id?: unknown;
+  codigo?: unknown;
+  provedor?: unknown;
+  fruta?: unknown;
+  cantidad?: unknown;
+  fecha?: unknown;
+  estado?: unknown;
+}
 
+interface BackendMaturationStats {
+  cantidada?: unknown;
+  cantidadb?: unknown;
+  cantidadc?: unknown;
+  totallotes?: unknown;
+}
+
+@Injectable({ providedIn: 'root' })
+export class MaturationChamberService {
   private readonly http = inject(HttpClient);
-  private apiUrl = '/api/maduracion'; 
 
   getStats(): Observable<MaturationStats> {
-    return this.http.get<any>(`${this.apiUrl}/estadisticas`).pipe(
-      map(response => {
-        return Array.isArray(response) && response.length > 0 ? response[0] : response;
-      })
+    return this.http.get<BackendMaturationStats[][]>('/api/camara/cantidades').pipe(
+      map((response) => {
+        const values = response?.[0]?.[0] ?? {};
+        const categoriaA = this.toNumber(values.cantidada);
+        const categoriaB = this.toNumber(values.cantidadb);
+        const categoriaC = this.toNumber(values.cantidadc);
+
+        return {
+          lotesRegistrados: this.toNumber(values.totallotes),
+          totalCajas: categoriaA + categoriaB + categoriaC,
+          categoriaA,
+          categoriaB,
+          categoriaC,
+        };
+      }),
     );
   }
 
-  getLots(filtros?: any): Observable<MaturationLot[]> {
-    let params = new HttpParams();
-    if (filtros) {
-      if (filtros.buscar) params = params.set('buscar', filtros.buscar);
-      if (filtros.fecha) params = params.set('fecha', filtros.fecha);
-      if (filtros.proveedor) params = params.set('proveedor', filtros.proveedor);
-    }
-
-    return this.http.get<MaturationLot[][]>(`${this.apiUrl}/listar`, { params }).pipe(
-      map((response) => response[0] ?? [])
+  getLots(): Observable<MaturationLot[]> {
+    return this.http.get<BackendMaturationLot[][]>('/api/camara/index').pipe(
+      map((response) =>
+        (response?.[0] ?? []).map((lot) => ({
+          id: this.toNumber(lot.id),
+          codigo: String(lot.codigo ?? '—'),
+          proveedor: String(lot.provedor ?? '—'),
+          fruta: String(lot.fruta ?? '—'),
+          cantidad: this.toNumber(lot.cantidad),
+          fecha: String(lot.fecha ?? ''),
+          estado: this.toNumber(lot.estado),
+        })),
+      ),
     );
   }
 
   getProveedores(): Observable<Proveedor[]> {
     return this.http.get<Proveedor[][]>('/api/provedor/index').pipe(
-      map((response) => (response[0] ?? []).filter((provider) => provider.estado === 1))
+      map((response) => (response?.[0] ?? []).filter((provider) => Number(provider.estado) === 1)),
     );
+  }
+
+  private toNumber(value: unknown): number {
+    const numberValue = Number(value);
+    return Number.isFinite(numberValue) ? numberValue : 0;
   }
 }

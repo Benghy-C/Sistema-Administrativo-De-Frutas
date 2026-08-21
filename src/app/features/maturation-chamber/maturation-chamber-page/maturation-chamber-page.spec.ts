@@ -1,22 +1,47 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 
-import { MaturationChamberPage } from './maturation-chamber-page';
+import { MaturationChamberPageComponent } from './maturation-chamber-page';
 
-describe('MaturationChamberPage', () => {
-  let component: MaturationChamberPage;
-  let fixture: ComponentFixture<MaturationChamberPage>;
+describe('MaturationChamberPageComponent', () => {
+  let http: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [MaturationChamberPage],
+      imports: [MaturationChamberPageComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
-
-    fixture = TestBed.createComponent(MaturationChamberPage);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => http.verify());
+
+  function createPage() {
+    const fixture = TestBed.createComponent(MaturationChamberPageComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/camara/index').flush([[
+      { id: 1, codigo: 'C-260820-001', provedor: 'Frutas del Norte', fruta: 'Plátano', cantidad: 12, fecha: '2026-08-20 10:30:00', estado: 1 },
+      { id: 2, codigo: 'C-260819-001', provedor: 'Mercados Rosa', fruta: 'Palta', cantidad: 8, fecha: '2026-08-19 08:00:00', estado: 0 },
+    ]]);
+    http.expectOne('/api/camara/cantidades').flush([[{ cantidada: 12, cantidadb: 6, cantidadc: 2, totallotes: 2 }]]);
+    http.expectOne('/api/provedor/index').flush([[{ id: 1, nombre: 'Frutas del Norte', estado: 1 }]]);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('muestra los datos reales de cámara y filtra los lotes localmente', () => {
+    const fixture = createPage();
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(fixture.nativeElement.textContent).toContain('20');
+    expect(fixture.nativeElement.textContent).toContain('LOT-0001');
+
+    const search = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
+    search.value = 'palta';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(fixture.nativeElement.textContent).toContain('Mercados Rosa');
   });
 });
