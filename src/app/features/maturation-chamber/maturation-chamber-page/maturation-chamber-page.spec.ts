@@ -35,6 +35,8 @@ describe('MaturationChamberPageComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(fixture.nativeElement.textContent).toContain('20');
     expect(fixture.nativeElement.textContent).toContain('LOT-0001');
+    expect(fixture.nativeElement.querySelector('th.actions-column')?.textContent.trim()).toBe('Acciones');
+    expect(fixture.nativeElement.querySelector('.actions-cell .order-action')?.disabled).toBe(true);
 
     const search = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
     search.value = 'palta';
