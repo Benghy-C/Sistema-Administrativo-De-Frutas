@@ -74,7 +74,7 @@
       <div class="table-container">
         <table>
           <caption class="visually-hidden">Lotes de frutas registrados en cámara de maduración</caption>
-          <thead><tr><th scope="col">Lote</th><th scope="col">Pedido</th><th scope="col">Proveedor</th><th scope="col">Fruta</th><th class="amount-column" scope="col">Cajas</th><th scope="col">Fecha de ingreso</th><th scope="col">Estado</th></tr></thead>
+          <thead><tr><th scope="col">Lote</th><th scope="col">Pedido</th><th scope="col">Proveedor</th><th scope="col">Fruta</th><th class="amount-column" scope="col">Cajas</th><th scope="col">Fecha de ingreso</th><th class="actions-column" scope="col">Acciones</th></tr></thead>
           <tbody>
             @for (lot of filteredLots(); track lot.id) {
               <tr>
@@ -84,7 +84,7 @@
                 <td data-label="Fruta">{{ lot.fruta }}</td>
                 <td class="amount" data-label="Cajas">{{ formatQuantity(lot.cantidad) }}</td>
                 <td data-label="Fecha de ingreso">{{ formatDate(lot.fecha) }}</td>
-                <td data-label="Estado"><span class="status" [class.status--inactive]="lot.estado !== 1">{{ lot.estado === 1 ? 'Activo' : 'Anulado' }}</span></td>
+                <td class="actions-cell" data-label="Acciones"><span class="order-actions" title="El detalle del lote aún no está disponible"><button class="order-action" type="button" [attr.aria-label]="'Ver detalle del lote ' + formatLotCode(lot.id)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button></span></td>
               </tr>
             }
           </tbody>
