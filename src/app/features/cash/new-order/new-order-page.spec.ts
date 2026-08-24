@@ -108,4 +108,28 @@ describe('NewOrderPage', () => {
     expect(component.orderForm.controls.date.invalid).toBe(true);
     http.verify();
   });
+
+  it('aplica en costos extra la misma máscara monetaria que en precio por caja', async () => {
+    const { fixture, http } = await createPage();
+    const component = fixture.componentInstance as any;
+    const priceInput = document.createElement('input');
+    const extraCostInput = document.createElement('input');
+
+    priceInput.value = '123';
+    extraCostInput.value = '123';
+    component.formatMoneyInput({ target: priceInput });
+    component.formatExtraCostInput({ target: extraCostInput });
+
+    expect(extraCostInput.value).toBe(priceInput.value);
+    expect(component.orderForm.controls.extraCost.value).toBe(component.orderForm.controls.price.value);
+    expect(component.extraCostAmount()).toBe(1.23);
+
+    priceInput.value = priceInput.value.slice(0, -1);
+    extraCostInput.value = extraCostInput.value.slice(0, -1);
+    component.formatMoneyInput({ target: priceInput });
+    component.formatExtraCostInput({ target: extraCostInput });
+
+    expect(extraCostInput.value).toBe(priceInput.value);
+    http.verify();
+  });
 });

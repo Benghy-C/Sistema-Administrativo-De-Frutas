@@ -602,6 +602,7 @@ td strong {
     grid-column: 1 / -1;
     justify-self: end;
   }
+
 }
 
 @media (min-width: 64.0625rem) and (max-height: 60rem) {
@@ -694,6 +695,7 @@ td strong {
   .table-container {
     display: none;
   }
+
 
   .mobile-order .amount {
     text-align: left;

@@ -32,13 +32,20 @@
         } @else {<div class="products-empty" [class.products-empty--invalid]="hasProductsError()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5" /></svg><p>Aún no has agregado productos.</p><span>Selecciona una fruta para comenzar el pedido.</span>@if (hasProductsError()) { <small class="field-error">Agrega al menos una fruta al pedido.</small> }</div>}
       </section>
 
-      <aside class="form-card order-summary" aria-labelledby="summary-title"><h2 id="summary-title">Resumen del pedido</h2><dl><div><dt>Subtotal</dt><dd>{{ formatCurrency(subtotal()) }}</dd></div><div><dt>Costos extra</dt><dd>{{ formatCurrency(extraCostValue() || 0) }}</dd></div></dl><div class="summary-total"><span>Total</span><strong>{{ formatCurrency(total()) }}</strong></div><p class="summary-note">El pedido quedará preparado para registrarse como <strong>Completado</strong>.</p></aside>
+      <aside class="form-card order-summary" aria-labelledby="summary-title"><h2 id="summary-title">Resumen del pedido</h2><dl><div><dt>Subtotal</dt><dd>{{ formatCurrency(subtotal()) }}</dd></div><div><dt>Costos extra</dt><dd>{{ formatCurrency(extraCostAmount()) }}</dd></div></dl><div class="summary-total"><span>Total</span><strong>{{ formatCurrency(total()) }}</strong></div><p class="summary-note">El pedido quedará preparado para registrarse como <strong>Completado</strong>.</p></aside>
     </div>
 
     <div class="order-footer-grid">
       <div class="order-footer-main">
-        <section class="form-card extra-cost"><label class="field" [class.field--invalid]="fieldInvalid('extraCost')"><span>Costos extra <em>(opcional)</em></span><input type="number" min="0" step="0.01" formControlName="extraCost" placeholder="0.00" [attr.aria-invalid]="fieldInvalid('extraCost')" [attr.aria-describedby]="fieldInvalid('extraCost') ? 'extra-cost-error' : null" />@if (fieldInvalid('extraCost')) { <small id="extra-cost-error" class="field-error">El costo extra no puede ser negativo.</small> }</label></section>
-        @if (message()) { <p class="form-message" role="status">{{ message() }}</p> }
+        <section class="form-card extra-cost"><label class="field" [class.field--invalid]="fieldInvalid('extraCost')"><span>Costos extra <em>(opcional)</em></span><input type="text" inputmode="numeric" autocomplete="off" formControlName="extraCost" placeholder="0.00" (input)="formatExtraCostInput($event)" (blur)="formatExtraCostBlur($event)" [attr.aria-invalid]="fieldInvalid('extraCost')" [attr.aria-describedby]="fieldInvalid('extraCost') ? 'extra-cost-error' : null" />@if (fieldInvalid('extraCost')) { <small id="extra-cost-error" class="field-error">El costo extra no puede ser negativo.</small> }</label></section>
+        @if (message()) {
+          <div class="form-message" role="alert">
+            <span class="form-message__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5h.01M10.3 4.7 3.6 16.3A1.2 1.2 0 0 0 4.6 18h14.8a1.2 1.2 0 0 0 1-1.7L13.7 4.7a1.2 1.2 0 0 0-3.4 0Z" /></svg>
+            </span>
+            <p>{{ message() }}</p>
+          </div>
+        }
       </div>
       <footer class="form-actions"><button class="cancel-button" type="button" (click)="cancel()" [disabled]="savingOrder()">Cancelar</button><button class="save-button" type="submit" [disabled]="savingOrder()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" /></svg>{{ savingOrder() ? 'Guardando…' : 'Guardar pedido' }}</button></footer>
     </div>
@@ -71,6 +78,24 @@
       <div class="quality-balance" [class.quality-balance--valid]="qualityDistributionValid()" [class.quality-balance--invalid]="qualityFieldsValid() && !qualityDistributionValid()"><div><span>Cantidad distribuida</span><strong>{{ formatBoxes(distributedQuantity()) }} de {{ formatBoxes(product.quantity) }}</strong></div><div><span>Cantidad pendiente</span><strong>{{ formatBoxes(pendingQuantity()) }}</strong></div></div>
       @if (!isSingleBoxQuality() && qualityFieldsValid() && !qualityDistributionValid()) { <p class="quality-validation" role="alert">La distribución debe sumar exactamente {{ formatBoxes(product.quantity) }}.</p> }
       <footer class="quality-dialog__actions"><button class="cancel-button" type="button" (click)="closeQualityDialog()">Cancelar</button><button class="quality-confirm-button" type="button" [disabled]="!qualityDistributionValid()" (click)="confirmQualityDistribution()">Confirmar distribución</button></footer>
+    </section>
+  </div>
+}
+
+@if (orderSuccessDialogOpen()) {
+  <div class="order-success-dialog-backdrop" (keydown.escape)="goToOrders()">
+    <section class="order-success-dialog" role="dialog" aria-modal="true" aria-labelledby="order-success-dialog-title" aria-describedby="order-success-dialog-description">
+      <div class="order-success-dialog__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="m7.5 12.5 3 3 6-7" /></svg>
+      </div>
+      <div>
+        <p class="order-success-dialog__eyebrow">Pedido registrado</p>
+        <h2 id="order-success-dialog-title">Registro completado correctamente</h2>
+        <p id="order-success-dialog-description">El pedido ya está disponible en la lista de Pedidos.</p>
+      </div>
+      <footer>
+        <button class="order-success-dialog__confirm" type="button" (click)="goToOrders()">Ver pedidos</button>
+      </footer>
     </section>
   </div>
 }

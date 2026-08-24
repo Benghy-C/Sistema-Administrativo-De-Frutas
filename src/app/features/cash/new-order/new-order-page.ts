@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, ReactiveFormsModule, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { finalize, startWith } from 'rxjs';
+import { finalize } from 'rxjs';
 
 import { ToastService } from '../../../core/services/toast.service';
 import { CreateOrderRequest, NewOrderService, OrderFruit, OrderProvider } from './new-order.service';
@@ -62,21 +61,17 @@ export class NewOrderPage {
   protected readonly singleBoxQuality = signal<QualityKey | null>(null);
   protected readonly message = signal('');
   protected readonly savingOrder = signal(false);
+  protected readonly orderSuccessDialogOpen = signal(false);
   protected readonly showOrderValidation = signal(false);
   protected readonly orderForm = this.formBuilder.nonNullable.group({
     provider: ['', Validators.required],
     date: [this.today, [Validators.required, (control) => this.validateOrderDate(control)]],
     observations: [''],
-    extraCost: [0, [Validators.min(0)]],
+    extraCost: ['', [Validators.min(0)]],
     fruit: ['', Validators.required],
     price: ['', [Validators.required, Validators.min(0.01)]],
   });
-  protected readonly extraCostValue = toSignal(
-    this.orderForm.controls.extraCost.valueChanges.pipe(
-      startWith(this.orderForm.controls.extraCost.value),
-    ),
-    { initialValue: 0 },
-  );
+  protected readonly extraCostAmount = signal(0);
 
   protected readonly subtotal = computed(() =>
     this.orderProducts().reduce((total, product) => total + product.price * product.quantity, 0),
@@ -84,7 +79,7 @@ export class NewOrderPage {
   protected readonly productCount = computed(() =>
     this.orderProducts().reduce((total, product) => total + product.quantity, 0),
   );
-  protected readonly total = computed(() => this.subtotal() + (this.extraCostValue() || 0));
+  protected readonly total = computed(() => this.subtotal() + this.extraCostAmount());
   protected readonly qualityValues = computed(() => ({
     a: this.toQualityNumber(this.qualityInputs().a),
     b: this.toQualityNumber(this.qualityInputs().b),
@@ -201,6 +196,23 @@ export class NewOrderPage {
     const normalizedValue = this.normalizeMoneyValue(input.value);
     input.value = normalizedValue;
     this.orderForm.controls.price.setValue(normalizedValue, { emitEvent: false });
+  }
+
+  protected formatExtraCostInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const formattedValue = this.formatMoneyChange(input.value);
+    input.value = formattedValue;
+    input.setSelectionRange(formattedValue.length, formattedValue.length);
+    this.orderForm.controls.extraCost.setValue(formattedValue, { emitEvent: false });
+    this.extraCostAmount.set(Number(formattedValue) || 0);
+  }
+
+  protected formatExtraCostBlur(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const normalizedValue = this.normalizeMoneyValue(input.value);
+    input.value = normalizedValue;
+    this.orderForm.controls.extraCost.setValue(normalizedValue, { emitEvent: false });
+    this.extraCostAmount.set(Number(normalizedValue) || 0);
   }
 
   protected formatRowPriceBlur(id: number, event: Event): void {
@@ -346,8 +358,7 @@ export class NewOrderPage {
           }
 
           this.resetOrder();
-          this.toastService.success(response.mensa || 'Pedido registrado correctamente.');
-          void this.router.navigate(['/caja/pedidos']);
+          this.orderSuccessDialogOpen.set(true);
         },
         error: () => {
           const errorMessage = 'No se pudo registrar el pedido. Verifica la información e inténtalo nuevamente.';
@@ -358,6 +369,11 @@ export class NewOrderPage {
   }
 
   protected cancel(): void {
+    void this.router.navigate(['/caja/pedidos']);
+  }
+
+  protected goToOrders(): void {
+    this.orderSuccessDialogOpen.set(false);
     void this.router.navigate(['/caja/pedidos']);
   }
 
@@ -393,12 +409,13 @@ export class NewOrderPage {
       provider: '',
       date: this.today,
       observations: '',
-      extraCost: 0,
+      extraCost: '',
       fruit: '',
       price: '',
     });
     this.orderProducts.set([]);
     this.rowPriceInputs.set({});
+    this.extraCostAmount.set(0);
     this.closeQualityDialog();
     this.message.set('');
     this.showOrderValidation.set(false);
@@ -438,7 +455,7 @@ export class NewOrderPage {
       s_fecha: this.orderForm.controls.date.value,
       s_observacion: this.orderForm.controls.observations.value.trim() || 'Sin observaciones',
       s_total: this.total(),
-      s_cost_adi: this.extraCostValue() || 0,
+      s_cost_adi: this.extraCostAmount(),
       s_id_fru: product.id,
       s_cantidad: product.quantity,
       s_subtotal: product.price,

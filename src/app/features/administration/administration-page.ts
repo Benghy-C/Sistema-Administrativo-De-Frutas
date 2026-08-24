@@ -17,6 +17,7 @@ import {
 type AdministrationTab = 'providers' | 'clients' | 'users';
 type ProviderField = 'nombre' | 'cel' | 'telefono' | 'correo' | 'descripcion';
 type UserField = 'nombre' | 'correo' | 'identificador';
+type CreatedRecord = 'provider' | 'user';
 
 @Component({
   selector: 'app-administration-page',
@@ -66,6 +67,7 @@ export class AdministrationPage implements OnInit {
   protected readonly userStatusUpdating = signal(false);
   protected readonly userStatusMessage = signal('');
   protected readonly userStatusError = signal(false);
+  protected readonly registrationSuccess = signal<CreatedRecord | null>(null);
   private readonly editingUserEmail = signal('');
   private readonly providerPageSize = 5;
   private readonly userPageSize = 5;
@@ -146,6 +148,10 @@ export class AdministrationPage implements OnInit {
     if (!this.loading()) {
       this.providerDialogOpen.set(false);
     }
+  }
+
+  protected closeRegistrationSuccess(): void {
+    this.registrationSuccess.set(null);
   }
 
   protected setTab(tab: AdministrationTab): void {
@@ -484,6 +490,9 @@ export class AdministrationPage implements OnInit {
           this.responseError.set(String(result?.error ?? '') !== '0');
           if (String(result?.error ?? '') === '0') {
             this.providerForm.reset();
+            this.providerDialogOpen.set(false);
+            this.responseMessage.set('');
+            this.registrationSuccess.set('provider');
             this.loadProviders();
           }
         },
@@ -551,17 +560,18 @@ export class AdministrationPage implements OnInit {
       return;
     }
     const value = this.userForm.getRawValue();
+    const isNewUser = this.editingUserId() === null;
     this.loading.set(true);
     this.responseMessage.set('');
     this.responseError.set(false);
-    const request = this.editingUserId()
-      ? this.administrationService.updateUser({ s_id: this.editingUserId()!, s_nombre: value.nombre.trim(), s_email: value.correo.trim(), s_documento: value.identificador.trim() })
-      : this.administrationService.createUser({
+    const request = isNewUser
+      ? this.administrationService.createUser({
         s_nombre: value.nombre.trim(),
         s_email: value.correo.trim(),
         s_password: value.password,
         s_documento: value.identificador.trim(),
-      });
+      })
+      : this.administrationService.updateUser({ s_id: this.editingUserId()!, s_nombre: value.nombre.trim(), s_email: value.correo.trim(), s_documento: value.identificador.trim() });
     request.pipe(finalize(() => this.loading.set(false))).subscribe({
       next: (response) => {
         const result = this.firstResponse(response);
@@ -576,7 +586,12 @@ export class AdministrationPage implements OnInit {
           if (matchesCurrentUser) {
             this.authService.updateCurrentUser({ name: value.nombre.trim(), email: value.correo.trim() });
           }
-          if (!this.editingUserId()) this.userForm.reset();
+          if (isNewUser) {
+            this.userForm.reset();
+            this.userDialogOpen.set(false);
+            this.responseMessage.set('');
+            this.registrationSuccess.set('user');
+          }
           this.loadUsers();
         }
       },

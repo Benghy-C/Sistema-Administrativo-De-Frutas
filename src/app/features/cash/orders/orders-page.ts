@@ -12,6 +12,7 @@ import { Order, OrderSortField, OrderStatus, SortDirection } from './order.model
 import { OrdersService } from './orders.service';
 
 type StatusFilter = OrderStatus | 'Todos';
+type CashSection = 'orders' | 'shipments';
 
 @Component({
   selector: 'app-orders-page',
@@ -45,6 +46,7 @@ export class OrdersPage {
   });
 
   protected readonly currentPage = signal(1);
+  protected readonly activeSection = signal<CashSection>('orders');
   protected readonly orders = signal<Order[]>([]);
   protected readonly ordersLoading = signal(true);
   protected readonly ordersLoadError = signal(false);
@@ -247,6 +249,10 @@ export class OrdersPage {
 
   protected openNewOrder(): void {
     void this.router.navigate(['/caja/pedidos/nuevo']);
+  }
+
+  protected selectSection(section: CashSection): void {
+    this.activeSection.set(section);
   }
 
   protected openStatusDialog(order: Order): void {

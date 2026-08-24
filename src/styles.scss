@@ -292,6 +292,285 @@ select {
   }
 }
 
+app-new-order-page .order-success-dialog-backdrop {
+  position: fixed;
+  z-index: 45;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--green-deepest) 52%, transparent);
+  padding: 1rem;
+}
+
+app-new-order-page .order-success-dialog {
+  display: grid;
+  width: min(100%, 27rem);
+  gap: 1rem;
+  border: 1px solid var(--border-default);
+  border-radius: 0.8rem;
+  background: var(--surface-panel);
+  box-shadow: 0 6px 8px color-mix(in srgb, var(--green-deepest) 18%, transparent);
+  padding: 1.5rem;
+  text-align: center;
+}
+
+app-new-order-page .order-success-dialog__icon {
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  justify-self: center;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--brand-green);
+}
+
+app-new-order-page .order-success-dialog__icon svg {
+  width: 1.65rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+app-new-order-page .order-success-dialog__eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--brand-green);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+app-new-order-page .order-success-dialog h2 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 1.2rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+app-new-order-page .order-success-dialog p:not(.order-success-dialog__eyebrow) {
+  margin: 0.6rem auto 0;
+  color: var(--text-body);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+app-new-order-page .order-success-dialog footer {
+  display: flex;
+  justify-content: center;
+}
+
+app-new-order-page .order-success-dialog__confirm {
+  min-height: 2.7rem;
+  border: 1px solid var(--brand-terracotta);
+  border-radius: 0.5rem;
+  background: var(--brand-terracotta);
+  color: white;
+  cursor: pointer;
+  padding: 0.65rem 1rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+}
+
+app-new-order-page .order-success-dialog__confirm:hover {
+  background: var(--terracotta-dark);
+}
+
+app-new-order-page .order-success-dialog__confirm:active {
+  transform: scale(0.97);
+}
+
+app-new-order-page .order-success-dialog__confirm:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 42rem) {
+  app-new-order-page .order-success-dialog-backdrop {
+    align-items: start;
+    padding: 1rem;
+  }
+
+  app-new-order-page .order-success-dialog {
+    margin-top: 4rem;
+    padding: 1.25rem 1rem;
+  }
+
+  app-new-order-page .order-success-dialog__confirm {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-new-order-page .order-success-dialog__confirm {
+    transition: none;
+  }
+}
+
+app-new-order-page .form-message {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--brand-terracotta) 42%, white);
+  border-radius: 0.6rem;
+  background: var(--terracotta-soft);
+  color: var(--terracotta-dark);
+  padding: 0.75rem 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+app-new-order-page .form-message__icon {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand-terracotta) 14%, white);
+  color: var(--error);
+}
+
+app-new-order-page .form-message__icon svg {
+  width: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.9;
+}
+
+app-new-order-page .form-message p {
+  margin: 0;
+}
+
+app-administration-page .registration-success-dialog-backdrop {
+  position: fixed;
+  z-index: 45;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--green-deepest) 52%, transparent);
+  padding: 1rem;
+}
+
+app-administration-page .registration-success-dialog {
+  display: grid;
+  width: min(100%, 27rem);
+  gap: 1rem;
+  border: 1px solid var(--border-default);
+  border-radius: 0.8rem;
+  background: var(--surface-panel);
+  box-shadow: 0 6px 8px color-mix(in srgb, var(--green-deepest) 18%, transparent);
+  padding: 1.5rem;
+  text-align: center;
+}
+
+app-administration-page .registration-success-dialog__icon {
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  justify-self: center;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--brand-green);
+}
+
+app-administration-page .registration-success-dialog__icon svg {
+  width: 1.65rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+app-administration-page .registration-success-dialog__eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--brand-green);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+app-administration-page .registration-success-dialog h2 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 1.2rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+app-administration-page .registration-success-dialog p:not(.registration-success-dialog__eyebrow) {
+  margin: 0.6rem auto 0;
+  color: var(--text-body);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+app-administration-page .registration-success-dialog footer {
+  display: flex;
+  justify-content: center;
+}
+
+app-administration-page .registration-success-dialog__confirm {
+  min-height: 2.7rem;
+  border: 1px solid var(--brand-terracotta);
+  border-radius: 0.5rem;
+  background: var(--brand-terracotta);
+  color: white;
+  cursor: pointer;
+  padding: 0.65rem 1rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+}
+
+app-administration-page .registration-success-dialog__confirm:hover {
+  background: var(--terracotta-dark);
+}
+
+app-administration-page .registration-success-dialog__confirm:active {
+  transform: scale(0.97);
+}
+
+app-administration-page .registration-success-dialog__confirm:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 42rem) {
+  app-administration-page .registration-success-dialog-backdrop {
+    align-items: start;
+    padding: 1rem;
+  }
+
+  app-administration-page .registration-success-dialog {
+    margin-top: 4rem;
+    padding: 1.25rem 1rem;
+  }
+
+  app-administration-page .registration-success-dialog__confirm {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-administration-page .registration-success-dialog__confirm {
+    transition: none;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   button:not(:disabled):not(.password-toggle):hover {
     transform: translateY(-1px);
@@ -550,6 +829,16 @@ app-orders-page .mobile-sort select {
 }
 
 app-maturation-chamber-page .lot-detail-dialog-backdrop{position:fixed;z-index:40;inset:0;display:grid;place-items:center;overflow-y:auto;background:color-mix(in srgb,var(--green-deepest) 52%,transparent);padding:1rem}app-maturation-chamber-page .lot-detail-dialog{width:min(100%,34rem);margin:auto;border:1px solid var(--border-default);border-radius:.8rem;background:var(--surface-panel);box-shadow:0 8px 24px color-mix(in srgb,var(--green-deepest) 18%,transparent);padding:1.25rem}app-maturation-chamber-page .lot-detail-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--border-default);padding-bottom:1rem}app-maturation-chamber-page .lot-detail-dialog header p{margin:0 0 .25rem;color:var(--brand-green);font-size:.75rem;font-weight:800}app-maturation-chamber-page .lot-detail-dialog h2{margin:0;color:var(--text-strong);font-size:1.2rem}app-maturation-chamber-page .lot-detail-dialog header button{display:grid;width:2.25rem;height:2.25rem;place-items:center;border:0;border-radius:.45rem;background:transparent;color:var(--text-body);cursor:pointer;font-size:1.55rem;line-height:1}app-maturation-chamber-page .lot-detail-content{display:grid;grid-template-columns:minmax(0,.85fr) minmax(14rem,1.15fr);gap:1.5rem;margin-top:1.25rem}app-maturation-chamber-page .lot-detail-summary{display:grid;align-content:start;gap:1rem;margin:0}app-maturation-chamber-page .lot-detail-dialog dt{color:var(--text-muted);font-size:.75rem;font-weight:700}app-maturation-chamber-page .lot-detail-dialog dd{margin:.3rem 0 0;color:var(--text-strong);font-size:.9rem;font-weight:700}app-maturation-chamber-page .quality-distribution h3{margin:0 0 .55rem;color:var(--green-deep);font-size:.78rem}app-maturation-chamber-page .quality-distribution table{overflow:hidden;border:1px solid var(--border-default);border-radius:.55rem;font-size:.78rem}app-maturation-chamber-page .quality-distribution th,app-maturation-chamber-page .quality-distribution td{padding:.55rem .6rem}app-maturation-chamber-page .quality-distribution th{position:static;background:var(--surface-panel);box-shadow:none;color:var(--text-strong);text-align:left}app-maturation-chamber-page .quality-distribution td{color:var(--text-strong);font-weight:700;text-align:center}app-maturation-chamber-page .quality-chip{display:inline-grid;width:1.6rem;height:1.6rem;place-items:center;border-radius:999px;font-weight:800}app-maturation-chamber-page .quality-chip--a{background:var(--green-soft);color:var(--brand-green)}app-maturation-chamber-page .quality-chip--b{background:var(--ochre-soft);color:var(--brand-ochre)}app-maturation-chamber-page .quality-chip--c{background:var(--terracotta-soft);color:var(--error)}app-maturation-chamber-page .lot-detail-dialog__state{margin:1.25rem 0 0;color:var(--text-body)}app-maturation-chamber-page .lot-detail-dialog footer{display:flex;justify-content:flex-end;margin-top:1.25rem}app-maturation-chamber-page .lot-detail-dialog footer button{min-height:2.7rem;border:1px solid var(--border-default);border-radius:.5rem;background:var(--surface-panel);color:var(--text-strong);cursor:pointer;padding:.65rem 1rem;font:inherit;font-size:.85rem;font-weight:700}app-maturation-chamber-page .lot-detail-dialog header button:hover:not(:disabled),app-maturation-chamber-page .lot-detail-dialog footer button:hover:not(:disabled){background:var(--green-soft);color:var(--green-deep)}app-maturation-chamber-page .lot-detail-dialog button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}@media(max-width:40rem){app-maturation-chamber-page .lot-detail-content{grid-template-columns:1fr;gap:1.25rem}}
+
+app-orders-page .summary-strip--shipments{grid-template-columns:repeat(4,minmax(0,1fr))}app-orders-page .summary-icon--shipments{background:var(--green-soft);color:var(--brand-green)}app-orders-page .summary-icon--boxes{background:var(--ochre-soft);color:var(--brand-ochre)}app-orders-page .summary-strip--shipments>div:nth-child(2) .summary-value{color:var(--brand-ochre)}app-orders-page .summary-strip--shipments>div:nth-child(3) .summary-value{color:var(--brand-green)}app-orders-page .summary-strip--shipments>div:nth-child(4) .summary-value{color:var(--error)}app-orders-page .shipment-table-placeholder{border-top:1px solid var(--border-default)}app-orders-page .shipment-table-placeholder table{min-width:48rem}app-orders-page .shipment-empty-state{min-height:13rem;border-top:1px solid var(--border-default)}app-orders-page .shipment-empty-state>svg{width:2.5rem;stroke-width:1.7}@media(max-width:75rem){app-orders-page .summary-strip--shipments{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:48rem){app-orders-page .summary-strip--shipments{grid-template-columns:1fr}app-orders-page .shipment-table-placeholder{overflow-x:auto}}
+
+app-orders-page .orders-page .summary-strip.summary-strip--shipments{grid-template-columns:repeat(4,minmax(0,1fr))}app-orders-page .orders-page .summary-strip.summary-strip--shipments>div:nth-child(1) .summary-value,app-orders-page .orders-page .summary-strip.summary-strip--shipments>div:nth-child(3) .summary-value{color:var(--brand-green)}app-orders-page .orders-page .summary-strip.summary-strip--shipments>div:nth-child(2) .summary-value{color:var(--brand-ochre)}app-orders-page .orders-page .summary-strip.summary-strip--shipments>div:nth-child(4) .summary-value{color:var(--error)}@media(max-width:75rem){app-orders-page .orders-page .summary-strip.summary-strip--shipments{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:48rem){app-orders-page .orders-page .summary-strip.summary-strip--shipments{grid-template-columns:1fr}}
+
+app-orders-page .orders-page .summary-strip.summary-strip--shipments .summary-value--shipments,app-orders-page .orders-page .summary-strip.summary-strip--shipments .summary-value--shipments-completed{color:var(--brand-green)!important}app-orders-page .orders-page .summary-strip.summary-strip--shipments .summary-value--boxes{color:var(--brand-ochre)!important}app-orders-page .orders-page .summary-strip.summary-strip--shipments .summary-value--shipments-cancelled{color:var(--error)!important}
+
+app-orders-page .shipment-table-placeholder table{table-layout:fixed}app-orders-page .shipment-column--code{width:16%}app-orders-page .shipment-column--date{width:16%}app-orders-page .shipment-column--client{width:26%}app-orders-page .shipment-column--boxes{width:16%}app-orders-page .shipment-column--status{width:14%}app-orders-page .shipment-column--actions{width:12%}
+
+@media(max-width:48rem){app-orders-page .shipment-table-placeholder{overflow:visible}app-orders-page .shipment-table-placeholder table{display:none}app-orders-page .shipment-empty-state{min-height:15rem;border-top:0}}
 
 app-maturation-chamber-page .lot-detail-dialog {
   width: min(100%, 36rem);
