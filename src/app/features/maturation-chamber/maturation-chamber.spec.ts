@@ -49,4 +49,16 @@ describe('MaturationChamberService', () => {
 
     expect(stats).toEqual({ lotesRegistrados: 4, totalCajas: 12, categoriaA: 8, categoriaB: 3, categoriaC: 1 });
   });
+
+  it('obtiene el detalle de un lote con su distribución de calidad', () => {
+    let detail: unknown;
+    service.getLotDetail(8).subscribe((response) => (detail = response));
+
+    const request = http.expectOne('/api/camara/one-lote');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ p_id_lote: 8 });
+    request.flush([[{ id: 8, codigo: 'C-260820-001', cantidad: '12', fruta: 'Plátano', tipoa: '8', tipob: '3', tipoc: '1', fecha: '2026-08-20 10:30:00' }]]);
+
+    expect(detail).toEqual({ id: 8, codigo: 'C-260820-001', cantidad: 12, fruta: 'Plátano', tipoA: 8, tipoB: 3, tipoC: 1, fecha: '2026-08-20 10:30:00' });
+  });
 });

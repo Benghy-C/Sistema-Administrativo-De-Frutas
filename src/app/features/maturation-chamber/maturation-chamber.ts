@@ -20,6 +20,17 @@ export interface MaturationStats {
   categoriaC: number;
 }
 
+export interface MaturationLotDetail {
+  id: number;
+  codigo: string;
+  cantidad: number;
+  fruta: string;
+  tipoA: number;
+  tipoB: number;
+  tipoC: number;
+  fecha: string;
+}
+
 export interface Proveedor {
   id: number;
   nombre: string;
@@ -41,6 +52,17 @@ interface BackendMaturationStats {
   cantidadb?: unknown;
   cantidadc?: unknown;
   totallotes?: unknown;
+}
+
+interface BackendMaturationLotDetail {
+  id?: unknown;
+  codigo?: unknown;
+  cantidad?: unknown;
+  fruta?: unknown;
+  tipoa?: unknown;
+  tipob?: unknown;
+  tipoc?: unknown;
+  fecha?: unknown;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -79,6 +101,28 @@ export class MaturationChamberService {
           estado: this.toNumber(lot.estado),
         })),
       ),
+    );
+  }
+
+  getLotDetail(lotId: number): Observable<MaturationLotDetail> {
+    return this.http.post<BackendMaturationLotDetail[][]>('/api/camara/one-lote', { p_id_lote: lotId }).pipe(
+      map((response) => {
+        const lot = response?.[0]?.[0];
+        if (!lot) {
+          throw new Error('El servicio no devolvió el detalle del lote.');
+        }
+
+        return {
+          id: this.toNumber(lot.id),
+          codigo: String(lot.codigo ?? '—'),
+          cantidad: this.toNumber(lot.cantidad),
+          fruta: String(lot.fruta ?? '—'),
+          tipoA: this.toNumber(lot.tipoa),
+          tipoB: this.toNumber(lot.tipob),
+          tipoC: this.toNumber(lot.tipoc),
+          fecha: String(lot.fecha ?? ''),
+        };
+      }),
     );
   }
 

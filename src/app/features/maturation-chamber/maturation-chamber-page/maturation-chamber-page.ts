@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
 
 import { SummarySkeleton } from '../../../core/components/summary-skeleton/summary-skeleton';
 import { TableSkeleton } from '../../../core/components/table-skeleton/table-skeleton';
 import {
   MaturationChamberService,
   MaturationLot,
+  MaturationLotDetail,
   MaturationStats,
   Proveedor,
 } from '../maturation-chamber';
@@ -29,6 +31,10 @@ export class MaturationChamberPageComponent {
   protected readonly lotsLoadError = signal(false);
   protected readonly statsLoadError = signal(false);
   protected readonly providersLoadError = signal(false);
+  protected readonly selectedLot = signal<MaturationLot | null>(null);
+  protected readonly lotDetail = signal<MaturationLotDetail | null>(null);
+  protected readonly detailLoading = signal(false);
+  protected readonly detailLoadError = signal(false);
   protected readonly filters = signal({ search: '', date: '', provider: '' });
 
   protected readonly filteredLots = computed(() => {
@@ -75,6 +81,26 @@ export class MaturationChamberPageComponent {
     this.filters.set({ search: '', date: '', provider: '' });
   }
 
+  protected openLotDetail(lot: MaturationLot): void {
+    if (this.detailLoading()) return;
+
+    this.selectedLot.set(lot);
+    this.lotDetail.set(null);
+    this.detailLoadError.set(false);
+    this.detailLoading.set(true);
+    this.maturationService
+      .getLotDetail(lot.id)
+      .pipe(finalize(() => this.detailLoading.set(false)))
+      .subscribe({
+        next: (detail) => this.lotDetail.set(detail),
+        error: () => this.detailLoadError.set(true),
+      });
+  }
+
+  protected closeLotDetail(): void {
+    if (!this.detailLoading()) this.selectedLot.set(null);
+  }
+
   protected retryLots(): void {
     this.loadLots();
     this.loadStats();
@@ -93,6 +119,15 @@ export class MaturationChamberPageComponent {
 
   protected formatQuantity(value: number): string {
     return new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(value);
+  }
+
+  protected formatPercentage(value: number, total: number): string {
+    if (!total) return '0.00%';
+
+    return new Intl.NumberFormat('es-PE', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format((value / total) * 100) + '%';
   }
 
   protected formatLotCode(id: number): string {

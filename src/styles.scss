@@ -548,3 +548,80 @@ app-orders-page .mobile-sort select {
     padding: 0.5rem;
   }
 }
+
+app-maturation-chamber-page .lot-detail-dialog-backdrop{position:fixed;z-index:40;inset:0;display:grid;place-items:center;overflow-y:auto;background:color-mix(in srgb,var(--green-deepest) 52%,transparent);padding:1rem}app-maturation-chamber-page .lot-detail-dialog{width:min(100%,34rem);margin:auto;border:1px solid var(--border-default);border-radius:.8rem;background:var(--surface-panel);box-shadow:0 8px 24px color-mix(in srgb,var(--green-deepest) 18%,transparent);padding:1.25rem}app-maturation-chamber-page .lot-detail-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--border-default);padding-bottom:1rem}app-maturation-chamber-page .lot-detail-dialog header p{margin:0 0 .25rem;color:var(--brand-green);font-size:.75rem;font-weight:800}app-maturation-chamber-page .lot-detail-dialog h2{margin:0;color:var(--text-strong);font-size:1.2rem}app-maturation-chamber-page .lot-detail-dialog header button{display:grid;width:2.25rem;height:2.25rem;place-items:center;border:0;border-radius:.45rem;background:transparent;color:var(--text-body);cursor:pointer;font-size:1.55rem;line-height:1}app-maturation-chamber-page .lot-detail-content{display:grid;grid-template-columns:minmax(0,.85fr) minmax(14rem,1.15fr);gap:1.5rem;margin-top:1.25rem}app-maturation-chamber-page .lot-detail-summary{display:grid;align-content:start;gap:1rem;margin:0}app-maturation-chamber-page .lot-detail-dialog dt{color:var(--text-muted);font-size:.75rem;font-weight:700}app-maturation-chamber-page .lot-detail-dialog dd{margin:.3rem 0 0;color:var(--text-strong);font-size:.9rem;font-weight:700}app-maturation-chamber-page .quality-distribution h3{margin:0 0 .55rem;color:var(--green-deep);font-size:.78rem}app-maturation-chamber-page .quality-distribution table{overflow:hidden;border:1px solid var(--border-default);border-radius:.55rem;font-size:.78rem}app-maturation-chamber-page .quality-distribution th,app-maturation-chamber-page .quality-distribution td{padding:.55rem .6rem}app-maturation-chamber-page .quality-distribution th{position:static;background:var(--surface-panel);box-shadow:none;color:var(--text-strong);text-align:left}app-maturation-chamber-page .quality-distribution td{color:var(--text-strong);font-weight:700;text-align:center}app-maturation-chamber-page .quality-chip{display:inline-grid;width:1.6rem;height:1.6rem;place-items:center;border-radius:999px;font-weight:800}app-maturation-chamber-page .quality-chip--a{background:var(--green-soft);color:var(--brand-green)}app-maturation-chamber-page .quality-chip--b{background:var(--ochre-soft);color:var(--brand-ochre)}app-maturation-chamber-page .quality-chip--c{background:var(--terracotta-soft);color:var(--error)}app-maturation-chamber-page .lot-detail-dialog__state{margin:1.25rem 0 0;color:var(--text-body)}app-maturation-chamber-page .lot-detail-dialog footer{display:flex;justify-content:flex-end;margin-top:1.25rem}app-maturation-chamber-page .lot-detail-dialog footer button{min-height:2.7rem;border:1px solid var(--border-default);border-radius:.5rem;background:var(--surface-panel);color:var(--text-strong);cursor:pointer;padding:.65rem 1rem;font:inherit;font-size:.85rem;font-weight:700}app-maturation-chamber-page .lot-detail-dialog header button:hover:not(:disabled),app-maturation-chamber-page .lot-detail-dialog footer button:hover:not(:disabled){background:var(--green-soft);color:var(--green-deep)}app-maturation-chamber-page .lot-detail-dialog button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}@media(max-width:40rem){app-maturation-chamber-page .lot-detail-content{grid-template-columns:1fr;gap:1.25rem}}
+
+app-maturation-chamber-page .lot-detail-dialog {
+  width: min(100%, 36rem);
+}
+
+app-maturation-chamber-page .lot-detail-content {
+  grid-template-columns: minmax(9rem, 0.68fr) minmax(17rem, 1.32fr);
+  gap: 1.5rem;
+}
+
+app-maturation-chamber-page .quality-distribution {
+  min-width: 0;
+  border-left: 1px solid var(--border-default);
+  padding-left: 1.75rem;
+}
+
+app-maturation-chamber-page .quality-distribution h3 {
+  color: var(--text-strong);
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+app-maturation-chamber-page .quality-distribution table {
+  table-layout: fixed;
+}
+
+app-maturation-chamber-page .quality-distribution th,
+app-maturation-chamber-page .quality-distribution td {
+  padding: 0.75rem 0.85rem;
+  text-align: center;
+}
+
+app-maturation-chamber-page .quality-distribution th {
+  font-size: 0.84rem;
+}
+
+app-maturation-chamber-page .quality-distribution td {
+  font-size: 0.9rem;
+}
+
+app-maturation-chamber-page .quality-chip {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.9rem;
+}
+
+app-maturation-chamber-page .lot-detail-dialog footer {
+  border-top: 1px solid var(--border-default);
+  padding-top: 1rem;
+}
+
+app-maturation-chamber-page .lot-detail-dialog header button,
+app-maturation-chamber-page .lot-detail-dialog footer button {
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+}
+
+app-maturation-chamber-page .lot-detail-dialog header button:active:not(:disabled),
+app-maturation-chamber-page .lot-detail-dialog footer button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (max-width: 40rem) {
+  app-maturation-chamber-page .quality-distribution {
+    border-left: 0;
+    border-top: 1px solid var(--border-default);
+    padding: 1.25rem 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-maturation-chamber-page .lot-detail-dialog header button,
+  app-maturation-chamber-page .lot-detail-dialog footer button {
+    transition: none;
+  }
+}

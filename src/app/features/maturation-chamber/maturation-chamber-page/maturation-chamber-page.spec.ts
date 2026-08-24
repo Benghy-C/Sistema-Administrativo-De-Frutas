@@ -36,7 +36,7 @@ describe('MaturationChamberPageComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('20');
     expect(fixture.nativeElement.textContent).toContain('LOT-0001');
     expect(fixture.nativeElement.querySelector('th.actions-column')?.textContent.trim()).toBe('Acciones');
-    expect(fixture.nativeElement.querySelector('.actions-cell .order-action')?.disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('.actions-cell .order-action')?.disabled).toBe(false);
 
     const search = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
     search.value = 'palta';
@@ -45,5 +45,18 @@ describe('MaturationChamberPageComponent', () => {
 
     expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
     expect(fixture.nativeElement.textContent).toContain('Mercados Rosa');
+  });
+
+  it('solicita y muestra el detalle al pulsar el ojo', () => {
+    const fixture = createPage();
+    (fixture.nativeElement.querySelector('.actions-cell .order-action') as HTMLButtonElement).click();
+
+    const request = http.expectOne('/api/camara/one-lote');
+    expect(request.request.body).toEqual({ p_id_lote: 1 });
+    request.flush([[{ id: 1, codigo: 'C-260820-001', cantidad: 12, fruta: 'Plátano', tipoa: 8, tipob: 3, tipoc: 1, fecha: '2026-08-20 10:30:00' }]]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.lot-detail-dialog')?.textContent).toContain('Distribución por categoría');
+    expect(fixture.nativeElement.querySelector('.lot-detail-dialog')?.textContent).toContain('Plátano');
   });
 });

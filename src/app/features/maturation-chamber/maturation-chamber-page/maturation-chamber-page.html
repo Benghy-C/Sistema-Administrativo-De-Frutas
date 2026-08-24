@@ -84,7 +84,7 @@
                 <td data-label="Fruta">{{ lot.fruta }}</td>
                 <td class="amount" data-label="Cajas">{{ formatQuantity(lot.cantidad) }}</td>
                 <td data-label="Fecha de ingreso">{{ formatDate(lot.fecha) }}</td>
-                <td class="actions-cell" data-label="Acciones"><span class="order-actions" title="El detalle del lote aún no está disponible"><button class="order-action" type="button" [attr.aria-label]="'Ver detalle del lote ' + formatLotCode(lot.id)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button></span></td>
+                <td class="actions-cell" data-label="Acciones"><span class="order-actions"><button class="order-action" type="button" [disabled]="detailLoading()" [attr.aria-label]="'Ver detalle del lote ' + formatLotCode(lot.id)" title="Ver detalle" (click)="openLotDetail(lot)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button></span></td>
               </tr>
             }
           </tbody>
@@ -100,3 +100,32 @@
     }
   </section>
 </section>
+
+@if (selectedLot(); as lot) {
+  <div class="lot-detail-dialog-backdrop" (click)="closeLotDetail()" (keydown.escape)="closeLotDetail()">
+    <section class="lot-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="lot-detail-title" (click)="$event.stopPropagation()">
+      <header><div><p>Detalle de lote</p><h2 id="lot-detail-title">{{ formatLotCode(lot.id) }}</h2></div><button type="button" [disabled]="detailLoading()" (click)="closeLotDetail()" aria-label="Cerrar detalle">×</button></header>
+      @if (detailLoading()) {
+        <p class="lot-detail-dialog__state">Cargando detalle del lote…</p>
+      } @else if (detailLoadError()) {
+        <p class="lot-detail-dialog__state">No se pudo cargar el detalle del lote.</p>
+      } @else if (lotDetail(); as detail) {
+        <div class="lot-detail-content">
+          <dl class="lot-detail-summary"><div><dt>Pedido</dt><dd>{{ detail.codigo }}</dd></div><div><dt>Proveedor</dt><dd>{{ lot.proveedor }}</dd></div><div><dt>Cantidad total</dt><dd>{{ formatQuantity(detail.cantidad) }} cajas</dd></div><div><dt>Fecha de ingreso</dt><dd>{{ formatDate(detail.fecha) }}</dd></div></dl>
+          <section class="quality-distribution" aria-labelledby="quality-distribution-title">
+            <h3 id="quality-distribution-title">Distribución por categoría</h3>
+            <table>
+              <thead><tr><th scope="col">Categoría</th><th scope="col">Cajas</th><th scope="col">Porcentaje</th></tr></thead>
+              <tbody>
+                <tr><td><span class="quality-chip quality-chip--a">A</span></td><td>{{ formatQuantity(detail.tipoA) }}</td><td>{{ formatPercentage(detail.tipoA, detail.cantidad) }}</td></tr>
+                <tr><td><span class="quality-chip quality-chip--b">B</span></td><td>{{ formatQuantity(detail.tipoB) }}</td><td>{{ formatPercentage(detail.tipoB, detail.cantidad) }}</td></tr>
+                <tr><td><span class="quality-chip quality-chip--c">C</span></td><td>{{ formatQuantity(detail.tipoC) }}</td><td>{{ formatPercentage(detail.tipoC, detail.cantidad) }}</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      }
+      <footer><button type="button" [disabled]="detailLoading()" (click)="closeLotDetail()">Cerrar</button></footer>
+    </section>
+  </div>
+}
