@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { forkJoin, map, Observable } from 'rxjs';
 
-import { Order, OrderStatus } from './order.models';
+import { Order, OrderDetail, OrderDetailItem, OrderStatus } from './order.models';
 
 interface BackendOrder {
   id?: unknown;
@@ -16,6 +16,26 @@ interface BackendOrder {
 interface ChangeOrderStatusResponse {
   error?: unknown;
   mensa?: unknown;
+}
+
+interface BackendOrderDetail {
+  id?: unknown;
+  codigo_compra?: unknown;
+  fecha?: unknown;
+  nombre?: unknown;
+  precio_total?: unknown;
+  estado?: unknown;
+  costo_adicional?: unknown;
+  observacion?: unknown;
+}
+
+interface BackendOrderDetailItem {
+  fruta?: unknown;
+  cantidad?: unknown;
+  precio_uni?: unknown;
+  cantdada?: unknown;
+  cantdadb?: unknown;
+  cantdadc?: unknown;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -37,6 +57,27 @@ export class OrdersService {
     );
   }
 
+  getOrderDetail(orderId: number): Observable<OrderDetail> {
+    return forkJoin({
+      order: this.http.post<BackendOrderDetail[][]>('/api/compra/show', { s_id_compra: orderId }),
+      items: this.http.post<BackendOrderDetailItem[][]>('/api/compra/one-frutas', { s_id_compra: orderId }),
+    }).pipe(
+      map(({ order, items }) => {
+        const header = order[0]?.[0];
+        if (!header) {
+          throw new Error('El servicio no devolvió el detalle del pedido.');
+        }
+
+        return {
+          ...this.toOrder(header),
+          extraCost: this.toNumber(header.costo_adicional),
+          observations: String(header.observacion ?? '').trim(),
+          items: (items[0] ?? []).map((item) => this.toOrderDetailItem(item)),
+        };
+      }),
+    );
+  }
+
   private toOrder(order: BackendOrder): Order {
     return {
       id: Number(order.id),
@@ -46,6 +87,22 @@ export class OrdersService {
       total: Number(order.precio_total ?? 0),
       status: this.toStatus(order.estado),
     };
+  }
+
+  private toOrderDetailItem(item: BackendOrderDetailItem): OrderDetailItem {
+    return {
+      fruit: String(item.fruta ?? '—'),
+      quantity: this.toNumber(item.cantidad),
+      unitPrice: this.toNumber(item.precio_uni),
+      qualityA: this.toNumber(item.cantdada),
+      qualityB: this.toNumber(item.cantdadb),
+      qualityC: this.toNumber(item.cantdadc),
+    };
+  }
+
+  private toNumber(value: unknown): number {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : 0;
   }
 
   private toStatus(status: unknown): OrderStatus {

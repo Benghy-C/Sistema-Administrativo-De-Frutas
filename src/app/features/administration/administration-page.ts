@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 
@@ -28,7 +29,12 @@ type CreatedRecord = 'provider' | 'user';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdministrationPage implements OnInit {
+  @ViewChild('providerDetailDialog') private providerDetailDialog?: ElementRef<HTMLElement>;
+  @ViewChild('userDialog') private userDialog?: ElementRef<HTMLElement>;
+  @ViewChild('userStatusDialog') private userStatusDialog?: ElementRef<HTMLElement>;
+
   private readonly formBuilder = inject(FormBuilder);
+  private readonly document = inject(DOCUMENT);
   private readonly administrationService = inject(AdministrationService);
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService);
@@ -71,11 +77,14 @@ export class AdministrationPage implements OnInit {
   private readonly editingUserEmail = signal('');
   private readonly providerPageSize = 5;
   private readonly userPageSize = 5;
+  private providerDetailTrigger: HTMLElement | null = null;
+  private userDialogTrigger: HTMLElement | null = null;
+  private userStatusTrigger: HTMLElement | null = null;
 
   protected readonly providerForm = this.formBuilder.nonNullable.group({
     nombre: ['', [Validators.required]],
-    cel: ['', [Validators.required, Validators.pattern(/^[0-9+\s()\-]+$/)]],
-    telefono: ['', [Validators.required, Validators.pattern(/^[0-9+\s()\-]+$/)]],
+    cel: ['', [Validators.required, Validators.pattern(/^\d{9}$/)]],
+    telefono: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(15), Validators.pattern(/^\d+$/)]],
     correo: ['', [Validators.required, Validators.email]],
     descripcion: ['', [Validators.required]],
   });
@@ -83,7 +92,7 @@ export class AdministrationPage implements OnInit {
   protected readonly userForm = this.formBuilder.nonNullable.group({
     nombre: ['', [Validators.required]],
     correo: ['', [Validators.required, Validators.email]],
-    identificador: ['', [Validators.required]],
+    identificador: ['', [Validators.required, Validators.pattern(/^\d{8}$/)]],
     password: ['', [Validators.minLength(8)]],
     passwordConfirmation: [''],
   });
@@ -164,7 +173,8 @@ export class AdministrationPage implements OnInit {
     }
   }
 
-  protected openUserDialog(user?: UserRecord): void {
+  protected openUserDialog(user?: UserRecord, trigger?: EventTarget | null): void {
+    this.userDialogTrigger = trigger instanceof HTMLElement ? trigger : null;
     this.responseMessage.set('');
     this.responseError.set(false);
     this.editingUserId.set(user?.id ?? null);
@@ -182,6 +192,7 @@ export class AdministrationPage implements OnInit {
       passwordConfirmation: '',
     });
     this.userDialogOpen.set(true);
+    setTimeout(() => this.focusDialog(this.userDialog));
   }
 
   protected closeUserDialog(): void {
@@ -192,6 +203,7 @@ export class AdministrationPage implements OnInit {
       this.passwordChangeMessage.set('');
       this.passwordChangeError.set(false);
       this.userDialogOpen.set(false);
+      setTimeout(() => this.userDialogTrigger?.focus());
     }
   }
 
@@ -207,6 +219,7 @@ export class AdministrationPage implements OnInit {
     this.passwordChangeError.set(false);
     this.userForm.controls.password.reset('');
     this.userForm.controls.passwordConfirmation.reset('');
+    setTimeout(() => this.focusDialog(this.userDialog, '[data-password-input]'));
   }
 
   protected cancelPasswordChange(): void {
@@ -217,6 +230,7 @@ export class AdministrationPage implements OnInit {
     this.passwordChangeError.set(false);
     this.userForm.controls.password.reset('');
     this.userForm.controls.passwordConfirmation.reset('');
+    setTimeout(() => this.focusDialog(this.userDialog, '[data-user-name-input]'));
   }
 
   protected passwordChangeInvalid(): boolean {
@@ -338,6 +352,29 @@ export class AdministrationPage implements OnInit {
     this.userPage.set(1);
   }
 
+  protected sanitizeUserDni(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const dni = input.value.replace(/\D/g, '').slice(0, 8);
+
+    if (input.value !== dni) {
+      input.value = dni;
+    }
+
+    this.userForm.controls.identificador.setValue(dni, { emitEvent: false });
+  }
+
+  protected sanitizeProviderPhone(event: Event, field: 'cel' | 'telefono'): void {
+    const input = event.target as HTMLInputElement;
+    const maxLength = field === 'cel' ? 9 : 15;
+    const phone = input.value.replace(/\D/g, '').slice(0, maxLength);
+
+    if (input.value !== phone) {
+      input.value = phone;
+    }
+
+    this.providerForm.controls[field].setValue(phone, { emitEvent: false });
+  }
+
   protected clearUserFilters(): void {
     this.userSearch.set('');
     this.userPage.set(1);
@@ -358,12 +395,53 @@ export class AdministrationPage implements OnInit {
     return `${year}-${month}-${day}`;
   }
 
-  protected openProviderDetails(provider: ProviderRecord): void {
+  protected openProviderDetails(provider: ProviderRecord, trigger: EventTarget | null): void {
+    this.providerDetailTrigger = trigger instanceof HTMLElement ? trigger : null;
     this.selectedProvider.set(provider);
+    setTimeout(() => this.focusProviderDetailDialog());
   }
 
   protected closeProviderDetails(): void {
     this.selectedProvider.set(null);
+    setTimeout(() => this.providerDetailTrigger?.focus());
+  }
+
+  protected handleProviderDetailKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeProviderDetails();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+
+    const dialog = this.providerDetailDialog?.nativeElement;
+    if (!dialog) return;
+
+    const focusableElements = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+    const first = focusableElements[0];
+    const last = focusableElements.at(-1);
+    if (!first || !last) return;
+
+    if (event.shiftKey && this.document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && this.document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private focusProviderDetailDialog(): void {
+    this.providerDetailDialog?.nativeElement.querySelector<HTMLButtonElement>('[data-detail-close]')?.focus();
+  }
+
+  private focusDialog(dialog?: ElementRef<HTMLElement>, selector = '[data-dialog-close]'): void {
+    dialog?.nativeElement.querySelector<HTMLElement>(selector)?.focus();
   }
 
   protected openProviderStatusEditor(provider: ProviderRecord): void {
@@ -372,14 +450,43 @@ export class AdministrationPage implements OnInit {
     this.providerStatusError.set(false);
   }
 
-  protected openUserStatusEditor(user: UserRecord): void {
+  protected openUserStatusEditor(user: UserRecord, trigger?: EventTarget | null): void {
+    this.userStatusTrigger = trigger instanceof HTMLElement ? trigger : null;
     this.statusUser.set(user);
     this.userStatusMessage.set('');
     this.userStatusError.set(false);
+    setTimeout(() => this.focusDialog(this.userStatusDialog));
   }
 
   protected closeUserStatusEditor(): void {
-    if (!this.userStatusUpdating()) this.statusUser.set(null);
+    if (!this.userStatusUpdating()) {
+      this.statusUser.set(null);
+      setTimeout(() => this.userStatusTrigger?.focus());
+    }
+  }
+
+  protected handleUserDialogKeydown(event: KeyboardEvent, dialog: 'form' | 'status'): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (dialog === 'form') this.closeUserDialog();
+      else this.closeUserStatusEditor();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+
+    const element = dialog === 'form' ? this.userDialog?.nativeElement : this.userStatusDialog?.nativeElement;
+    if (!element) return;
+    const focusable = Array.from(element.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'));
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (!first || !last) return;
+    if (event.shiftKey && this.document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && this.document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   protected toggleUserStatus(): void {

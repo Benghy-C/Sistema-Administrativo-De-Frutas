@@ -10,3 +10,18 @@ export interface Order {
   total: number;
   status: OrderStatus;
 }
+
+export interface OrderDetailItem {
+  fruit: string;
+  quantity: number;
+  unitPrice: number;
+  qualityA: number;
+  qualityB: number;
+  qualityC: number;
+}
+
+export interface OrderDetail extends Order {
+  extraCost: number;
+  observations: string;
+  items: OrderDetailItem[];
+}

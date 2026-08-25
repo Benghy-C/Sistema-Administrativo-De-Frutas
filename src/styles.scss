@@ -25,7 +25,7 @@
   --text-placeholder: color-mix(in srgb, var(--brand-green) 94%, black);
   --border-default: color-mix(in srgb, var(--brand-green) 28%, white);
   --border-strong: color-mix(in srgb, var(--brand-green) 58%, white);
-  --focus-ring: var(--brand-terracotta);
+  --focus-ring: var(--brand-green);
   --error: var(--terracotta-dark);
   --success: var(--green-hover);
   --warning: color-mix(in srgb, var(--brand-sand) 74%, black);
@@ -836,7 +836,325 @@ app-orders-page .orders-page .summary-strip.summary-strip--shipments{grid-templa
 
 app-orders-page .orders-page .summary-strip.summary-strip--shipments .summary-value--shipments,app-orders-page .orders-page .summary-strip.summary-strip--shipments .summary-value--shipments-completed{color:var(--brand-green)!important}app-orders-page .orders-page .summary-strip.summary-strip--shipments .summary-value--boxes{color:var(--brand-ochre)!important}app-orders-page .orders-page .summary-strip.summary-strip--shipments .summary-value--shipments-cancelled{color:var(--error)!important}
 
+app-orders-page .order-detail-dialog-backdrop{position:fixed;z-index:45;inset:0;display:grid;place-items:center;overflow-y:auto;background:color-mix(in srgb,var(--green-deepest) 52%,transparent);padding:1.25rem}app-orders-page .order-detail-dialog{width:min(100%,52rem);max-height:min(46rem,calc(100dvh - 2.5rem));overflow:auto;border:1px solid var(--border-default);border-radius:.75rem;background:var(--surface-panel);color:var(--text-body)}app-orders-page .order-detail-dialog>header,app-orders-page .order-detail-dialog>footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.25rem}app-orders-page .order-detail-dialog>header{border-bottom:1px solid var(--border-default)}app-orders-page .order-detail-dialog>header p,app-orders-page .order-detail-dialog>header h2{margin:0}app-orders-page .order-detail-dialog>header p,app-orders-page .order-detail-summary dt,app-orders-page .order-detail-observations span{color:var(--text-muted);font-size:.75rem;font-weight:700}app-orders-page .order-detail-dialog>header h2{margin-top:.2rem;color:var(--text-strong);font-size:1.15rem}app-orders-page .order-detail-dialog>header button{display:grid;width:2.5rem;height:2.5rem;flex:0 0 auto;place-items:center;border:0;border-radius:.5rem;background:transparent;color:var(--text-muted);cursor:pointer;font-size:1.5rem;line-height:1}app-orders-page .order-detail-content{padding:1.25rem}app-orders-page .order-detail-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem 1.25rem;margin:0}app-orders-page .order-detail-summary>div{min-width:0}app-orders-page .order-detail-summary dd{margin:.28rem 0 0;color:var(--text-strong);font-size:.9rem;font-weight:700;overflow-wrap:anywhere}app-orders-page .order-detail-observations{margin:1.15rem 0 0;border:1px solid var(--border-default);border-radius:.5rem;background:var(--green-mist);color:var(--text-body);padding:.85rem 1rem;font-size:.86rem;line-height:1.5;white-space:pre-line}app-orders-page .order-detail-observations span{display:block;margin-bottom:.3rem;color:var(--brand-green)}app-orders-page .order-detail-items{margin-top:1.25rem}app-orders-page .order-detail-items h3{margin:0 0 .75rem;color:var(--text-strong);font-size:.95rem}app-orders-page .order-detail-items__table{overflow-x:auto;border:1px solid var(--border-default);border-radius:.5rem}app-orders-page .order-detail-items__table table{min-width:42rem}app-orders-page .order-detail-items__table th,app-orders-page .order-detail-items__table td{padding:.65rem .85rem}app-orders-page .order-detail-items__table tbody th{border-top:1px solid var(--border-default);color:var(--text-strong);font-weight:700;text-align:left}app-orders-page .order-detail-dialog .quality-chip{display:inline-flex;min-width:3.25rem;justify-content:center;border-radius:999px;padding:.25rem .45rem;font-size:.74rem;font-weight:700;white-space:nowrap}app-orders-page .order-detail-dialog .quality-chip--a{background:var(--green-soft);color:var(--brand-green)}app-orders-page .order-detail-dialog .quality-chip--b{background:var(--ochre-soft);color:var(--brand-ochre)}app-orders-page .order-detail-dialog .quality-chip--c{background:var(--terracotta-soft);color:var(--brand-terracotta)}app-orders-page .order-detail-total{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-top:1.25rem;border-top:1px solid var(--border-default);padding-top:1rem;color:var(--text-strong);font-size:.9rem;font-weight:700}app-orders-page .order-detail-total strong{color:var(--brand-terracotta);font-size:1.2rem;font-variant-numeric:tabular-nums}app-orders-page .order-detail-dialog__state{margin:0;padding:2.5rem 1.25rem;color:var(--text-muted);text-align:center}app-orders-page .order-detail-dialog>footer{justify-content:flex-end;border-top:1px solid var(--border-default)}app-orders-page .order-detail-dialog>footer button{min-height:2.5rem;border:1px solid var(--brand-terracotta);border-radius:.5rem;background:var(--surface-panel);color:var(--brand-terracotta);cursor:pointer;padding:.55rem .9rem;font:inherit;font-size:.84rem;font-weight:700}app-orders-page .order-detail-dialog button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}@media(hover:hover) and (pointer:fine){app-orders-page .order-detail-dialog>header button:hover:not(:disabled){background:var(--green-soft);color:var(--brand-green)}app-orders-page .order-detail-dialog>footer button:hover:not(:disabled){background:var(--terracotta-soft)}}@media(max-width:36rem){app-orders-page .order-detail-dialog-backdrop{place-items:end center;padding:0}app-orders-page .order-detail-dialog{max-height:min(90dvh,46rem);border-right:0;border-bottom:0;border-left:0;border-radius:.75rem .75rem 0 0}app-orders-page .order-detail-dialog>header,app-orders-page .order-detail-dialog>footer,app-orders-page .order-detail-content{padding-right:1rem;padding-left:1rem}app-orders-page .order-detail-summary{grid-template-columns:1fr;gap:.75rem}}
+
 app-orders-page .shipment-table-placeholder table{table-layout:fixed}app-orders-page .shipment-column--code{width:16%}app-orders-page .shipment-column--date{width:16%}app-orders-page .shipment-column--client{width:26%}app-orders-page .shipment-column--boxes{width:16%}app-orders-page .shipment-column--status{width:14%}app-orders-page .shipment-column--actions{width:12%}
+
+app-administration-page .provider-detail-backdrop{overflow-y:auto}app-administration-page .provider-detail-dialog{width:min(100%,42rem);max-height:min(46rem,calc(100dvh - 2rem));overflow:auto;padding:1.25rem}app-administration-page .provider-detail-dialog__heading{margin-bottom:1rem}app-administration-page .provider-detail-dialog__heading h2{font-size:1.15rem}app-administration-page .provider-detail-header{align-items:flex-start;margin-bottom:1rem}app-administration-page .provider-detail-header h3{margin:0;color:var(--text-strong);font-size:1.12rem;line-height:1.3;text-wrap:balance}app-administration-page .provider-detail-header p{margin:.28rem 0 0}app-administration-page .provider-detail-header>.status{margin-top:.15rem}app-administration-page .provider-detail-code{font-size:.78rem}app-administration-page .provider-detail-dialog .detail-grid{gap:1rem 1.5rem}app-administration-page .provider-detail-dialog .detail-grid>div{border:0;border-radius:0;padding:0}app-administration-page .provider-detail-dialog .detail-grid__full{margin-top:.2rem;border-top:1px solid var(--border-default);padding-top:1rem}app-administration-page .provider-detail-dialog .detail-grid dd{margin-top:.3rem}app-administration-page .provider-detail-dialog .dialog-actions{margin-top:1rem;border-top:1px solid var(--border-default);padding-top:1rem}app-administration-page .provider-detail-dialog .dialog-close:hover,app-administration-page .provider-detail-dialog .button--quiet:hover{background:var(--terracotta-soft);color:var(--brand-terracotta)}app-administration-page .provider-detail-dialog .dialog-close:focus-visible,app-administration-page .provider-detail-dialog .button--quiet:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}@media(max-width:48rem){app-administration-page .provider-detail-backdrop{place-items:end center;padding:0}app-administration-page .provider-detail-dialog{max-height:min(90dvh,46rem);border-right:0;border-bottom:0;border-left:0;border-radius:.75rem .75rem 0 0;padding:1rem}app-administration-page .provider-detail-header{flex-direction:row}app-administration-page .provider-detail-dialog .detail-grid{gap:.9rem}app-administration-page .provider-detail-dialog .detail-grid__full{margin-top:.1rem;padding-top:.9rem}}
+
+app-administration-page .provider-detail-dialog .dialog-close{display:grid;width:2.5rem;height:2.5rem;flex:0 0 auto;place-items:center;border:0;border-radius:.5rem;background:transparent;color:var(--text-muted);font-size:1.5rem;line-height:1}app-administration-page .provider-detail-dialog .dialog-actions .button--quiet{min-height:2.5rem;border:1px solid var(--brand-terracotta);border-radius:.5rem;background:var(--surface-panel);color:var(--brand-terracotta);padding:.55rem .9rem;font-size:.84rem;font-weight:700}app-orders-page .order-detail-dialog>header button{line-height:1}@media(hover:hover) and (pointer:fine){app-administration-page .provider-detail-dialog .dialog-close:hover:not(:disabled){background:var(--green-soft);color:var(--brand-green)}app-administration-page .provider-detail-dialog .dialog-actions .button--quiet:hover:not(:disabled){background:var(--terracotta-soft);color:var(--brand-terracotta)}}
+
+/* Patrón compartido para la salida de los modales de detalle. */
+.detail-view-dialog [data-detail-close] {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.detail-view-dialog [data-detail-dismiss] {
+  min-height: 2.5rem;
+  border: 1px solid var(--brand-terracotta);
+  border-radius: 0.5rem;
+  background: var(--surface-panel);
+  color: var(--brand-terracotta);
+  cursor: pointer;
+  padding: 0.55rem 0.9rem;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.detail-view-dialog [data-detail-close]:focus-visible,
+.detail-view-dialog [data-detail-dismiss]:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .detail-view-dialog [data-detail-close]:hover:not(:disabled) {
+    background: var(--green-soft);
+    color: var(--brand-green);
+  }
+
+  .detail-view-dialog [data-detail-dismiss]:hover:not(:disabled) {
+    background: var(--terracotta-soft);
+  }
+}
+
+app-maturation-chamber-page .lot-detail-dialog {
+  width: min(100%, 44rem);
+  max-height: min(46rem, calc(100dvh - 2rem));
+  overflow: auto;
+  padding: 1.25rem;
+}
+
+app-maturation-chamber-page .lot-detail-content {
+  display: block;
+  margin-top: 1rem;
+}
+
+app-maturation-chamber-page .lot-detail-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+app-maturation-chamber-page .lot-detail-summary dd {
+  overflow-wrap: anywhere;
+}
+
+app-maturation-chamber-page .quality-distribution {
+  min-width: 0;
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--border-default);
+  border-left: 0;
+  padding: 1rem 0 0;
+}
+
+app-maturation-chamber-page .quality-distribution > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+app-maturation-chamber-page .quality-distribution h3 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 0.95rem;
+}
+
+app-maturation-chamber-page .quality-distribution > header span {
+  color: var(--brand-terracotta);
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+app-maturation-chamber-page .lot-detail-distribution-table {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: 0.5rem;
+  table-layout: fixed;
+}
+
+app-maturation-chamber-page .lot-detail-distribution-table th,
+app-maturation-chamber-page .lot-detail-distribution-table td {
+  padding: 0.7rem 0.85rem;
+  text-align: center;
+}
+
+app-maturation-chamber-page .lot-detail-distribution-table th {
+  position: static;
+  background: var(--green-mist);
+  box-shadow: none;
+}
+
+app-maturation-chamber-page .lot-detail-dialog footer {
+  margin-top: 1rem;
+  border-top: 1px solid var(--border-default);
+  padding-top: 1rem;
+}
+
+@media (max-width: 48rem) {
+  app-maturation-chamber-page .lot-detail-dialog-backdrop {
+    place-items: end center;
+    padding: 0;
+  }
+
+  app-maturation-chamber-page .lot-detail-dialog {
+    max-height: min(90dvh, 46rem);
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 0.75rem 0.75rem 0 0;
+    padding: 1rem;
+  }
+
+  app-maturation-chamber-page .lot-detail-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  app-maturation-chamber-page .lot-detail-distribution-table,
+  app-maturation-chamber-page .lot-detail-distribution-table thead,
+  app-maturation-chamber-page .lot-detail-distribution-table tbody,
+  app-maturation-chamber-page .lot-detail-distribution-table tr,
+  app-maturation-chamber-page .lot-detail-distribution-table th,
+  app-maturation-chamber-page .lot-detail-distribution-table td {
+    display: table-cell;
+  }
+
+  app-maturation-chamber-page .lot-detail-distribution-table thead {
+    display: table-header-group;
+  }
+
+  app-maturation-chamber-page .lot-detail-distribution-table tbody {
+    display: table-row-group;
+  }
+
+  app-maturation-chamber-page .lot-detail-distribution-table tr {
+    display: table-row;
+  }
+}
+
+/* Modales de tarea de Usuario: densos, claros y seguros. */
+app-administration-page .user-task-backdrop {
+  overflow-y: auto;
+}
+
+app-administration-page .user-task-dialog {
+  width: min(calc(100vw - 2rem), 46rem);
+  max-height: min(46rem, calc(100dvh - 2rem));
+  overflow: auto;
+}
+
+app-administration-page .user-task-dialog .eyebrow {
+  margin: 0 0 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+app-administration-page .user-task-dialog .dialog-heading {
+  margin-bottom: 1rem;
+}
+
+app-administration-page .user-task-dialog .dialog-close {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+app-administration-page .user-task-dialog .dialog-actions {
+  margin-top: 1rem;
+  border-top: 1px solid var(--border-default);
+  padding-top: 1rem;
+}
+
+app-administration-page .user-security {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--border-default);
+  padding-top: 1rem;
+}
+
+app-administration-page .user-security div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+app-administration-page .user-security strong {
+  color: var(--text-strong);
+  font-size: 0.84rem;
+}
+
+app-administration-page .user-security span {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+app-administration-page .user-status-identity {
+  margin-bottom: 0.85rem;
+}
+
+app-administration-page .user-status-identity > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+app-administration-page .user-status-identity strong {
+  color: var(--text-strong);
+  font-size: 1rem;
+}
+
+app-administration-page .user-task-dialog .button:disabled {
+  cursor: not-allowed;
+}
+
+app-administration-page .user-task-dialog .button:focus-visible,
+app-administration-page .user-task-dialog .password-toggle:focus-visible,
+app-administration-page .user-task-dialog .dialog-close:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+app-administration-page .user-task-dialog .form-grid input:focus-visible,
+app-administration-page .user-task-dialog .form-grid textarea:focus-visible {
+  border-color: var(--brand-green) !important;
+  outline: 3px solid color-mix(in srgb, var(--brand-green) 24%, transparent) !important;
+  outline-offset: 1px !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  app-administration-page .user-task-dialog .dialog-close:hover:not(:disabled) {
+    background: var(--green-soft);
+    color: var(--brand-green);
+  }
+}
+
+@media (max-width: 48rem) {
+  app-administration-page .user-task-backdrop {
+    place-items: end center;
+    padding: 0;
+  }
+
+  app-administration-page .user-task-dialog {
+    width: 100%;
+    max-height: min(90dvh, 46rem);
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 0.75rem 0.75rem 0 0;
+  }
+
+  app-administration-page .user-security {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  app-administration-page .user-security .button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 30rem) {
+  app-maturation-chamber-page .lot-detail-summary {
+    grid-template-columns: 1fr;
+  }
+
+  app-maturation-chamber-page .quality-distribution > header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+}
+
+app-orders-page .order-detail-dialog>header{align-items:flex-start}app-orders-page .order-detail-dialog>header>.status{margin:.2rem 0 0 auto}app-orders-page .order-detail-summary{grid-template-columns:minmax(0,2fr) minmax(8rem,1fr) minmax(9rem,1fr);gap:1rem}app-orders-page .order-detail-summary__provider{min-width:0}app-orders-page .order-detail-summary__muted{color:var(--text-muted);font-weight:600}app-orders-page .order-detail-observations{min-height:0;padding-block:.75rem}app-orders-page .order-detail-items__scroll-hint{display:none;margin:0 0 .5rem;color:var(--text-muted);font-size:.76rem;font-weight:600}app-orders-page .order-detail-items__table td.amount,app-orders-page .order-detail-items__table th.amount{text-align:right}@media(max-width:48rem){app-orders-page .order-detail-items__scroll-hint{display:block}app-orders-page .order-detail-items__table{position:relative}app-orders-page .order-detail-items__table::after{position:absolute;right:0;bottom:0;left:0;height:2px;background:var(--brand-terracotta);content:'';opacity:.55}}@media(max-width:36rem){app-orders-page .order-detail-dialog>header>.status{margin-left:auto}app-orders-page .order-detail-summary{grid-template-columns:1fr;gap:.75rem}}
 
 @media(max-width:48rem){app-orders-page .shipment-table-placeholder{overflow:visible}app-orders-page .shipment-table-placeholder table{display:none}app-orders-page .shipment-empty-state{min-height:15rem;border-top:0}}
 
@@ -912,5 +1230,220 @@ app-maturation-chamber-page .lot-detail-dialog footer button:active:not(:disable
   app-maturation-chamber-page .lot-detail-dialog header button,
   app-maturation-chamber-page .lot-detail-dialog footer button {
     transition: none;
+  }
+}
+
+/* Ajuste final: ficha de lote centrada y sin panel lateral interno. */
+app-maturation-chamber-page .lot-detail-dialog-backdrop {
+  align-items: center;
+  justify-items: center;
+}
+
+app-maturation-chamber-page .lot-detail-dialog {
+  width: min(calc(100vw - 2rem), 40rem);
+  margin: 0 auto;
+}
+
+app-maturation-chamber-page .lot-detail-content {
+  display: block;
+  margin-top: 1rem;
+}
+
+app-maturation-chamber-page .lot-detail-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+app-maturation-chamber-page .quality-distribution {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--border-default);
+  border-left: 0;
+  padding: 1rem 0 0;
+}
+
+app-maturation-chamber-page .quality-distribution h3 {
+  margin: 0;
+}
+
+app-maturation-chamber-page .lot-detail-distribution-table {
+  width: 100%;
+}
+
+@media (max-width: 48rem) {
+  app-maturation-chamber-page .lot-detail-dialog-backdrop {
+    align-items: end;
+  }
+
+  app-maturation-chamber-page .lot-detail-dialog {
+    width: 100%;
+    margin: 0;
+  }
+
+  app-maturation-chamber-page .lot-detail-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Prioridad final: todos los cierres de detalle conservan el mismo estado visual. */
+.detail-view-dialog [data-detail-dismiss],
+app-maturation-chamber-page .lot-detail-dialog.detail-view-dialog [data-detail-dismiss] {
+  min-height: 2.5rem;
+  border-color: var(--brand-terracotta);
+  border-radius: 0.5rem;
+  background: var(--surface-panel);
+  color: var(--brand-terracotta);
+  padding: 0.55rem 0.9rem;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  app-maturation-chamber-page .lot-detail-dialog.detail-view-dialog [data-detail-dismiss]:hover:not(:disabled) {
+    border-color: var(--brand-terracotta);
+    background: var(--terracotta-soft);
+    color: var(--brand-terracotta);
+  }
+}
+
+app-maturation-chamber-page .lot-detail-dialog.detail-view-dialog [data-detail-dismiss]:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Foco global: verde para interacción; terracota queda reservado para acciones y alertas. */
+:where(input, select, textarea):focus-visible:not([aria-invalid='true']):not(.ng-touched.ng-invalid) {
+  border-color: var(--brand-green) !important;
+  outline: 3px solid color-mix(in srgb, var(--brand-green) 24%, transparent) !important;
+  outline-offset: 1px !important;
+}
+
+app-login-page .input-shell input:focus-visible {
+  border-color: transparent !important;
+  outline: 0 !important;
+}
+
+app-new-order-page .quality-choice:focus-visible,
+app-new-order-page .quality-confirm-button:focus-visible,
+app-administration-page .order-action:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand-green) 28%, transparent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Detalle de pedido: la tabla se transforma en fichas legibles en móvil. */
+app-orders-page .order-detail-items__mobile {
+  display: none;
+}
+
+@media (max-width: 48rem) {
+  app-orders-page .order-detail-items__table {
+    display: none;
+  }
+
+  app-orders-page .order-detail-items__mobile {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  app-orders-page .order-detail-item-card {
+    border: 1px solid var(--border-default);
+    border-radius: 0.5rem;
+    background: var(--surface-panel);
+    padding: 0.85rem;
+  }
+
+  app-orders-page .order-detail-item-card > header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  app-orders-page .order-detail-item-card > header strong {
+    color: var(--text-strong);
+    font-size: 0.92rem;
+  }
+
+  app-orders-page .order-detail-item-card > header > span {
+    color: var(--text-strong);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  app-orders-page .order-detail-item-card > header small {
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  app-orders-page .order-detail-item-card dl {
+    display: grid;
+    grid-template-columns: minmax(4.5rem, 0.55fr) minmax(0, 1.45fr);
+    gap: 0.75rem;
+    margin: 0.8rem 0 0;
+    border-top: 1px solid var(--border-default);
+    padding-top: 0.75rem;
+  }
+
+  app-orders-page .order-detail-item-card dt {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  app-orders-page .order-detail-item-card dd {
+    margin: 0.25rem 0 0;
+    color: var(--text-strong);
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  app-orders-page .order-detail-item-card__qualities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  app-maturation-chamber-page .lot-detail-distribution-table {
+    display: table !important;
+    width: 100% !important;
+    table-layout: fixed;
+  }
+
+  app-maturation-chamber-page .lot-detail-distribution-table thead {
+    display: table-header-group !important;
+  }
+
+  app-maturation-chamber-page .lot-detail-distribution-table tbody {
+    display: table-row-group !important;
+    gap: 0 !important;
+    padding: 0 !important;
+  }
+
+  app-maturation-chamber-page .lot-detail-distribution-table tr {
+    display: table-row !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+
+  app-maturation-chamber-page .lot-detail-distribution-table th,
+  app-maturation-chamber-page .lot-detail-distribution-table td {
+    display: table-cell !important;
+    padding: 0.7rem 0.45rem !important;
+    text-align: center !important;
   }
 }

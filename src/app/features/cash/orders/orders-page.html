@@ -207,7 +207,7 @@
                   </td>
                   <td class="actions-cell">
                     <div class="order-actions">
-                      <span title="El detalle de compra aún no está disponible"><button class="order-action" type="button" [attr.aria-label]="'Ver detalle de la compra ' + order.code" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button></span>
+                      <button class="order-action" type="button" [disabled]="detailLoading()" [attr.aria-label]="'Ver detalle del pedido ' + order.code" title="Ver detalle" (click)="openOrderDetail(order, $event.currentTarget)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button>
                       <span title="La edición de compra aún no está disponible"><button class="order-action" type="button" [attr.aria-label]="'Editar compra ' + order.code" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" /><path d="m12.5 7.5 4 4M13.5 19.5h6" /></svg></button></span>
                       <button class="order-action" [class.order-action--danger]="isActiveOrder(order)" [class.order-action--reactivate]="!isActiveOrder(order)" type="button" [disabled]="!canChangeOrderStatus() || statusChanging()" (click)="openStatusDialog(order)" [attr.aria-label]="statusActionLabel(order) + ': ' + order.code" [attr.title]="statusActionLabel(order)"><svg viewBox="0 0 24 24" aria-hidden="true">@if (isActiveOrder(order)) { <ng-container><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></ng-container> } @else { <ng-container><path d="M9 5.5a8 8 0 1 1-2 12" /><path d="M3 5v5h5" /></ng-container> }</svg></button>
                     </div>
@@ -257,7 +257,7 @@
               <footer class="mobile-order__actions">
                 <span>Acciones</span>
                 <div class="order-actions">
-                  <span title="El detalle de compra aún no está disponible"><button class="order-action" type="button" [attr.aria-label]="'Ver detalle de la compra ' + order.code" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button></span>
+                  <button class="order-action" type="button" [disabled]="detailLoading()" [attr.aria-label]="'Ver detalle del pedido ' + order.code" title="Ver detalle" (click)="openOrderDetail(order, $event.currentTarget)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" /></svg></button>
                   <span title="La edición de compra aún no está disponible"><button class="order-action" type="button" [attr.aria-label]="'Editar compra ' + order.code" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10-4-4-10 10v4Z" /><path d="m12.5 7.5 4 4M13.5 19.5h6" /></svg></button></span>
                   <button class="order-action" [class.order-action--danger]="isActiveOrder(order)" [class.order-action--reactivate]="!isActiveOrder(order)" type="button" [disabled]="!canChangeOrderStatus() || statusChanging()" (click)="openStatusDialog(order)" [attr.aria-label]="statusActionLabel(order) + ': ' + order.code" [attr.title]="statusActionLabel(order)"><svg viewBox="0 0 24 24" aria-hidden="true">@if (isActiveOrder(order)) { <ng-container><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></ng-container> } @else { <ng-container><path d="M9 5.5a8 8 0 1 1-2 12" /><path d="M3 5v5h5" /></ng-container> }</svg></button>
                 </div>
@@ -370,6 +370,48 @@
       <header><div><p>Actualización de compra</p><h2 id="order-status-dialog-title">{{ isActiveOrder(order) ? 'Anular compra' : 'Reactivar compra' }}</h2></div><button type="button" (click)="closeStatusDialog()" [disabled]="statusChanging()" aria-label="Cerrar confirmación">×</button></header>
       <p>{{ isActiveOrder(order) ? '¿Deseas anular la compra ' : '¿Deseas reactivar la compra ' }}<strong>{{ order.code }}</strong>? {{ isActiveOrder(order) ? 'Su información se conservará y podrás reactivarla desde este listado cuando sea necesario.' : 'Volverá a mostrarse como completada en el listado.' }}</p>
       <footer><button class="order-status-dialog__cancel" type="button" (click)="closeStatusDialog()" [disabled]="statusChanging()">Cancelar</button><button class="order-status-dialog__confirm" [class.order-status-dialog__confirm--reactivate]="!isActiveOrder(order)" type="button" (click)="confirmStatusChange()" [disabled]="statusChanging()">{{ statusChanging() ? 'Actualizando…' : (isActiveOrder(order) ? 'Sí, anular compra' : 'Sí, reactivar compra') }}</button></footer>
+    </section>
+  </div>
+}
+
+@if (selectedOrderDetail(); as selected) {
+  <div class="order-detail-dialog-backdrop" (click)="closeOrderDetail()">
+    <section #orderDetailDialog class="order-detail-dialog detail-view-dialog" role="dialog" aria-modal="true" aria-labelledby="order-detail-title" (keydown)="handleOrderDetailKeydown($event)" (click)="$event.stopPropagation()">
+      <header>
+        <div><p>Detalle de pedido</p><h2 id="order-detail-title">{{ selected.code }}</h2></div>
+        <span [class]="statusClass(selected.status)">{{ selected.status }}</span>
+        <button data-detail-close type="button" (click)="closeOrderDetail()" aria-label="Cerrar detalle">×</button>
+      </header>
+      @if (detailLoading()) {
+        <p class="order-detail-dialog__state">Cargando detalle del pedido…</p>
+      } @else if (detailLoadError()) {
+        <p class="order-detail-dialog__state">No se pudo cargar el detalle del pedido. Inténtalo nuevamente.</p>
+      } @else if (orderDetail(); as detail) {
+        <div class="order-detail-content">
+          <dl class="order-detail-summary">
+            <div class="order-detail-summary__provider"><dt>Proveedor</dt><dd>{{ detail.provider }}</dd></div>
+            <div><dt>Fecha</dt><dd>{{ formatDate(detail.date) }}</dd></div>
+            <div><dt>Costos extra</dt><dd [class.order-detail-summary__muted]="detail.extraCost === 0">{{ formatExtraCost(detail.extraCost) }}</dd></div>
+          </dl>
+          @if (detail.observations) { <p class="order-detail-observations"><span>Observaciones</span>{{ detail.observations }}</p> }
+          <section class="order-detail-items" aria-labelledby="order-detail-items-title">
+            <h3 id="order-detail-items-title">Productos del pedido</h3>
+            @if (detail.items.length) {
+              <div class="order-detail-items__table"><table><thead><tr><th scope="col">Fruta</th><th scope="col">Cajas</th><th scope="col">Precio por caja</th><th scope="col">Calidad A</th><th scope="col">Calidad B</th><th scope="col">Calidad C</th></tr></thead><tbody>@for (item of detail.items; track $index) { <tr><th scope="row">{{ item.fruit }}</th><td class="amount">{{ item.quantity }}</td><td class="amount">{{ formatCurrency(item.unitPrice) }}</td><td><span class="quality-chip quality-chip--a">A {{ item.qualityA }}</span></td><td><span class="quality-chip quality-chip--b">B {{ item.qualityB }}</span></td><td><span class="quality-chip quality-chip--c">C {{ item.qualityC }}</span></td></tr> }</tbody></table></div>
+              <div class="order-detail-items__mobile">
+                @for (item of detail.items; track $index) {
+                  <article class="order-detail-item-card">
+                    <header><strong>{{ item.fruit }}</strong><span>{{ formatCurrency(item.unitPrice) }} <small>por caja</small></span></header>
+                    <dl><div><dt>Cajas</dt><dd>{{ item.quantity }}</dd></div><div><dt>Distribución por calidad</dt><dd class="order-detail-item-card__qualities"><span class="quality-chip quality-chip--a">A {{ item.qualityA }}</span><span class="quality-chip quality-chip--b">B {{ item.qualityB }}</span><span class="quality-chip quality-chip--c">C {{ item.qualityC }}</span></dd></div></dl>
+                  </article>
+                }
+              </div>
+            } @else { <p class="order-detail-dialog__state">Este pedido no tiene productos registrados.</p> }
+          </section>
+          <div class="order-detail-total"><span>Total del pedido</span><strong>{{ formatCurrency(detail.total) }}</strong></div>
+        </div>
+      }
+      <footer><button data-detail-dismiss type="button" (click)="closeOrderDetail()">Cerrar</button></footer>
     </section>
   </div>
 }

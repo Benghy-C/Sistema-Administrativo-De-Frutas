@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 
@@ -21,7 +22,11 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MaturationChamberPageComponent {
+  @ViewChild('lotDetailDialog') private lotDetailDialog?: ElementRef<HTMLElement>;
+
   private readonly maturationService = inject(MaturationChamberService);
+  private readonly document = inject(DOCUMENT);
+  private lotDetailTrigger: HTMLElement | null = null;
 
   protected readonly lots = signal<MaturationLot[]>([]);
   protected readonly stats = signal<MaturationStats | null>(null);
@@ -81,13 +86,15 @@ export class MaturationChamberPageComponent {
     this.filters.set({ search: '', date: '', provider: '' });
   }
 
-  protected openLotDetail(lot: MaturationLot): void {
+  protected openLotDetail(lot: MaturationLot, trigger: EventTarget | null): void {
     if (this.detailLoading()) return;
 
+    this.lotDetailTrigger = trigger instanceof HTMLElement ? trigger : null;
     this.selectedLot.set(lot);
     this.lotDetail.set(null);
     this.detailLoadError.set(false);
     this.detailLoading.set(true);
+    setTimeout(() => this.focusLotDetailDialog());
     this.maturationService
       .getLotDetail(lot.id)
       .pipe(finalize(() => this.detailLoading.set(false)))
@@ -98,7 +105,37 @@ export class MaturationChamberPageComponent {
   }
 
   protected closeLotDetail(): void {
-    if (!this.detailLoading()) this.selectedLot.set(null);
+    this.selectedLot.set(null);
+    this.lotDetail.set(null);
+    this.detailLoadError.set(false);
+    this.detailLoading.set(false);
+    setTimeout(() => this.lotDetailTrigger?.focus());
+  }
+
+  protected handleLotDetailKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeLotDetail();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+
+    const dialog = this.lotDetailDialog?.nativeElement;
+    if (!dialog) return;
+
+    const focusableElements = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    const first = focusableElements[0];
+    const last = focusableElements.at(-1);
+    if (!first || !last) return;
+
+    if (event.shiftKey && this.document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && this.document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   protected retryLots(): void {
@@ -132,6 +169,10 @@ export class MaturationChamberPageComponent {
 
   protected formatLotCode(id: number): string {
     return `LOT-${String(id).padStart(4, '0')}`;
+  }
+
+  private focusLotDetailDialog(): void {
+    this.lotDetailDialog?.nativeElement.querySelector<HTMLButtonElement>('[data-detail-close]')?.focus();
   }
 
   private loadLots(): void {

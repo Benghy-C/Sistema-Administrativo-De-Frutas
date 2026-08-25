@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -8,7 +9,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { SummarySkeleton } from '../../../core/components/summary-skeleton/summary-skeleton';
 import { TableSkeleton } from '../../../core/components/table-skeleton/table-skeleton';
 import { ToastService } from '../../../core/services/toast.service';
-import { Order, OrderSortField, OrderStatus, SortDirection } from './order.models';
+import { Order, OrderDetail, OrderSortField, OrderStatus, SortDirection } from './order.models';
 import { OrdersService } from './orders.service';
 
 type StatusFilter = OrderStatus | 'Todos';
@@ -23,12 +24,17 @@ type CashSection = 'orders' | 'shipments';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrdersPage {
+  @ViewChild('orderDetailDialog') private orderDetailDialog?: ElementRef<HTMLElement>;
+
   private readonly formBuilder = inject(FormBuilder);
+  private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly ordersService = inject(OrdersService);
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService);
   private readonly pageSize = 5;
+  private detailRequestId = 0;
+  private detailTrigger: HTMLElement | null = null;
   protected readonly today = this.getLocalDateValue();
   private readonly providerCollator = new Intl.Collator('es', {
     sensitivity: 'base',
@@ -51,6 +57,10 @@ export class OrdersPage {
   protected readonly ordersLoading = signal(true);
   protected readonly ordersLoadError = signal(false);
   protected readonly selectedOrder = signal<Order | null>(null);
+  protected readonly selectedOrderDetail = signal<Order | null>(null);
+  protected readonly orderDetail = signal<OrderDetail | null>(null);
+  protected readonly detailLoading = signal(false);
+  protected readonly detailLoadError = signal(false);
   protected readonly statusChanging = signal(false);
   protected readonly sortField = signal<OrderSortField>('date');
   protected readonly sortDirection = signal<SortDirection>('desc');
@@ -251,6 +261,70 @@ export class OrdersPage {
     void this.router.navigate(['/caja/pedidos/nuevo']);
   }
 
+  protected openOrderDetail(order: Order, trigger: EventTarget | null): void {
+    if (this.detailLoading()) return;
+
+    const requestId = ++this.detailRequestId;
+    this.detailTrigger = trigger instanceof HTMLElement ? trigger : null;
+    this.selectedOrderDetail.set(order);
+    this.orderDetail.set(null);
+    this.detailLoadError.set(false);
+    this.detailLoading.set(true);
+    setTimeout(() => this.focusDetailDialog());
+    this.ordersService
+      .getOrderDetail(order.id)
+      .pipe(finalize(() => {
+        if (requestId === this.detailRequestId) this.detailLoading.set(false);
+      }))
+      .subscribe({
+        next: (detail) => {
+          if (requestId === this.detailRequestId) this.orderDetail.set(detail);
+        },
+        error: () => {
+          if (requestId === this.detailRequestId) this.detailLoadError.set(true);
+        },
+      });
+  }
+
+  protected closeOrderDetail(): void {
+    ++this.detailRequestId;
+    this.detailLoading.set(false);
+    this.selectedOrderDetail.set(null);
+    this.orderDetail.set(null);
+    this.detailLoadError.set(false);
+    setTimeout(() => this.detailTrigger?.focus());
+  }
+
+  protected handleOrderDetailKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeOrderDetail();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+
+    const dialog = this.orderDetailDialog?.nativeElement;
+    if (!dialog) return;
+
+    const focusableElements = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+    const first = focusableElements[0];
+    const last = focusableElements.at(-1);
+    if (!first || !last) return;
+
+    if (event.shiftKey && this.document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && this.document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   protected selectSection(section: CashSection): void {
     this.activeSection.set(section);
   }
@@ -310,6 +384,10 @@ export class OrdersPage {
     return this.currencyFormatter.format(value);
   }
 
+  protected formatExtraCost(value: number): string {
+    return value === 0 ? 'Sin costos extra' : this.formatCurrency(value);
+  }
+
   protected formatDate(value: string): string {
     return this.dateFormatter.format(new Date(`${value}T00:00:00Z`));
   }
@@ -324,6 +402,10 @@ export class OrdersPage {
       .replace(/\p{Diacritic}/gu, '')
       .trim()
       .toLowerCase();
+  }
+
+  private focusDetailDialog(): void {
+    this.orderDetailDialog?.nativeElement.querySelector<HTMLButtonElement>('[data-detail-close]')?.focus();
   }
 
   private getLocalDateValue(date = new Date()): string {
