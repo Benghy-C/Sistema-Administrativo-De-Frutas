@@ -14,6 +14,7 @@ import { OrdersService } from './orders.service';
 
 type StatusFilter = OrderStatus | 'Todos';
 type CashSection = 'orders' | 'shipments';
+interface ShipmentItem { fruit: string; category: string; quantity: number; unitPrice: number; }
 
 @Component({
   selector: 'app-orders-page',
@@ -62,6 +63,8 @@ export class OrdersPage {
   protected readonly detailLoading = signal(false);
   protected readonly detailLoadError = signal(false);
   protected readonly statusChanging = signal(false);
+  protected readonly newShipmentOpen = signal(false);
+  protected readonly shipmentItems = signal<ShipmentItem[]>([]);
   protected readonly sortField = signal<OrderSortField>('date');
   protected readonly sortDirection = signal<SortDirection>('desc');
   protected readonly filterForm = this.formBuilder.nonNullable.group({
@@ -69,6 +72,11 @@ export class OrdersPage {
     date: '',
     status: 'Todos' as StatusFilter,
   });
+  protected readonly shipmentForm = this.formBuilder.nonNullable.group({
+    client: '', date: this.today, boxes: '', freight: '', stowage: '', fruit: '', category: 'A', price: '',
+  });
+  protected readonly shipmentSubtotal = computed(() => this.shipmentItems().reduce((total, item) => total + item.quantity * item.unitPrice, 0));
+  protected readonly shipmentTotal = computed(() => this.shipmentSubtotal() + Number(this.shipmentForm.controls.freight.value || 0) + Number(this.shipmentForm.controls.stowage.value || 0));
 
   private readonly filters = toSignal(
     this.filterForm.valueChanges.pipe(
@@ -260,6 +268,25 @@ export class OrdersPage {
   protected openNewOrder(): void {
     void this.router.navigate(['/caja/pedidos/nuevo']);
   }
+
+  protected openNewShipment(): void { void this.router.navigate(['/caja/envios/nuevo']); }
+
+  protected closeNewShipment(): void { this.newShipmentOpen.set(false); this.shipmentItems.set([]); this.shipmentForm.reset({ client: '', date: this.today, boxes: '', freight: '', stowage: '', fruit: '', category: 'A', price: '' }); }
+
+  protected addShipmentItem(): void {
+    const value = this.shipmentForm.getRawValue();
+    const quantity = Number(value.boxes);
+    const unitPrice = Number(value.price);
+    if (!value.fruit.trim() || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice <= 0) return;
+    this.shipmentItems.update((items) => [...items, { fruit: value.fruit.trim(), category: value.category, quantity, unitPrice }]);
+    this.shipmentForm.patchValue({ fruit: '', boxes: '', price: '', category: 'A' });
+  }
+
+  protected removeShipmentItem(index: number): void { this.shipmentItems.update((items) => items.filter((_, itemIndex) => itemIndex !== index)); }
+
+  protected shipmentItemSubtotal(item: ShipmentItem): number { return item.quantity * item.unitPrice; }
+
+  protected shipmentCost(field: 'freight' | 'stowage'): number { return Number(this.shipmentForm.controls[field].value || 0); }
 
   protected openOrderDetail(order: Order, trigger: EventTarget | null): void {
     if (this.detailLoading()) return;

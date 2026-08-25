@@ -23,6 +23,7 @@ export const routes: Routes = [
             (component) => component.NewOrderPage,
           ),
       },
+      { path: 'caja/envios/nuevo', loadComponent: () => import('./features/cash/new-shipment/new-shipment-page').then((component) => component.NewShipmentPage) },
       {
         path: 'caja/pedidos',
         pathMatch: 'full',

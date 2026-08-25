@@ -11,6 +11,8 @@
       </svg>
       Nuevo pedido
     </button>
+    } @else {
+    <button class="new-order-button" type="button" (click)="openNewShipment()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 10h3l3 3v4h-6" /><circle cx="7" cy="19" r="1.25" /><circle cx="17" cy="19" r="1.25" /></svg>Nuevo envío</button>
     }
   </header>
 
@@ -370,6 +372,19 @@
       <header><div><p>Actualización de compra</p><h2 id="order-status-dialog-title">{{ isActiveOrder(order) ? 'Anular compra' : 'Reactivar compra' }}</h2></div><button type="button" (click)="closeStatusDialog()" [disabled]="statusChanging()" aria-label="Cerrar confirmación">×</button></header>
       <p>{{ isActiveOrder(order) ? '¿Deseas anular la compra ' : '¿Deseas reactivar la compra ' }}<strong>{{ order.code }}</strong>? {{ isActiveOrder(order) ? 'Su información se conservará y podrás reactivarla desde este listado cuando sea necesario.' : 'Volverá a mostrarse como completada en el listado.' }}</p>
       <footer><button class="order-status-dialog__cancel" type="button" (click)="closeStatusDialog()" [disabled]="statusChanging()">Cancelar</button><button class="order-status-dialog__confirm" [class.order-status-dialog__confirm--reactivate]="!isActiveOrder(order)" type="button" (click)="confirmStatusChange()" [disabled]="statusChanging()">{{ statusChanging() ? 'Actualizando…' : (isActiveOrder(order) ? 'Sí, anular compra' : 'Sí, reactivar compra') }}</button></footer>
+    </section>
+  </div>
+}
+
+@if (newShipmentOpen()) {
+  <div class="shipment-dialog-backdrop">
+    <section class="shipment-dialog" aria-labelledby="shipment-dialog-title">
+      <header><div><p> Caja</p><h2 id="shipment-dialog-title">Nuevo envío</h2></div><button type="button" (click)="closeNewShipment()" aria-label="Volver a envíos">← Volver</button></header>
+      <form [formGroup]="shipmentForm" (ngSubmit)="addShipmentItem()">
+        <section class="shipment-form-section shipment-form-section--details"><label><span>Cliente</span><input formControlName="client" placeholder="Cliente pendiente de conexión" /></label><label><span>Fecha de envío</span><input formControlName="date" type="date" [max]="today" /></label><label><span>Costo de flete</span><input formControlName="freight" inputmode="decimal" placeholder="0.00" /></label><label><span>Costo de estiba</span><input formControlName="stowage" inputmode="decimal" placeholder="0.00" /></label></section>
+        <section class="shipment-form-section"><h3>Agregar fruta</h3><div class="shipment-add-grid"><label><span>Fruta</span><input formControlName="fruit" placeholder="Fruta pendiente de conexión" /></label><label><span>Categoría</span><select formControlName="category"><option value="A">Calidad A</option><option value="B">Calidad B</option><option value="C">Calidad C</option></select></label><label><span>Cajas</span><input formControlName="boxes" inputmode="numeric" placeholder="0" /></label><label><span>Precio por caja</span><input formControlName="price" inputmode="decimal" placeholder="0.00" /></label><button class="shipment-add-button" type="submit">Agregar</button></div></section>
+      </form>
+      <div class="shipment-workspace"><section class="shipment-items"><h3>Frutas seleccionadas</h3>@if (shipmentItems().length) { @for (item of shipmentItems(); track $index) { <article><div><strong>{{ item.fruit }}</strong><span>{{ item.category }}</span></div><span>{{ item.quantity }} cajas</span><span>{{ formatCurrency(item.unitPrice) }}</span><strong>{{ formatCurrency(shipmentItemSubtotal(item)) }}</strong><button type="button" (click)="removeShipmentItem($index)" [attr.aria-label]="'Quitar ' + item.fruit">×</button></article> } } @else { <p>Agrega las frutas que formarán parte del envío.</p> }</section><aside class="shipment-summary"><h3>Resumen del envío</h3><dl><div><dt>Subtotal</dt><dd>{{ formatCurrency(shipmentSubtotal()) }}</dd></div><div><dt>Flete</dt><dd>{{ formatCurrency(shipmentCost('freight')) }}</dd></div><div><dt>Estiba</dt><dd>{{ formatCurrency(shipmentCost('stowage')) }}</dd></div><div class="shipment-summary__total"><dt>Total</dt><dd>{{ formatCurrency(shipmentTotal()) }}</dd></div></dl><button class="button button--quiet" type="button" (click)="closeNewShipment()">Cancelar</button><button class="button button--primary" type="button" disabled>Guardar envío</button></aside></div>
     </section>
   </div>
 }
