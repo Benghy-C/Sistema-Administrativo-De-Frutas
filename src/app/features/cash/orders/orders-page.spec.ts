@@ -39,6 +39,12 @@ describe('OrdersPage', () => {
     const fixture = TestBed.createComponent(OrdersPage);
     fixture.detectChanges();
     const request = httpMock.expectOne('/api/compra/index');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      s_estado: 0,
+      s_fechaDesde: (fixture.componentInstance as any).today,
+      s_fechaHasta: (fixture.componentInstance as any).today,
+    });
     request.flush([BACKEND_ORDERS]);
     fixture.detectChanges();
     return fixture;
@@ -50,7 +56,9 @@ describe('OrdersPage', () => {
 
     expect(fixture.nativeElement.querySelector('app-table-skeleton')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-summary-skeleton')).not.toBeNull();
-    httpMock.expectOne('/api/compra/index').flush([BACKEND_ORDERS]);
+    const request = httpMock.expectOne('/api/compra/index');
+    expect(request.request.method).toBe('POST');
+    request.flush([BACKEND_ORDERS]);
     fixture.detectChanges();
 
     const rows = fixture.nativeElement.querySelectorAll('tbody tr');
@@ -96,7 +104,9 @@ describe('OrdersPage', () => {
   it('muestra una opción de reintento si la carga falla', () => {
     const fixture = TestBed.createComponent(OrdersPage);
     fixture.detectChanges();
-    httpMock.expectOne('/api/compra/index').flush('Error', { status: 500, statusText: 'Server Error' });
+    const request = httpMock.expectOne('/api/compra/index');
+    expect(request.request.method).toBe('POST');
+    request.flush('Error', { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain('No se pudieron cargar los pedidos');

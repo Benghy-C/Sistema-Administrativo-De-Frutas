@@ -9,7 +9,7 @@ import { SummarySkeleton } from '../../../core/components/summary-skeleton/summa
 import { TableSkeleton } from '../../../core/components/table-skeleton/table-skeleton';
 import { ToastService } from '../../../core/services/toast.service';
 import { Order, OrderDetail, OrderSortField, OrderStatus, SortDirection } from './order.models';
-import { OrdersService } from './orders.service';
+import { OrderListFilters, OrdersService } from './orders.service';
 
 type StatusFilter = OrderStatus | 'Todos';
 type CashSection = 'orders' | 'shipments';
@@ -201,11 +201,11 @@ export class OrdersPage {
     this.loadOrders();
   }
 
-  protected loadOrders(): void {
+  protected loadOrders(filters: OrderFilters = this.appliedFilters()): void {
     this.ordersLoading.set(true);
     this.ordersLoadError.set(false);
     this.ordersService
-      .listOrders()
+      .listOrders(this.toBackendFilters(filters))
       .pipe(finalize(() => this.ordersLoading.set(false)))
       .subscribe({
         next: (orders) => {
@@ -276,6 +276,7 @@ export class OrdersPage {
     if (invalidRange) return;
 
     this.appliedFilters.set(filters);
+    this.loadOrders(filters);
     this.resetPage();
   }
 
@@ -295,6 +296,7 @@ export class OrdersPage {
     this.dateRangeInvalid.set(false);
     this.appliedFilters.set(filters);
     this.appliedCode.set('');
+    this.loadOrders(filters);
     this.resetPage();
   }
 
@@ -462,6 +464,16 @@ export class OrdersPage {
       .replace(/\p{Diacritic}/gu, '')
       .trim()
       .toLowerCase();
+  }
+
+  private toBackendFilters(filters: OrderFilters): OrderListFilters {
+    const status = filters.status === 'Completado' ? 1 : filters.status === 'Anulado' ? 2 : 0;
+
+    return {
+      s_estado: status,
+      s_fechaDesde: filters.startDate,
+      s_fechaHasta: filters.endDate,
+    };
   }
 
   private focusDetailDialog(): void {

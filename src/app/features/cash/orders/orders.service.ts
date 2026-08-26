@@ -38,12 +38,18 @@ interface BackendOrderDetailItem {
   cantdadc?: unknown;
 }
 
+export interface OrderListFilters {
+  s_estado: number;
+  s_fechaDesde: string;
+  s_fechaHasta: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OrdersService {
   private readonly http = inject(HttpClient);
 
-  listOrders(): Observable<Order[]> {
-    return this.http.get<BackendOrder[][]>('/api/compra/index').pipe(
+  listOrders(filters: OrderListFilters): Observable<Order[]> {
+    return this.http.post<BackendOrder[][]>('/api/compra/index', filters).pipe(
       map((response) => (response[0] ?? []).map((order) => this.toOrder(order))),
     );
   }
