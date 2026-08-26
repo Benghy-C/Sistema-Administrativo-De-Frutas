@@ -45,6 +45,6 @@
         </section>
       </aside>
     </div>
-    <footer class="shipment-actions"><button class="cancel-button" type="button" (click)="back()">Cancelar</button><button class="save-button" type="button" (click)="save()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" /></svg>Guardar envío</button></footer>
+    <footer class="shipment-actions"><button class="cancel-button" type="button" (click)="back()" [disabled]="saving()">Cancelar</button><button class="save-button" type="button" (click)="save()" [disabled]="saving()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" /></svg>{{ saving() ? 'Guardando…' : 'Guardar envío' }}</button></footer>
   </form>
 </main>

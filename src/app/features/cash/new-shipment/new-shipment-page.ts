@@ -5,35 +5,21 @@ import { finalize } from 'rxjs';
 
 import { NewOrderService, OrderFruit } from '../new-order/new-order.service';
 import { AdministrationService, ClientRecord } from '../../administration/administration.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { NewShipmentService, ShipmentPayload } from './new-shipment.service';
 
 interface ShipmentItem { id: number; fruitId: number; fruit: string; category: string; quantity: number; unitPrice: number; }
 
-interface ShipmentPayload {
-  id_cliente: number | null;
-  fecha_envio: string;
-  cantidad_total_cajas: number;
-  costo_flete: number;
-  costo_estiba: number;
-  subtotal: number;
-  total: number;
-  detalles: Array<{
-    id_fruta: number;
-    categoria: string;
-    cantidad_cajas: number;
-    precio_por_caja: number;
-    subtotal: number;
-  }>;
-}
-
 @Component({selector:'app-new-shipment-page',standalone:true,imports:[ReactiveFormsModule],templateUrl:'./new-shipment-page.html',styleUrl:'./new-shipment-page.scss',changeDetection:ChangeDetectionStrategy.OnPush})
 export class NewShipmentPage {
-  private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router); private readonly newOrderService=inject(NewOrderService); private readonly administrationService=inject(AdministrationService);
+  private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router); private readonly newOrderService=inject(NewOrderService); private readonly administrationService=inject(AdministrationService); private readonly newShipmentService=inject(NewShipmentService); private readonly toastService=inject(ToastService);
   private nextItemId=0;
   protected readonly fruits=signal<OrderFruit[]>([]); protected readonly fruitsLoading=signal(true); protected readonly fruitsLoadError=signal(false);
   protected readonly clients=signal<ClientRecord[]>([]); protected readonly clientsLoading=signal(true); protected readonly clientsLoadError=signal(false);
   protected readonly today=this.getLocalDateValue(); protected readonly items=signal<ShipmentItem[]>([]);
   protected readonly rowPriceInputs=signal<Record<number,string>>({});
   protected readonly freightAmount=signal(0); protected readonly stowageAmount=signal(0);
+  protected readonly saving=signal(false);
   protected readonly form=this.formBuilder.nonNullable.group({client:'',date:this.today,freight:'',stowage:'',fruit:'',category:'A',price:''});
   protected readonly totalBoxes=computed(()=>this.items().reduce((total,item)=>total+item.quantity,0));
   protected readonly subtotal=computed(()=>this.items().reduce((total,item)=>total+item.quantity*item.unitPrice,0));
@@ -69,6 +55,21 @@ export class NewShipmentPage {
       })),
     };
     console.log('Payload de nuevo envío:',payload);
+    if (!payload.id_cliente || !payload.detalles.length || this.saving()) {
+      this.toastService.error('Selecciona un cliente y agrega al menos una fruta antes de guardar el envío.');
+      return;
+    }
+    this.saving.set(true);
+    this.newShipmentService.createShipment(payload).pipe(finalize(()=>this.saving.set(false))).subscribe({
+      next:(response)=>{
+        if (response.error !== undefined && Number(response.error)!==0) {
+          this.toastService.error(String(response.mensa??response.mensaje??'No se pudo guardar el envío.'));
+          return;
+        }
+        this.toastService.success(String(response.mensa??response.mensaje??'Envío guardado correctamente.'));
+      },
+      error:()=>this.toastService.error('No se pudo guardar el envío. Inténtalo nuevamente.'),
+    });
   }
   protected addedBoxesLabel(value:number):string { return `${value} ${value===1?'caja agregada':'cajas agregadas'}`; }
   protected money(value:number):string { return new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'}).format(value); }

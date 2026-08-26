@@ -4,7 +4,8 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { ToastService } from '../../../core/services/toast.service';
-import { CreateOrderRequest, NewOrderService, OrderFruit, OrderProvider } from './new-order.service';
+import { OrderDetail } from '../orders/order.models';
+import { CreateOrderRequest, NewOrderService, OrderFruit, OrderProvider, UpdateOrderRequest } from './new-order.service';
 
 interface ProductOption {
   id: number;
@@ -64,6 +65,8 @@ export class NewOrderPage {
   protected readonly message = signal('');
   protected readonly savingOrder = signal(false);
   protected readonly orderSuccessDialogOpen = signal(false);
+  protected readonly editingOrder = signal<OrderDetail | null>(null);
+  protected readonly editLoadError = signal(false);
   protected readonly showOrderValidation = signal(false);
   protected readonly orderForm = this.formBuilder.nonNullable.group({
     provider: ['', Validators.required],
@@ -106,8 +109,13 @@ export class NewOrderPage {
     && this.distributedQuantity() === this.qualityDialogProduct()!.quantity,
   );
   protected readonly isSingleBoxQuality = computed(() => this.qualityDialogProduct()?.quantity === 1);
+  protected readonly isEditing = computed(() => this.editingOrder() !== null);
 
   constructor() {
+    const navigation = this.router.getCurrentNavigation();
+    const state = navigation?.extras.state ?? history.state;
+    const editingOrder = state?.['editingOrder'] as OrderDetail | undefined;
+    if (editingOrder) this.editingOrder.set(editingOrder);
     this.loadProviders();
     this.loadFruits();
   }
@@ -121,14 +129,24 @@ export class NewOrderPage {
     return this.showOrderValidation() && !this.orderProducts().length;
   }
 
+  protected productActionLabel(): string {
+    return this.isEditing() ? 'Actualizar fruta' : 'Agregar fruta';
+  }
+
   protected loadProviders(): void {
     this.providersLoading.set(true);
     this.providersLoadError.set(false);
     this.newOrderService
       .listActiveProviders()
-      .pipe(finalize(() => this.providersLoading.set(false)))
+      .pipe(finalize(() => {
+        this.providersLoading.set(false);
+        this.hydrateEditingOrder();
+      }))
       .subscribe({
-        next: (providers) => this.providers.set(providers),
+        next: (providers) => {
+          this.providers.set(providers);
+          this.hydrateEditingOrder();
+        },
         error: () => {
           this.providers.set([]);
           this.providersLoadError.set(true);
@@ -172,9 +190,15 @@ export class NewOrderPage {
     this.fruitsLoadError.set(false);
     this.newOrderService
       .listOrderFruits()
-      .pipe(finalize(() => this.fruitsLoading.set(false)))
+      .pipe(finalize(() => {
+        this.fruitsLoading.set(false);
+        this.hydrateEditingOrder();
+      }))
       .subscribe({
-        next: (fruits) => this.fruits.set(fruits),
+        next: (fruits) => {
+          this.fruits.set(fruits);
+          this.hydrateEditingOrder();
+        },
         error: () => {
           this.fruits.set([]);
           this.fruitsLoadError.set(true);
@@ -198,6 +222,16 @@ export class NewOrderPage {
       return;
     }
     const product: ProductOption = { id: fruit.id, name: fruit.descripcion, price };
+
+    if (this.isEditing() && this.orderProducts().length) {
+      this.orderProducts.update((items) => {
+        const currentProduct = items[0];
+        return [{ ...currentProduct, ...product }];
+      });
+      this.rowPriceInputs.set({ [product.id]: this.formatAmount(price) });
+      this.message.set('');
+      return;
+    }
 
     this.orderProducts.update((items) => {
       const existing = items.find((item) => item.id === product.id);
@@ -384,23 +418,26 @@ export class NewOrderPage {
     }
     this.savingOrder.set(true);
     this.message.set('');
-    this.newOrderService
-      .createOrder(this.buildPurchaseRequest())
+    const order = this.editingOrder();
+    const request = order
+      ? this.newOrderService.updateOrder(this.buildUpdateRequest(order))
+      : this.newOrderService.createOrder(this.buildPurchaseRequest());
+    request
       .pipe(finalize(() => this.savingOrder.set(false)))
       .subscribe({
         next: (response) => {
           if (response.error !== 0) {
-            const errorMessage = response.mensa || 'No se pudo registrar el pedido. Verifica la información e inténtalo nuevamente.';
+            const errorMessage = response.mensa || `No se pudo ${order ? 'actualizar' : 'registrar'} el pedido. Verifica la información e inténtalo nuevamente.`;
             this.message.set(errorMessage);
             this.toastService.error(errorMessage);
             return;
           }
 
-          this.resetOrder();
+          if (!order) this.resetOrder();
           this.orderSuccessDialogOpen.set(true);
         },
         error: () => {
-          const errorMessage = 'No se pudo registrar el pedido. Verifica la información e inténtalo nuevamente.';
+          const errorMessage = `No se pudo ${order ? 'actualizar' : 'registrar'} el pedido. Verifica la información e inténtalo nuevamente.`;
           this.message.set(errorMessage);
           this.toastService.error(errorMessage);
         },
@@ -504,6 +541,64 @@ export class NewOrderPage {
       s_cantB: product.qualityB!,
       s_cantC: product.qualityC!,
     };
+  }
+
+  private buildUpdateRequest(order: OrderDetail): UpdateOrderRequest {
+    return {
+      ...this.buildPurchaseRequest(),
+      s_id_compra: order.id,
+      s_estado: order.status === 'Completado' ? 1 : 2,
+      s_codigo: order.code,
+    };
+  }
+
+  private hydrateEditingOrder(): void {
+    const order = this.editingOrder();
+    if (!order || this.providersLoading() || this.fruitsLoading()) return;
+    if (order.items.length !== 1) {
+      this.editLoadError.set(true);
+      this.message.set('Este pedido tiene más de una fruta y el servicio actual solo permite editar una.');
+      return;
+    }
+
+    const item = order.items[0];
+    const provider = this.providers().find((candidate) => this.normalize(candidate.nombre) === this.normalize(order.provider));
+    const fruit = this.fruits().find((candidate) => this.normalize(candidate.descripcion) === this.normalize(item.fruit));
+    if (!provider || !fruit) {
+      this.editLoadError.set(true);
+      this.message.set('No se pudo relacionar el proveedor o la fruta del pedido con los registros actuales.');
+      return;
+    }
+
+    this.orderForm.patchValue({
+      provider: String(provider.id),
+      date: order.date,
+      observations: order.observations === 'Sin observaciones' ? '' : order.observations,
+      extraCost: this.formatAmount(order.extraCost),
+      fruit: String(fruit.id),
+      price: this.formatAmount(item.unitPrice),
+    });
+    this.providerSearch.set(provider.nombre);
+    this.extraCostAmount.set(order.extraCost);
+    this.orderProducts.set([{
+      id: fruit.id,
+      name: fruit.descripcion,
+      price: item.unitPrice,
+      quantity: item.quantity,
+      qualityA: item.qualityA,
+      qualityB: item.qualityB,
+      qualityC: item.qualityC,
+    }]);
+    this.rowPriceInputs.set({ [fruit.id]: this.formatAmount(item.unitPrice) });
+    this.editLoadError.set(false);
+  }
+
+  private normalize(value: string): string {
+    return value
+      .trim()
+      .toLocaleLowerCase('es-PE')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
   }
 
   private buildPurchaseCode(orderDate: string): string {

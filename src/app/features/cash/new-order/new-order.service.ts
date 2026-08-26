@@ -28,6 +28,11 @@ export interface CreateOrderRequest {
   s_cantC: number;
 }
 
+export interface UpdateOrderRequest extends CreateOrderRequest {
+  s_id_compra: number;
+  s_estado: number;
+}
+
 export interface CreateOrderResponse {
   mensa: string;
   error: number;
@@ -56,6 +61,19 @@ export class NewOrderService {
 
   createOrder(order: CreateOrderRequest): Observable<CreateOrderResponse> {
     return this.http.post<CreateOrderResponse[][]>('/api/compra/store', order).pipe(
+      map((response) => {
+        const result = response[0]?.[0];
+        if (!result) {
+          throw new Error('El servicio de compras devolvió una respuesta inválida.');
+        }
+
+        return result;
+      }),
+    );
+  }
+
+  updateOrder(order: UpdateOrderRequest): Observable<CreateOrderResponse> {
+    return this.http.post<CreateOrderResponse[][]>('/api/compra/update', order).pipe(
       map((response) => {
         const result = response[0]?.[0];
         if (!result) {

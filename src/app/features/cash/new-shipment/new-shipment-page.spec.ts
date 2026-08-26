@@ -94,6 +94,36 @@ describe('NewShipmentPage', () => {
     expect(component.itemTotal(component.items()[0])).toBeCloseTo(49.36);
     expect(component.subtotal()).toBeCloseTo(49.36);
   });
+
+  it('envía el payload al endpoint de envíos y conserva el registro en consola', async () => {
+    const fixture = await createPage();
+    const component = fixture.componentInstance as any;
+    const http = TestBed.inject(HttpTestingController);
+    const consoleSpy = spyOn(console, 'log');
+    component.form.patchValue({ client: '1', freight: '12.33', stowage: '5' });
+    component.freightAmount.set(12.33);
+    component.stowageAmount.set(5);
+    component.items.set([{ id: 1, fruitId: 1, fruit: 'Plátano', category: 'A', quantity: 10, unitPrice: 56 }]);
+
+    component.save();
+
+    const request = http.expectOne('/api/envio/store');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      id_cliente: 1,
+      fecha_envio: component.today,
+      cantidad_total_cajas: 10,
+      costo_flete: 12.33,
+      costo_estiba: 5,
+      subtotal: 560,
+      total: 577.33,
+      detalles: [{ id_fruta: 1, categoria: 'A', cantidad_cajas: 10, precio_por_caja: 56, subtotal: 560 }],
+    });
+    expect(consoleSpy).toHaveBeenCalled();
+    request.flush([[{ error: 0, mensa: 'Envío guardado correctamente.' }]]);
+    expect(component.saving()).toBe(false);
+    http.verify();
+  });
 });
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
