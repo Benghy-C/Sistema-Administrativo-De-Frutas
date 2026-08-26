@@ -22,14 +22,31 @@
 
     <label class="filter-field">
       <span>Proveedor</span>
-      <span class="select-shell">
-        <select [value]="filters().provider" [disabled]="providersLoadError()" (change)="updateProvider($any($event.target).value)">
-          <option value="">Todos</option>
-          @for (provider of providers(); track provider.id) {
-            <option [value]="provider.nombre">{{ provider.nombre }}</option>
-          }
-        </select>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+      <span class="provider-combobox" [class.provider-combobox--open]="providerDropdownOpen()" (click)="$event.stopPropagation()">
+        <span class="provider-combobox__control">
+          <input
+            type="text"
+            [value]="providerQuery()"
+            placeholder="Buscar o seleccionar proveedor..."
+            [disabled]="providersLoadError()"
+            role="combobox"
+            aria-label="Buscar o seleccionar proveedor"
+            aria-controls="maturation-provider-options"
+            [attr.aria-expanded]="providerDropdownOpen()"
+            (focus)="openProviderDropdown()"
+            (input)="updateProviderQuery($any($event.target).value)"
+          />
+        </span>
+        @if (providerDropdownOpen()) {
+          <span class="provider-combobox__options" id="maturation-provider-options" role="listbox">
+            <button type="button" role="option" [attr.aria-selected]="!filters().provider" [class.is-selected]="!filters().provider" (click)="selectProvider(null)">Todos</button>
+            @for (provider of filteredProviderOptions(); track provider.id) {
+              <button type="button" role="option" [attr.aria-selected]="filters().provider === provider.nombre" [class.is-selected]="filters().provider === provider.nombre" (click)="selectProvider(provider)">{{ provider.nombre }}</button>
+            } @empty {
+              <span class="provider-combobox__empty">No se encontraron proveedores</span>
+            }
+          </span>
+        }
       </span>
     </label>
 

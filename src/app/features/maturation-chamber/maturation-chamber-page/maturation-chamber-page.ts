@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 
@@ -41,6 +41,13 @@ export class MaturationChamberPageComponent {
   protected readonly detailLoading = signal(false);
   protected readonly detailLoadError = signal(false);
   protected readonly filters = signal({ search: '', date: '', provider: '' });
+  protected readonly providerQuery = signal('');
+  protected readonly providerDropdownOpen = signal(false);
+
+  protected readonly filteredProviderOptions = computed(() => {
+    const query = this.normalize(this.providerQuery());
+    return this.providers().filter((provider) => !query || this.normalize(provider.nombre).includes(query));
+  });
 
   protected readonly filteredLots = computed(() => {
     const filters = this.filters();
@@ -80,10 +87,43 @@ export class MaturationChamberPageComponent {
 
   protected updateProvider(value: string): void {
     this.filters.update((filters) => ({ ...filters, provider: value }));
+    this.providerQuery.set(value);
+    this.providerDropdownOpen.set(false);
+  }
+
+  protected updateProviderQuery(value: string): void {
+    this.providerQuery.set(value);
+    this.filters.update((filters) => ({ ...filters, provider: '' }));
+    this.providerDropdownOpen.set(true);
+  }
+
+  protected openProviderDropdown(): void {
+    if (!this.providersLoadError()) {
+      this.providerDropdownOpen.set(true);
+    }
+  }
+
+  protected selectProvider(provider: Proveedor | null): void {
+    const value = provider?.nombre ?? '';
+    this.filters.update((filters) => ({ ...filters, provider: value }));
+    this.providerQuery.set(value);
+    this.providerDropdownOpen.set(false);
   }
 
   protected clearFilters(): void {
     this.filters.set({ search: '', date: '', provider: '' });
+    this.providerQuery.set('');
+    this.providerDropdownOpen.set(false);
+  }
+
+  @HostListener('document:click')
+  protected closeProviderDropdown(): void {
+    this.providerDropdownOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected closeProviderDropdownOnEscape(): void {
+    this.providerDropdownOpen.set(false);
   }
 
   protected openLotDetail(lot: MaturationLot, trigger: EventTarget | null): void {
