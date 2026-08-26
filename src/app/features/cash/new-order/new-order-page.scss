@@ -21,6 +21,14 @@
 .field select:focus-visible, .field input:focus-visible, .field textarea:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand-terracotta) 22%, transparent); outline-offset: 1px; border-color: var(--brand-terracotta); }
 .field--invalid select, .field--invalid input { border-color: var(--error); }
 .field-error { color: var(--error); font-size: .75rem; font-weight: 600; line-height: 1.35; }
+.provider-combobox { position: relative; }
+.provider-combobox__input { color: var(--text-body); font-weight: 400; }
+.provider-combobox__input::placeholder { color: var(--text-muted); opacity: 1; font-weight: 400; }
+.provider-options { position: absolute; z-index: 10; top: calc(100% + .35rem); right: 0; left: 0; max-height: 14rem; overflow-y: auto; border: 1px solid var(--border-strong); border-radius: .5rem; background: var(--surface-panel); box-shadow: 0 .25rem .5rem color-mix(in srgb, var(--text-strong) 14%, transparent); }
+.provider-option { display: block; width: 100%; min-height: 2.55rem; border: 0; border-bottom: 1px solid var(--border-default); background: transparent; color: var(--text-body); cursor: pointer; padding: .55rem .75rem; text-align: left; font: inherit; font-size: .88rem; }
+.provider-option:last-child { border-bottom: 0; }
+.provider-option:hover, .provider-option:focus-visible, .provider-option[aria-selected="true"] { background: var(--green-mist); color: var(--text-strong); outline: 0; }
+.provider-options__empty { margin: 0; padding: .75rem; color: var(--text-muted); font-size: .85rem; }
 .provider-load-error { display: flex; align-items: center; gap: .65rem; }
 .provider-load-error .text-button { margin-left: auto; }
 .order-content-grid, .order-footer-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(16rem, .7fr); align-items: start; gap: 1rem; }

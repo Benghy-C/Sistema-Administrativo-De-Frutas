@@ -45,52 +45,13 @@
 
   @if (activeSection() === 'orders') {
   <div id="orders-panel" role="tabpanel" aria-labelledby="orders-tab">
-    <form class="filters" [formGroup]="filterForm" aria-label="Filtros de pedidos">
-      <label class="filter-field filter-field--search">
-        <span>Buscar</span>
-        <span class="control-shell">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="m16 16 4 4" />
-          </svg>
-          <input
-            type="search"
-            formControlName="search"
-            placeholder="Código o proveedor"
-            (input)="resetPage()"
-          />
-        </span>
-      </label>
-
-      <label class="filter-field">
-        <span>Fecha del pedido</span>
-        <input type="date" formControlName="date" [max]="today" (change)="resetPage()" />
-      </label>
-
-      <label class="filter-field">
-        <span>Estado</span>
-        <span class="select-shell">
-          <select formControlName="status" (change)="resetPage()">
-            <option value="Todos">Todos</option>
-            <option value="Completado">Completado</option>
-            <option value="Anulado">Anulado</option>
-          </select>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m7 10 5 5 5-5" />
-          </svg>
-        </span>
-      </label>
-
-      <button
-        class="clear-button"
-        type="button"
-        [disabled]="!filtersActive()"
-        (click)="clearFilters()"
-      >
-        Limpiar filtros
-      </button>
+    <form class="filters" [formGroup]="filterForm" aria-label="Filtros de pedidos" (ngSubmit)="applyFilters()">
+      <label class="filter-field"><span>Fecha de inicio</span><input type="date" formControlName="startDate" [max]="filterForm.controls.endDate.value || today" (change)="onFilterDateChange()" /></label>
+      <label class="filter-field"><span>Fecha de fin</span><input type="date" formControlName="endDate" [min]="filterForm.controls.startDate.value" [max]="today" (change)="onFilterDateChange()" [attr.aria-describedby]="dateRangeInvalid() ? 'order-date-range-error' : null" />@if (dateRangeInvalid()) { <span id="order-date-range-error" role="alert" style="color: var(--error); font-size: 0.8rem;">La fecha de inicio no puede ser posterior a la fecha de fin.</span> }</label>
+      <label class="filter-field"><span>Estado</span><span class="select-shell"><select formControlName="status"><option value="Todos">Todos</option><option value="Completado">Completado</option><option value="Anulado">Anulado</option></select><svg viewBox="0 0 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></span></label>
+      <button class="new-order-button" type="submit" [disabled]="dateRangeInvalid()">Filtrar</button>
+      <button class="clear-button" type="button" (click)="clearFilters()">Restablecer a hoy</button>
     </form>
-
     @if (ordersLoading()) {
       <app-summary-skeleton label="Cargando resumen de pedidos" [labelWidths]="['6.9rem', '5.35rem', '3.55rem']" />
     } @else {
@@ -139,10 +100,13 @@
       <header class="list-heading">
         <div>
           <h2 id="orders-list-title">Lista de pedidos</h2>
-          <p [class.visually-hidden]="!ordersLoading() && !filteredOrders().length" aria-live="polite">
+          <p aria-live="polite">
             {{ ordersLoading() ? 'Cargando registros…' : resultsLabel() }}
           </p>
         </div>
+        <form class="table-search" [formGroup]="codeSearchForm" aria-label="Buscar pedido por código" (ngSubmit)="applyCodeSearch()">
+          <label class="filter-field filter-field--search"><span class="visually-hidden">Código de pedido</span><span class="control-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg><input type="search" formControlName="code" placeholder="Buscar por código" (input)="applyCodeSearch()" /></span></label>
+        </form>
       </header>
 
       @if (ordersLoading()) {
@@ -310,7 +274,7 @@
               <circle cx="11" cy="11" r="6.5" />
               <path d="m16 16 4 4M8.5 11h5" />
             </svg>
-          } @else if (selectedDate()) {
+          } @else if (hasDateRange()) {
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M7 3v3M17 3v3M4.5 9h15M5 5h14v15H5z" />
             </svg>
@@ -323,7 +287,7 @@
           <h3>{{ emptyStateTitle() }}</h3>
           <p>{{ emptyStateDescription() }}</p>
           @if (filtersActive()) {
-            <button class="empty-state__action" type="button" (click)="clearFilters()">Limpiar filtros</button>
+            <button class="empty-state__action" type="button" (click)="clearFilters()">Restablecer a hoy</button>
           }
         </div>
       }
@@ -340,10 +304,9 @@
           </span>
         </label>
         <label class="filter-field"><span>Fecha de envío</span><input type="date" disabled /></label>
-        <label class="filter-field"><span>Estado</span><span class="select-shell"><select disabled><option>Todos</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></span></label>
+        <label class="filter-field"><span>Estado</span><span class="select-shell"><select disabled><option>Todos</option></select><svg viewBox="0 0 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></span></label>
         <button class="clear-button" type="button" disabled>Limpiar filtros</button>
       </form>
-
       <div class="summary-strip summary-strip--shipments" role="list" aria-label="Resumen de envíos">
         <div role="listitem"><span class="summary-icon summary-icon--shipments" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 6.5h10v10h-10zM13.5 9.5h3l3 3v4h-6" /><circle cx="8" cy="18.5" r="1.25" /><circle cx="17" cy="18.5" r="1.25" /></svg></span><span class="summary-copy"><span class="summary-label">Total de envíos</span><strong class="summary-value summary-value--shipments">0</strong></span></div>
         <div role="listitem"><span class="summary-icon summary-icon--boxes" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4-8-4Z" /><path d="M4 7v10l8 4 8-4V7M12 11v10" /></svg></span><span class="summary-copy"><span class="summary-label">Cajas enviadas</span><strong class="summary-value summary-value--boxes">0</strong></span></div>

@@ -109,6 +109,24 @@ describe('NewOrderPage', () => {
     http.verify();
   });
 
+  it('filtra y selecciona un proveedor desde el buscador integrado', async () => {
+    const { fixture, http } = await createPage();
+    const component = fixture.componentInstance as any;
+    const providerInput = fixture.nativeElement.querySelector('#order-provider') as HTMLInputElement;
+
+    setInputValue(providerInput, 'prueba');
+    fixture.detectChanges();
+
+    expect(component.filteredProviders()).toHaveLength(1);
+    (fixture.nativeElement.querySelector('.provider-option') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(component.orderForm.controls.provider.value).toBe('1');
+    expect(providerInput.value).toBe('Proveedor de prueba');
+    expect(component.providerPickerOpen()).toBe(false);
+    http.verify();
+  });
+
   it('aplica en costos extra la misma máscara monetaria que en precio por caja', async () => {
     const { fixture, http } = await createPage();
     const component = fixture.componentInstance as any;

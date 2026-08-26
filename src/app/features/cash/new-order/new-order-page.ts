@@ -50,6 +50,8 @@ export class NewOrderPage {
   protected readonly providers = signal<OrderProvider[]>([]);
   protected readonly providersLoading = signal(true);
   protected readonly providersLoadError = signal(false);
+  protected readonly providerSearch = signal('');
+  protected readonly providerPickerOpen = signal(false);
   protected readonly fruits = signal<OrderFruit[]>([]);
   protected readonly fruitsLoading = signal(true);
   protected readonly fruitsLoadError = signal(false);
@@ -72,6 +74,13 @@ export class NewOrderPage {
     price: ['', [Validators.required, Validators.min(0.01)]],
   });
   protected readonly extraCostAmount = signal(0);
+
+  protected readonly filteredProviders = computed(() => {
+    const query = this.providerSearch().trim().toLocaleLowerCase('es-PE');
+    return query
+      ? this.providers().filter((provider) => provider.nombre.toLocaleLowerCase('es-PE').includes(query))
+      : this.providers();
+  });
 
   protected readonly subtotal = computed(() =>
     this.orderProducts().reduce((total, product) => total + product.price * product.quantity, 0),
@@ -126,6 +135,36 @@ export class NewOrderPage {
           this.toastService.error('No se pudieron cargar los proveedores. Puedes reintentar.');
         },
       });
+  }
+
+  protected openProviderPicker(): void {
+    this.providerPickerOpen.set(true);
+  }
+
+  protected filterProviders(event: Event): void {
+    this.providerSearch.set((event.target as HTMLInputElement).value);
+    this.orderForm.controls.provider.setValue('');
+    this.providerPickerOpen.set(true);
+  }
+
+  protected selectProvider(provider: OrderProvider): void {
+    this.orderForm.controls.provider.setValue(String(provider.id));
+    this.orderForm.controls.provider.markAsTouched();
+    this.providerSearch.set(provider.nombre);
+    this.providerPickerOpen.set(false);
+  }
+
+  protected providerIsSelected(provider: OrderProvider): boolean {
+    return this.orderForm.controls.provider.value === String(provider.id);
+  }
+
+  protected closeProviderPicker(event?: FocusEvent): void {
+    const nextTarget = event?.relatedTarget;
+    if (nextTarget instanceof Node && (event?.currentTarget as HTMLElement).contains(nextTarget)) return;
+
+    const selectedProvider = this.providers().find((provider) => provider.id === Number(this.orderForm.controls.provider.value));
+    this.providerSearch.set(selectedProvider?.nombre ?? '');
+    this.providerPickerOpen.set(false);
   }
 
   protected loadFruits(): void {
@@ -416,6 +455,8 @@ export class NewOrderPage {
     this.orderProducts.set([]);
     this.rowPriceInputs.set({});
     this.extraCostAmount.set(0);
+    this.providerSearch.set('');
+    this.providerPickerOpen.set(false);
     this.closeQualityDialog();
     this.message.set('');
     this.showOrderValidation.set(false);

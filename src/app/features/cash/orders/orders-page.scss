@@ -115,13 +115,17 @@
 .filters {
   display: grid;
   align-items: end;
-  grid-template-columns: minmax(16rem, 2fr) minmax(10rem, 1fr) minmax(10rem, 1fr) auto;
+  grid-template-columns: repeat(3, minmax(10rem, 1fr)) auto auto;
   gap: 1rem;
   margin-bottom: 1.25rem;
   border: 1px solid var(--border-default);
   border-radius: 0.75rem;
   background: var(--surface-panel);
   padding: 1.15rem;
+}
+
+.shipments-panel > .filters {
+  grid-template-columns: repeat(3, minmax(10rem, 1fr)) auto;
 }
 
 .filter-field {
@@ -162,7 +166,7 @@
 .filter-field input:focus-visible,
 .filter-field select:focus-visible {
   outline: 3px solid var(--brand-green);
-  outline-offset: 2px;
+  outline-offset: -1px;
   box-shadow: none;
 }
 
@@ -337,6 +341,17 @@
   margin: 0.25rem 0 0;
   color: var(--text-muted);
   font-size: 0.8rem;
+}
+
+.table-search {
+  display: flex;
+  width: min(100%, 20rem);
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.table-search .filter-field {
+  flex: 1;
 }
 
 .table-container {
@@ -579,28 +594,20 @@ td strong {
     color: var(--brand-green);
   }
 
-  th:not([aria-sort]) .sort-button:hover .sort-indicator::before,
-  .sort-button:focus-visible .sort-indicator::before {
-    opacity: 0.72;
-  }
-
-  tbody tr:hover {
-    background: var(--green-mist);
-  }
-
-  tbody tr {
-    transition: background-color var(--duration-fast) var(--ease-out);
-  }
 }
 
 @media (max-width: 75rem) {
   .filters {
-    grid-template-columns: minmax(15rem, 2fr) repeat(2, minmax(9rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .clear-button {
-    grid-column: 1 / -1;
-    justify-self: end;
+  .shipments-panel > .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filters .new-order-button,
+  .filters .clear-button {
+    justify-self: start;
   }
 
 }
@@ -673,6 +680,19 @@ td strong {
   .filters {
     grid-template-columns: 1fr;
     gap: 0.9rem;
+  }
+
+  .shipments-panel > .filters {
+    grid-template-columns: 1fr;
+  }
+
+  .list-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .table-search {
+    width: 100%;
   }
 
   .clear-button {

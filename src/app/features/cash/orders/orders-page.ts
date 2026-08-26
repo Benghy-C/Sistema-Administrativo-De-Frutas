@@ -1,9 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { finalize, map, startWith } from 'rxjs';
+import { finalize } from 'rxjs';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { SummarySkeleton } from '../../../core/components/summary-skeleton/summary-skeleton';
@@ -15,6 +14,7 @@ import { OrdersService } from './orders.service';
 type StatusFilter = OrderStatus | 'Todos';
 type CashSection = 'orders' | 'shipments';
 interface ShipmentItem { fruit: string; category: string; quantity: number; unitPrice: number; }
+interface OrderFilters { startDate: string; endDate: string; status: StatusFilter; }
 
 @Component({
   selector: 'app-orders-page',
@@ -68,39 +68,38 @@ export class OrdersPage {
   protected readonly sortField = signal<OrderSortField>('date');
   protected readonly sortDirection = signal<SortDirection>('desc');
   protected readonly filterForm = this.formBuilder.nonNullable.group({
-    search: '',
-    date: '',
+    startDate: this.today,
+    endDate: this.today,
     status: 'Todos' as StatusFilter,
   });
+  protected readonly codeSearchForm = this.formBuilder.nonNullable.group({ code: '' });
+  protected readonly dateRangeInvalid = signal(false);
   protected readonly shipmentForm = this.formBuilder.nonNullable.group({
     client: '', date: this.today, boxes: '', freight: '', stowage: '', fruit: '', category: 'A', price: '',
   });
   protected readonly shipmentSubtotal = computed(() => this.shipmentItems().reduce((total, item) => total + item.quantity * item.unitPrice, 0));
   protected readonly shipmentTotal = computed(() => this.shipmentSubtotal() + Number(this.shipmentForm.controls.freight.value || 0) + Number(this.shipmentForm.controls.stowage.value || 0));
 
-  private readonly filters = toSignal(
-    this.filterForm.valueChanges.pipe(
-      map(() => this.filterForm.getRawValue()),
-      startWith(this.filterForm.getRawValue()),
-    ),
-    { initialValue: this.filterForm.getRawValue() },
-  );
+  private readonly appliedFilters = signal<OrderFilters>({
+    startDate: this.today,
+    endDate: this.today,
+    status: 'Todos',
+  });
+  private readonly appliedCode = signal('');
 
   protected readonly canChangeOrderStatus = computed(() => Number.isFinite(this.authService.currentUser()?.id));
 
   protected readonly filteredOrders = computed(() => {
-    const filters = this.filters();
-    const search = this.normalize(filters.search);
+    const filters = this.appliedFilters();
+    const code = this.normalize(this.appliedCode());
 
     return this.orders().filter((order) => {
-      const matchesSearch =
-        !search ||
-        this.normalize(order.code).includes(search) ||
-        this.normalize(order.provider).includes(search);
-      const matchesDate = !filters.date || order.date === filters.date;
+      const matchesCode = !code || this.normalize(order.code).includes(code);
+      const matchesStartDate = !filters.startDate || order.date >= filters.startDate;
+      const matchesEndDate = !filters.endDate || order.date <= filters.endDate;
       const matchesStatus = filters.status === 'Todos' || order.status === filters.status;
 
-      return matchesSearch && matchesDate && matchesStatus;
+      return matchesCode && matchesStartDate && matchesEndDate && matchesStatus;
     });
   });
 
@@ -146,16 +145,19 @@ export class OrdersPage {
   });
 
   protected readonly filtersActive = computed(() => {
-    const filters = this.filters();
-    return Boolean(filters.search || filters.date || filters.status !== 'Todos');
+    const filters = this.appliedFilters();
+    return Boolean(this.appliedCode() || filters.startDate || filters.endDate || filters.status !== 'Todos');
   });
 
   protected readonly searchOrStatusFiltersActive = computed(() => {
-    const filters = this.filters();
-    return Boolean(filters.search || filters.status !== 'Todos');
+    return Boolean(this.appliedCode() || this.appliedFilters().status !== 'Todos');
   });
 
-  protected readonly selectedDate = computed(() => this.filters().date);
+  protected readonly selectedDateRange = computed(() => this.appliedFilters());
+  protected readonly hasDateRange = computed(() => {
+    const { startDate, endDate } = this.selectedDateRange();
+    return Boolean(startDate || endDate);
+  });
   protected readonly resultsLabel = computed(() => {
     const total = this.filteredOrders().length;
     return `${total} ${total === 1 ? 'resultado' : 'resultados'}`;
@@ -166,25 +168,31 @@ export class OrdersPage {
       return 'No encontramos pedidos';
     }
 
-    if (this.selectedDate()) {
-      return this.selectedDate() === this.today
+    const { startDate, endDate } = this.selectedDateRange();
+    if (startDate && endDate && startDate === endDate) {
+      return startDate === this.today
         ? 'No hay pedidos registrados para hoy'
         : 'No hay pedidos para la fecha seleccionada';
     }
+
+    if (startDate || endDate) return 'No hay pedidos en el rango seleccionado';
 
     return 'Aún no hay pedidos registrados';
   });
 
   protected readonly emptyStateDescription = computed(() => {
     if (this.searchOrStatusFiltersActive()) {
-      return 'Prueba con otro código, proveedor o estado.';
+      return 'Prueba con otro código o estado.';
     }
 
-    if (this.selectedDate()) {
-      return this.selectedDate() === this.today
+    const { startDate, endDate } = this.selectedDateRange();
+    if (startDate && endDate && startDate === endDate) {
+      return startDate === this.today
         ? 'Los pedidos que se registren hoy aparecerán en esta lista.'
         : 'Selecciona otra fecha o limpia los filtros para ampliar la búsqueda.';
     }
+
+    if (startDate || endDate) return 'Prueba con un rango de fechas diferente o restablece el filtro.';
 
     return 'Cuando se registre el primer pedido, aparecerá en esta lista.';
   });
@@ -256,12 +264,37 @@ export class OrdersPage {
     return `Ordenar por ${label} en orden ${nextDirection}`;
   }
 
+  protected onFilterDateChange(): void {
+    const { startDate, endDate } = this.filterForm.getRawValue();
+    this.dateRangeInvalid.set(Boolean(startDate && endDate && startDate > endDate));
+  }
+
+  protected applyFilters(): void {
+    const filters = this.filterForm.getRawValue();
+    const invalidRange = Boolean(filters.startDate && filters.endDate && filters.startDate > filters.endDate);
+    this.dateRangeInvalid.set(invalidRange);
+    if (invalidRange) return;
+
+    this.appliedFilters.set(filters);
+    this.resetPage();
+  }
+
+  protected applyCodeSearch(): void {
+    this.appliedCode.set(this.codeSearchForm.controls.code.value);
+    this.resetPage();
+  }
+
   protected clearFilters(): void {
-    this.filterForm.reset({
-      search: '',
-      date: '',
+    const filters: OrderFilters = {
+      startDate: this.today,
+      endDate: this.today,
       status: 'Todos',
-    });
+    };
+    this.filterForm.reset(filters);
+    this.codeSearchForm.reset({ code: '' });
+    this.dateRangeInvalid.set(false);
+    this.appliedFilters.set(filters);
+    this.appliedCode.set('');
     this.resetPage();
   }
 
