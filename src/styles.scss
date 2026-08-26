@@ -1451,3 +1451,5 @@ app-orders-page .order-detail-items__mobile {
     text-align: center !important;
   }
 }
+app-new-shipment-page .shipment-summary{width:100%;min-width:0}app-new-shipment-page .shipment-summary > .summary-total,app-new-shipment-page .shipment-summary > .shipment-summary-total{display:flex!important;width:100%!important;min-width:0;max-width:none;box-sizing:border-box;align-items:center;justify-content:space-between;gap:1rem;min-height:3.4rem;border-radius:.5rem;background:var(--terracotta-soft);padding:.85rem;color:var(--text-strong);font-weight:800;text-transform:uppercase}
+app-new-shipment-page .shipment-summary > .summary-total strong,app-new-shipment-page .shipment-summary > .shipment-summary-total strong{min-width:0;flex:0 0 auto;color:var(--brand-terracotta);font-size:1.25rem;white-space:nowrap;text-align:right}

@@ -1,13 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 
-interface ShipmentItem { id: number; fruit: string; category: string; quantity: number; unitPrice: number; }
+import { NewOrderService, OrderFruit } from '../new-order/new-order.service';
+
+interface ShipmentItem { id: number; fruitId: number; fruit: string; category: string; quantity: number; unitPrice: number; }
 
 @Component({selector:'app-new-shipment-page',standalone:true,imports:[ReactiveFormsModule],templateUrl:'./new-shipment-page.html',styleUrl:'./new-shipment-page.scss',changeDetection:ChangeDetectionStrategy.OnPush})
 export class NewShipmentPage {
-  private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router);
+  private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router); private readonly newOrderService=inject(NewOrderService);
   private nextItemId=0;
+  protected readonly fruits=signal<OrderFruit[]>([]); protected readonly fruitsLoading=signal(true); protected readonly fruitsLoadError=signal(false);
   protected readonly today=this.getLocalDateValue(); protected readonly items=signal<ShipmentItem[]>([]);
   protected readonly rowPriceInputs=signal<Record<number,string>>({});
   protected readonly freightAmount=signal(0); protected readonly stowageAmount=signal(0);
@@ -15,7 +19,9 @@ export class NewShipmentPage {
   protected readonly totalBoxes=computed(()=>this.items().reduce((total,item)=>total+item.quantity,0));
   protected readonly subtotal=computed(()=>this.items().reduce((total,item)=>total+item.quantity*item.unitPrice,0));
   protected readonly total=computed(()=>this.subtotal()+this.freightAmount()+this.stowageAmount());
-  protected add():void { const v=this.form.getRawValue(); const unitPrice=Number(v.price); if(!v.fruit.trim()||unitPrice<=0)return; const id=++this.nextItemId; this.items.update(items=>[...items,{id,fruit:v.fruit.trim(),category:v.category,quantity:1,unitPrice}]); this.rowPriceInputs.update(values=>({...values,[id]:this.formatAmount(unitPrice)})); this.form.patchValue({fruit:'',category:'A',price:''}); }
+  constructor() { this.loadFruits(); }
+  protected loadFruits():void { this.fruitsLoading.set(true); this.fruitsLoadError.set(false); this.newOrderService.listOrderFruits().pipe(finalize(()=>this.fruitsLoading.set(false))).subscribe({next:(fruits)=>this.fruits.set(fruits),error:()=>{this.fruits.set([]); this.fruitsLoadError.set(true);}}); }
+  protected add():void { const v=this.form.getRawValue(); const selectedFruit=this.fruits().find(fruit=>String(fruit.id)===v.fruit||fruit.descripcion===v.fruit); const unitPrice=Number(v.price); if(!selectedFruit||unitPrice<=0)return; const id=++this.nextItemId; this.items.update(items=>[...items,{id,fruitId:selectedFruit.id,fruit:selectedFruit.descripcion,category:v.category,quantity:1,unitPrice}]); this.rowPriceInputs.update(values=>({...values,[id]:this.formatAmount(unitPrice)})); this.form.patchValue({fruit:'',category:'A',price:''}); }
   protected remove(id:number):void { this.items.update(items=>items.filter(item=>item.id!==id)); this.rowPriceInputs.update(values=>{const next={...values}; delete next[id]; return next;}); }
   protected changeQuantity(id:number,delta:number):void { this.items.update(items=>items.map(item=>item.id===id?{...item,quantity:Math.max(1,item.quantity+delta)}:item)); }
   protected changeQuantityInput(id:number,event:Event):void { const input=event.target as HTMLInputElement; const digits=input.value.replace(/\D/g,'').slice(0,6); input.value=digits; if(!digits)return; this.items.update(items=>items.map(item=>item.id===id?{...item,quantity:Math.max(1,Number(digits))}:item)); }

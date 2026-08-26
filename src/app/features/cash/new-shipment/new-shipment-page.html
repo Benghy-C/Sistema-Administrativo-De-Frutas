@@ -17,7 +17,7 @@
     <section class="shipment-selection form-card" aria-labelledby="shipment-selection-title">
       <div class="card-heading"><h2 id="shipment-selection-title">Selección de fruta</h2><span>{{ addedBoxesLabel(totalBoxes()) }}</span></div>
       <div class="fruit-selector">
-        <label class="field"><span>Tipo <b>*</b></span><input formControlName="fruit" placeholder="Seleccionar fruta..." /></label>
+        <label class="field"><span>Selección de fruta <b>*</b></span><select formControlName="fruit" [disabled]="fruitsLoading() || fruitsLoadError()"><option value="">{{ fruitsLoading() ? 'Cargando frutas...' : fruitsLoadError() ? 'No se pudieron cargar las frutas' : 'Seleccionar fruta...' }}</option>@for (fruit of fruits(); track fruit.id) { <option [value]="fruit.id">{{ fruit.descripcion }}</option> }</select>@if (fruitsLoadError()) { <button class="text-button" type="button" (click)="loadFruits()">Reintentar</button> }</label>
         <label class="field"><span>Categoría <b>*</b></span><select formControlName="category"><option value="A">Calidad A</option><option value="B">Calidad B</option><option value="C">Calidad C</option></select></label>
         <label class="field"><span>Precio por caja (S/) <b>*</b></span><input type="text" inputmode="numeric" autocomplete="off" formControlName="price" placeholder="0.00" (input)="formatPriceInput($event)" (blur)="formatPriceBlur($event)" /></label>
         <button class="add-button" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Agregar</button>
@@ -41,7 +41,7 @@
         <section class="shipment-summary form-card" aria-labelledby="shipment-summary-title">
           <h2 id="shipment-summary-title">Resumen del envío</h2>
           <dl><div><dt>Subtotal</dt><dd>{{ money(subtotal()) }}</dd></div><div><dt>Costo de flete</dt><dd>{{ money(cost('freight')) }}</dd></div><div><dt>Costo de estiba</dt><dd>{{ money(cost('stowage')) }}</dd></div></dl>
-          <div class="summary-total"><span>Total</span><strong>{{ money(total()) }}</strong></div>
+          <div class="summary-total shipment-summary-total"><span>Total</span><strong>{{ money(total()) }}</strong></div>
         </section>
       </aside>
     </div>

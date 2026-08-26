@@ -7,10 +7,12 @@ describe('NewShipmentPage', () => {
   async function createPage() {
     await TestBed.configureTestingModule({
       imports: [NewShipmentPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(NewShipmentPage);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/fruta/listar').flush([[{ id: 1, descripcion: 'Plátano' }]]);
     fixture.detectChanges();
     return fixture;
   }
@@ -47,8 +49,8 @@ describe('NewShipmentPage', () => {
     const component = fixture.componentInstance as any;
 
     component.items.set([
-      { id: 1, fruit: 'Plátano', category: 'A', quantity: 34, unitPrice: 2.13 },
-      { id: 2, fruit: 'Plátano', category: 'B', quantity: 20, unitPrice: 3 },
+      { id: 1, fruitId: 1, fruit: 'Plátano', category: 'A', quantity: 34, unitPrice: 2.13 },
+      { id: 2, fruitId: 1, fruit: 'Plátano', category: 'B', quantity: 20, unitPrice: 3 },
     ]);
     component.freightAmount.set(1.23);
     component.stowageAmount.set(1.23);
@@ -64,8 +66,8 @@ describe('NewShipmentPage', () => {
     const fixture = await createPage();
     const component = fixture.componentInstance as any;
     component.items.set([
-      { id: 1, fruit: 'Plátano', category: 'A', quantity: 3, unitPrice: 10 },
-      { id: 2, fruit: 'Plátano', category: 'C', quantity: 2, unitPrice: 8 },
+      { id: 1, fruitId: 1, fruit: 'Plátano', category: 'A', quantity: 3, unitPrice: 10 },
+      { id: 2, fruitId: 1, fruit: 'Plátano', category: 'C', quantity: 2, unitPrice: 8 },
     ]);
     const input = document.createElement('input');
     input.value = '45';
@@ -80,7 +82,7 @@ describe('NewShipmentPage', () => {
   it('actualiza el precio desde la fila y recalcula sus totales', async () => {
     const fixture = await createPage();
     const component = fixture.componentInstance as any;
-    component.items.set([{ id: 1, fruit: 'Plátano', category: 'A', quantity: 4, unitPrice: 10 }]);
+    component.items.set([{ id: 1, fruitId: 1, fruit: 'Plátano', category: 'A', quantity: 4, unitPrice: 10 }]);
     const input = document.createElement('input');
     input.value = '1234';
 
@@ -92,3 +94,5 @@ describe('NewShipmentPage', () => {
     expect(component.subtotal()).toBeCloseTo(49.36);
   });
 });
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
