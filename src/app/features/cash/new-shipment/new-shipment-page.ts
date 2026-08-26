@@ -4,14 +4,33 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { NewOrderService, OrderFruit } from '../new-order/new-order.service';
+import { AdministrationService, ClientRecord } from '../../administration/administration.service';
 
 interface ShipmentItem { id: number; fruitId: number; fruit: string; category: string; quantity: number; unitPrice: number; }
 
+interface ShipmentPayload {
+  id_cliente: number | null;
+  fecha_envio: string;
+  cantidad_total_cajas: number;
+  costo_flete: number;
+  costo_estiba: number;
+  subtotal: number;
+  total: number;
+  detalles: Array<{
+    id_fruta: number;
+    categoria: string;
+    cantidad_cajas: number;
+    precio_por_caja: number;
+    subtotal: number;
+  }>;
+}
+
 @Component({selector:'app-new-shipment-page',standalone:true,imports:[ReactiveFormsModule],templateUrl:'./new-shipment-page.html',styleUrl:'./new-shipment-page.scss',changeDetection:ChangeDetectionStrategy.OnPush})
 export class NewShipmentPage {
-  private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router); private readonly newOrderService=inject(NewOrderService);
+  private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router); private readonly newOrderService=inject(NewOrderService); private readonly administrationService=inject(AdministrationService);
   private nextItemId=0;
   protected readonly fruits=signal<OrderFruit[]>([]); protected readonly fruitsLoading=signal(true); protected readonly fruitsLoadError=signal(false);
+  protected readonly clients=signal<ClientRecord[]>([]); protected readonly clientsLoading=signal(true); protected readonly clientsLoadError=signal(false);
   protected readonly today=this.getLocalDateValue(); protected readonly items=signal<ShipmentItem[]>([]);
   protected readonly rowPriceInputs=signal<Record<number,string>>({});
   protected readonly freightAmount=signal(0); protected readonly stowageAmount=signal(0);
@@ -19,8 +38,9 @@ export class NewShipmentPage {
   protected readonly totalBoxes=computed(()=>this.items().reduce((total,item)=>total+item.quantity,0));
   protected readonly subtotal=computed(()=>this.items().reduce((total,item)=>total+item.quantity*item.unitPrice,0));
   protected readonly total=computed(()=>this.subtotal()+this.freightAmount()+this.stowageAmount());
-  constructor() { this.loadFruits(); }
+  constructor() { this.loadFruits(); this.loadClients(); }
   protected loadFruits():void { this.fruitsLoading.set(true); this.fruitsLoadError.set(false); this.newOrderService.listOrderFruits().pipe(finalize(()=>this.fruitsLoading.set(false))).subscribe({next:(fruits)=>this.fruits.set(fruits),error:()=>{this.fruits.set([]); this.fruitsLoadError.set(true);}}); }
+  protected loadClients():void { this.clientsLoading.set(true); this.clientsLoadError.set(false); this.administrationService.listClients().pipe(finalize(()=>this.clientsLoading.set(false))).subscribe({next:(response)=>this.clients.set(response?.[0]??[]),error:()=>{this.clients.set([]);this.clientsLoadError.set(true);}}); }
   protected add():void { const v=this.form.getRawValue(); const selectedFruit=this.fruits().find(fruit=>String(fruit.id)===v.fruit||fruit.descripcion===v.fruit); const unitPrice=Number(v.price); if(!selectedFruit||unitPrice<=0)return; const id=++this.nextItemId; this.items.update(items=>[...items,{id,fruitId:selectedFruit.id,fruit:selectedFruit.descripcion,category:v.category,quantity:1,unitPrice}]); this.rowPriceInputs.update(values=>({...values,[id]:this.formatAmount(unitPrice)})); this.form.patchValue({fruit:'',category:'A',price:''}); }
   protected remove(id:number):void { this.items.update(items=>items.filter(item=>item.id!==id)); this.rowPriceInputs.update(values=>{const next={...values}; delete next[id]; return next;}); }
   protected changeQuantity(id:number,delta:number):void { this.items.update(items=>items.map(item=>item.id===id?{...item,quantity:Math.max(1,item.quantity+delta)}:item)); }
@@ -29,6 +49,27 @@ export class NewShipmentPage {
   protected changePrice(id:number,event:Event):void { const input=event.target as HTMLInputElement; const formattedValue=this.formatMoneyChange(input.value); input.value=formattedValue; input.setSelectionRange(formattedValue.length,formattedValue.length); this.rowPriceInputs.update(values=>({...values,[id]:formattedValue})); const unitPrice=Number(formattedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
   protected formatRowPriceBlur(id:number,event:Event):void { const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.rowPriceInputs.update(values=>({...values,[id]:normalizedValue})); const unitPrice=Number(normalizedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
   protected back():void { void this.router.navigate(['/caja/pedidos']); }
+  protected save():void {
+    const value=this.form.getRawValue();
+    const clientId=Number(value.client);
+    const payload:ShipmentPayload={
+      id_cliente:Number.isInteger(clientId)&&clientId>0?clientId:null,
+      fecha_envio:value.date,
+      cantidad_total_cajas:this.totalBoxes(),
+      costo_flete:this.freightAmount(),
+      costo_estiba:this.stowageAmount(),
+      subtotal:Number(this.subtotal().toFixed(2)),
+      total:Number(this.total().toFixed(2)),
+      detalles:this.items().map(item=>({
+        id_fruta:item.fruitId,
+        categoria:item.category,
+        cantidad_cajas:item.quantity,
+        precio_por_caja:Number(item.unitPrice.toFixed(2)),
+        subtotal:Number(this.itemTotal(item).toFixed(2)),
+      })),
+    };
+    console.log('Payload de nuevo envío:',payload);
+  }
   protected addedBoxesLabel(value:number):string { return `${value} ${value===1?'caja agregada':'cajas agregadas'}`; }
   protected money(value:number):string { return new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'}).format(value); }
   protected itemTotal(item:ShipmentItem):number{return item.quantity*item.unitPrice;}

@@ -38,4 +38,24 @@ describe('AdministrationService', () => {
     expect(request.request.body).toEqual({ s_id_user: 2, s_password: 'nuevaClave8' });
     request.flush([[{ mensa: 'Contraseña actualizada correctamente', error: 0, numid: 2 }]]);
   });
+
+  it('debe listar clientes desde el endpoint disponible', () => {
+    service.listClients().subscribe();
+
+    const request = httpTesting.expectOne('/api/cliente/listar');
+
+    expect(request.request.method).toBe('GET');
+    request.flush([[{ id_clie: 1, nombre_clie: 'Cliente de prueba' }]]);
+  });
+
+  it('debe enviar la edición de proveedor al endpoint correspondiente', () => {
+    const payload = { s_id: 4, s_nombre: 'Proveedor', s_cel: '999999999', s_telefono: '999999999', s_correo: 'proveedor@correo.com', s_descripcion: 'Descripción' };
+    service.updateProvider(payload).subscribe();
+
+    const request = httpTesting.expectOne('/api/provedor/update');
+
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(payload);
+    request.flush([[{ mensa: 'Proveedor actualizado correctamente', error: 0, numid: 4 }]]);
+  });
 });

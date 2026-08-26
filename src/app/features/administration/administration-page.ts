@@ -11,14 +11,16 @@ import { ToastService } from '../../core/services/toast.service';
 import {
   AdministrationService,
   BackendMessage,
+  ClientRecord,
   ProviderRecord,
   UserRecord,
 } from './administration.service';
 
 type AdministrationTab = 'providers' | 'clients' | 'users';
 type ProviderField = 'nombre' | 'cel' | 'telefono' | 'correo' | 'descripcion';
+type ClientField = 'nombre' | 'cel' | 'telefono' | 'correo' | 'descripcion';
 type UserField = 'nombre' | 'correo' | 'identificador';
-type CreatedRecord = 'provider' | 'user';
+type CreatedRecord = 'provider' | 'client' | 'user';
 
 @Component({
   selector: 'app-administration-page',
@@ -41,15 +43,19 @@ export class AdministrationPage implements OnInit {
 
   protected readonly activeTab = signal<AdministrationTab>('providers');
   protected readonly providerDialogOpen = signal(false);
+  protected readonly clientDialogOpen = signal(false);
   protected readonly userDialogOpen = signal(false);
   protected readonly loading = signal(false);
   protected readonly providersLoading = signal(true);
   protected readonly providersLoadError = signal(false);
   protected readonly usersLoading = signal(false);
   protected readonly usersLoadError = signal(false);
+  protected readonly clientsLoading = signal(false);
+  protected readonly clientsLoadError = signal(false);
   protected readonly responseMessage = signal('');
   protected readonly responseError = signal(false);
   protected readonly users = signal<UserRecord[]>([]);
+  protected readonly clients = signal<ClientRecord[]>([]);
   protected readonly providerSearch = signal('');
   protected readonly providerStatus = signal<'Todos' | 'Activos' | 'Inactivos'>('Todos');
   protected readonly providerRegistrationDate = signal('');
@@ -61,6 +67,9 @@ export class AdministrationPage implements OnInit {
   protected readonly providerStatusMessage = signal('');
   protected readonly providerStatusError = signal(false);
   protected readonly providerPage = signal(1);
+  protected readonly clientSearch = signal('');
+  protected readonly clientPage = signal(1);
+  protected readonly editingProviderId = signal<number | null>(null);
   protected readonly userSearch = signal('');
   protected readonly userPage = signal(1);
   protected readonly editingUserId = signal<number | null>(null);
@@ -76,12 +85,21 @@ export class AdministrationPage implements OnInit {
   protected readonly registrationSuccess = signal<CreatedRecord | null>(null);
   private readonly editingUserEmail = signal('');
   private readonly providerPageSize = 5;
+  private readonly clientPageSize = 8;
   private readonly userPageSize = 5;
   private providerDetailTrigger: HTMLElement | null = null;
   private userDialogTrigger: HTMLElement | null = null;
   private userStatusTrigger: HTMLElement | null = null;
 
   protected readonly providerForm = this.formBuilder.nonNullable.group({
+    nombre: ['', [Validators.required]],
+    cel: ['', [Validators.required, Validators.pattern(/^\d{9}$/)]],
+    telefono: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(15), Validators.pattern(/^\d+$/)]],
+    correo: ['', [Validators.required, Validators.email]],
+    descripcion: ['', [Validators.required]],
+  });
+
+  protected readonly clientForm = this.formBuilder.nonNullable.group({
     nombre: ['', [Validators.required]],
     cel: ['', [Validators.required, Validators.pattern(/^\d{9}$/)]],
     telefono: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(15), Validators.pattern(/^\d+$/)]],
@@ -98,6 +116,20 @@ export class AdministrationPage implements OnInit {
   });
 
   protected readonly providers = signal<ProviderRecord[]>([]);
+
+  protected readonly filteredClients = computed(() => {
+    const search = this.clientSearch().trim().toLowerCase();
+    return this.clients().filter((client) => !search || [client.id_clie, client.nombre_clie]
+      .some((value) => String(value ?? '').toLowerCase().includes(search)));
+  });
+
+  protected readonly clientTotalPages = computed(() => Math.max(1, Math.ceil(this.filteredClients().length / this.clientPageSize)));
+  protected readonly clientPageNumbers = computed(() => Array.from({ length: this.clientTotalPages() }, (_, index) => index + 1));
+  protected readonly visibleClients = computed(() => {
+    const page = Math.min(this.clientPage(), this.clientTotalPages());
+    const start = (page - 1) * this.clientPageSize;
+    return this.filteredClients().slice(start, start + this.clientPageSize);
+  });
 
   protected readonly filteredUsers = computed(() => {
     const search = this.userSearch().trim().toLowerCase();
@@ -149,14 +181,40 @@ export class AdministrationPage implements OnInit {
     this.providerForm.reset();
     this.responseMessage.set('');
     this.responseError.set(false);
-    this.editingUserId.set(null);
+    this.editingProviderId.set(null);
+    this.providerDialogOpen.set(true);
+  }
+
+  protected openProviderEditor(provider: ProviderRecord): void {
+    this.responseMessage.set('');
+    this.responseError.set(false);
+    this.editingProviderId.set(provider.id);
+    this.providerForm.reset({
+      nombre: provider.nombre ?? '',
+      cel: provider.cel ?? '',
+      telefono: provider.telefono ?? '',
+      correo: provider.correo ?? '',
+      descripcion: provider.descripcion ?? '',
+    });
     this.providerDialogOpen.set(true);
   }
 
   protected closeProviderDialog(): void {
     if (!this.loading()) {
       this.providerDialogOpen.set(false);
+      this.editingProviderId.set(null);
     }
+  }
+
+  protected openClientDialog(): void {
+    this.responseMessage.set('');
+    this.responseError.set(false);
+    this.clientForm.reset();
+    this.clientDialogOpen.set(true);
+  }
+
+  protected closeClientDialog(): void {
+    if (!this.loading()) this.clientDialogOpen.set(false);
   }
 
   protected closeRegistrationSuccess(): void {
@@ -170,6 +228,9 @@ export class AdministrationPage implements OnInit {
     this.responseError.set(false);
     if (tab === 'users' && !this.users().length) {
       this.loadUsers();
+    }
+    if (tab === 'clients' && !this.clients().length) {
+      this.loadClients();
     }
   }
 
@@ -303,9 +364,32 @@ export class AdministrationPage implements OnInit {
       });
   }
 
+  protected loadClients(): void {
+    this.clientsLoading.set(true);
+    this.clientsLoadError.set(false);
+    this.administrationService
+      .listClients()
+      .pipe(finalize(() => this.clientsLoading.set(false)))
+      .subscribe({
+        next: (response) => {
+          this.clients.set(response?.[0] ?? []);
+          this.clientPage.set(1);
+        },
+        error: () => {
+          this.clients.set([]);
+          this.clientsLoadError.set(true);
+        },
+      });
+  }
+
   protected setProviderSearch(event: Event): void {
     this.providerSearch.set((event.target as HTMLInputElement).value);
     this.providerPage.set(1);
+  }
+
+  protected setClientSearch(event: Event): void {
+    this.clientSearch.set((event.target as HTMLInputElement).value);
+    this.clientPage.set(1);
   }
 
   protected setProviderStatus(event: Event): void {
@@ -375,6 +459,14 @@ export class AdministrationPage implements OnInit {
     this.providerForm.controls[field].setValue(phone, { emitEvent: false });
   }
 
+  protected sanitizeClientPhone(event: Event, field: 'cel' | 'telefono'): void {
+    const input = event.target as HTMLInputElement;
+    const maxLength = field === 'cel' ? 9 : 15;
+    const phone = input.value.replace(/\D/g, '').slice(0, maxLength);
+    if (input.value !== phone) input.value = phone;
+    this.clientForm.controls[field].setValue(phone, { emitEvent: false });
+  }
+
   protected clearUserFilters(): void {
     this.userSearch.set('');
     this.userPage.set(1);
@@ -386,6 +478,11 @@ export class AdministrationPage implements OnInit {
     this.providerRegistrationDate.set('');
     this.providerRegistrationDateError.set(false);
     this.providerPage.set(1);
+  }
+
+  protected clearClientFilters(): void {
+    this.clientSearch.set('');
+    this.clientPage.set(1);
   }
 
   private getLocalDateValue(date = new Date()): string {
@@ -566,6 +663,10 @@ export class AdministrationPage implements OnInit {
     }
   }
 
+  protected goToClientPage(page: number): void {
+    if (page >= 1 && page <= this.clientTotalPages()) this.clientPage.set(page);
+  }
+
   protected goToUserPage(page: number): void {
     if (page >= 1 && page <= this.userTotalPages()) this.userPage.set(page);
   }
@@ -581,14 +682,19 @@ export class AdministrationPage implements OnInit {
     this.responseMessage.set('');
     this.responseError.set(false);
 
-    this.administrationService
-      .createProvider({
+    const payload = {
         s_nombre: value.nombre.trim(),
         s_cel: value.cel.trim(),
         s_telefono: value.telefono.trim(),
         s_correo: value.correo.trim(),
         s_descripcion: value.descripcion.trim(),
-      })
+      };
+    const editingProviderId = this.editingProviderId();
+    const request = editingProviderId === null
+      ? this.administrationService.createProvider(payload)
+      : this.administrationService.updateProvider({ ...payload, s_id: editingProviderId });
+
+    request
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (response) => {
@@ -598,8 +704,10 @@ export class AdministrationPage implements OnInit {
           if (String(result?.error ?? '') === '0') {
             this.providerForm.reset();
             this.providerDialogOpen.set(false);
+            this.editingProviderId.set(null);
             this.responseMessage.set('');
-            this.registrationSuccess.set('provider');
+            if (editingProviderId === null) this.registrationSuccess.set('provider');
+            else this.toastService.success('Proveedor actualizado correctamente.');
             this.loadProviders();
           }
         },
@@ -608,6 +716,41 @@ export class AdministrationPage implements OnInit {
           this.responseError.set(true);
         },
       });
+  }
+
+  protected submitClient(): void {
+    if (this.clientForm.invalid) {
+      this.clientForm.markAllAsTouched();
+      return;
+    }
+    const value = this.clientForm.getRawValue();
+    this.loading.set(true);
+    this.responseMessage.set('');
+    this.responseError.set(false);
+    this.administrationService.createClient({
+      s_nombre: value.nombre.trim(),
+      s_cel: value.cel.trim(),
+      s_telefono: value.telefono.trim(),
+      s_correo: value.correo.trim(),
+      s_descripcion: value.descripcion.trim(),
+    }).pipe(finalize(() => this.loading.set(false))).subscribe({
+      next: (response) => {
+        const result = this.firstResponse(response);
+        this.responseMessage.set(result?.mensaje ?? result?.mensa ?? '');
+        this.responseError.set(String(result?.error ?? '') !== '0');
+        if (String(result?.error ?? '') === '0') {
+          this.clientForm.reset();
+          this.clientDialogOpen.set(false);
+          this.responseMessage.set('');
+          this.registrationSuccess.set('client');
+          this.loadClients();
+        }
+      },
+      error: (error: { error?: { message?: string; mensaje?: string } }) => {
+        this.responseMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo registrar el cliente.');
+        this.responseError.set(true);
+      },
+    });
   }
 
   protected statusLabel(status: number): string {
@@ -641,6 +784,15 @@ export class AdministrationPage implements OnInit {
   protected providerFieldInvalid(field: ProviderField): boolean {
     const control = this.providerForm.controls[field];
     return control.invalid && control.touched;
+  }
+
+  protected clientFieldInvalid(field: ClientField): boolean {
+    const control = this.clientForm.controls[field];
+    return control.invalid && control.touched;
+  }
+
+  protected clientSubmitDisabled(): boolean {
+    return this.loading() || this.clientForm.invalid;
   }
 
   protected providerSubmitDisabled(): boolean {

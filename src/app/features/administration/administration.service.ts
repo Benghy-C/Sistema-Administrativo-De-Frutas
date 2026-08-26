@@ -21,6 +21,19 @@ export interface UserRecord {
   estado: number;
 }
 
+export interface ClientRecord {
+  id_clie: number;
+  nombre_clie: string;
+}
+
+export interface ContactPayload {
+  s_nombre: string;
+  s_cel: string;
+  s_telefono: string;
+  s_correo: string;
+  s_descripcion: string;
+}
+
 export interface BackendMessage {
   mensaje?: string;
   mensa?: string;
@@ -36,18 +49,24 @@ export class AdministrationService {
     return this.http.get<ProviderRecord[][]>('/api/provedor/index');
   }
 
-  createProvider(payload: {
-    s_nombre: string;
-    s_cel: string;
-    s_telefono: string;
-    s_correo: string;
-    s_descripcion: string;
-  }): Observable<BackendMessage[][]> {
+  createProvider(payload: ContactPayload): Observable<BackendMessage[][]> {
     return this.http.post<BackendMessage[][]>('/api/provedor/store', payload);
+  }
+
+  updateProvider(payload: ContactPayload & { s_id: number }): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/provedor/update', payload);
   }
 
   changeProviderStatus(id: number): Observable<BackendMessage[][]> {
     return this.http.post<BackendMessage[][]>('/api/provedor/cambiar-estado', { s_id: id });
+  }
+
+  listClients(): Observable<ClientRecord[][]> {
+    return this.http.get<ClientRecord[][]>('/api/cliente/listar');
+  }
+
+  createClient(payload: ContactPayload): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/cliente/store', payload);
   }
 
   listUsers(): Observable<UserRecord[][]> {

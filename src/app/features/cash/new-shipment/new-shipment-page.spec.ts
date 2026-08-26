@@ -13,6 +13,7 @@ describe('NewShipmentPage', () => {
     const fixture = TestBed.createComponent(NewShipmentPage);
     fixture.detectChanges();
     TestBed.inject(HttpTestingController).expectOne('/api/fruta/listar').flush([[{ id: 1, descripcion: 'Plátano' }]]);
+    TestBed.inject(HttpTestingController).expectOne('/api/cliente/listar').flush([[{ id_clie: 1, nombre_clie: 'Cliente de prueba' }]]);
     fixture.detectChanges();
     return fixture;
   }
