@@ -15,6 +15,16 @@ describe('NewShipmentPage', () => {
     return fixture;
   }
 
+  it('inicializa la fecha local en formato ISO para el formulario', async () => {
+    const fixture = await createPage();
+    const component = fixture.componentInstance as any;
+    const dateInput = fixture.nativeElement.querySelector('input[type="date"]') as HTMLInputElement;
+
+    expect(component.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(component.form.controls.date.value).toBe(component.today);
+    expect(dateInput.value).toBe(component.today);
+  });
+
   it('mantiene la cantidad fuera de la cabecera y crea cada detalle con una caja', async () => {
     const fixture = await createPage();
     const component = fixture.componentInstance as any;

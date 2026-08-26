@@ -8,7 +8,7 @@ interface ShipmentItem { id: number; fruit: string; category: string; quantity: 
 export class NewShipmentPage {
   private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router);
   private nextItemId=0;
-  protected readonly today=new Date().toISOString().slice(0,10); protected readonly items=signal<ShipmentItem[]>([]);
+  protected readonly today=this.getLocalDateValue(); protected readonly items=signal<ShipmentItem[]>([]);
   protected readonly rowPriceInputs=signal<Record<number,string>>({});
   protected readonly freightAmount=signal(0); protected readonly stowageAmount=signal(0);
   protected readonly form=this.formBuilder.nonNullable.group({client:'',date:this.today,freight:'',stowage:'',fruit:'',category:'A',price:''});
@@ -37,4 +37,5 @@ export class NewShipmentPage {
   private formatMoneyChange(value:string):string { const digits=value.replace(/\D/g,''); if(digits.length<=2)return digits; return (Number(digits)/100).toFixed(2); }
   private normalizeMoneyValue(value:string):string { if(!value)return ''; const amount=Number(value); return Number.isFinite(amount)?amount.toFixed(2):''; }
   private formatAmount(value:number):string{return value>0?value.toFixed(2):'';}
+  private getLocalDateValue(date=new Date()):string { const year=date.getFullYear(); const month=String(date.getMonth()+1).padStart(2,'0'); const day=String(date.getDate()).padStart(2,'0'); return `${year}-${month}-${day}`; }
 }
