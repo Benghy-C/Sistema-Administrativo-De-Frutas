@@ -9,14 +9,13 @@
       <div class="shipment-meta__grid">
         <label class="field"><span>Cliente <b>*</b></span><input formControlName="client" placeholder="Seleccionar cliente..." /></label>
         <label class="field"><span>Fecha de envío <b>*</b></span><input type="date" formControlName="date" [max]="today" /></label>
-        <label class="field"><span>Cantidad de cajas <b>*</b></span><input formControlName="quantity" inputmode="numeric" placeholder="0" /></label>
         <label class="field"><span>Costo de flete <b>*</b></span><input type="text" inputmode="numeric" autocomplete="off" formControlName="freight" placeholder="0.00" (input)="formatFreightInput($event)" (blur)="formatFreightBlur($event)" /></label>
         <label class="field"><span>Costo de estiba <b>*</b></span><input type="text" inputmode="numeric" autocomplete="off" formControlName="stowage" placeholder="0.00" (input)="formatStowageInput($event)" (blur)="formatStowageBlur($event)" /></label>
       </div>
     </section>
 
     <section class="shipment-selection form-card" aria-labelledby="shipment-selection-title">
-      <h2 id="shipment-selection-title">Selección de fruta</h2>
+      <div class="card-heading"><h2 id="shipment-selection-title">Selección de fruta</h2><span>{{ addedBoxesLabel(totalBoxes()) }}</span></div>
       <div class="fruit-selector">
         <label class="field"><span>Tipo <b>*</b></span><input formControlName="fruit" placeholder="Seleccionar fruta..." /></label>
         <label class="field"><span>Categoría <b>*</b></span><select formControlName="category"><option value="A">Calidad A</option><option value="B">Calidad B</option><option value="C">Calidad C</option></select></label>
@@ -31,8 +30,8 @@
         @if (items().length) {
           <div class="shipment-table" role="table" aria-label="Frutas seleccionadas para el envío">
             <div class="shipment-row shipment-row--head" role="row"><span>Fruta</span><span>Categoría</span><span>Cantidad</span><span>Precio (S/)</span><span>Subtotal (S/)</span><span>Acciones</span></div>
-            @for (item of items(); track $index) {
-              <div class="shipment-row" role="row"><strong>{{ item.fruit }}</strong><span>{{ item.category }}</span><span>{{ item.quantity }}</span><span>{{ item.unitPrice.toFixed(2) }}</span><strong>{{ itemTotal(item).toFixed(2) }}</strong><button class="remove-button" type="button" (click)="remove($index)" [attr.aria-label]="'Eliminar ' + item.fruit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-2h6l1 2m-9 0 1 13h8l1-13" /></svg></button></div>
+            @for (item of items(); track item.id) {
+              <div class="shipment-row" role="row"><strong>{{ item.fruit }}</strong><span>{{ item.category }}</span><div class="quantity-control"><button type="button" (click)="changeQuantity(item.id,-1)" [attr.aria-label]="'Reducir cantidad de ' + item.fruit">−</button><input class="quantity-input" type="number" inputmode="numeric" min="1" max="999999" step="1" [value]="item.quantity" (input)="changeQuantityInput(item.id,$event)" (blur)="normalizeQuantityInput(item.id,$event)" [attr.aria-label]="'Cantidad de cajas de ' + item.fruit" /><button type="button" (click)="changeQuantity(item.id,1)" [attr.aria-label]="'Aumentar cantidad de ' + item.fruit">+</button></div><input class="row-price" type="text" inputmode="numeric" autocomplete="off" [value]="rowPriceInput(item.id,item.unitPrice)" (input)="changePrice(item.id,$event)" (blur)="formatRowPriceBlur(item.id,$event)" [attr.aria-label]="'Precio por caja de ' + item.fruit" /><strong>{{ itemTotal(item).toFixed(2) }}</strong><button class="remove-button" type="button" (click)="remove(item.id)" [attr.aria-label]="'Eliminar ' + item.fruit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-2h6l1 2m-9 0 1 13h8l1-13" /></svg></button></div>
             }
           </div>
         } @else { <p class="table-empty">No hay frutas seleccionadas.</p> }

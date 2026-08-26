@@ -2,21 +2,31 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
-interface ShipmentItem { fruit: string; category: string; quantity: number; unitPrice: number; }
+interface ShipmentItem { id: number; fruit: string; category: string; quantity: number; unitPrice: number; }
 
 @Component({selector:'app-new-shipment-page',standalone:true,imports:[ReactiveFormsModule],templateUrl:'./new-shipment-page.html',styleUrl:'./new-shipment-page.scss',changeDetection:ChangeDetectionStrategy.OnPush})
 export class NewShipmentPage {
   private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router);
+  private nextItemId=0;
   protected readonly today=new Date().toISOString().slice(0,10); protected readonly items=signal<ShipmentItem[]>([]);
+  protected readonly rowPriceInputs=signal<Record<number,string>>({});
   protected readonly freightAmount=signal(0); protected readonly stowageAmount=signal(0);
-  protected readonly form=this.formBuilder.nonNullable.group({client:'',date:this.today,freight:'',stowage:'',fruit:'',category:'A',quantity:'',price:''});
+  protected readonly form=this.formBuilder.nonNullable.group({client:'',date:this.today,freight:'',stowage:'',fruit:'',category:'A',price:''});
+  protected readonly totalBoxes=computed(()=>this.items().reduce((total,item)=>total+item.quantity,0));
   protected readonly subtotal=computed(()=>this.items().reduce((total,item)=>total+item.quantity*item.unitPrice,0));
   protected readonly total=computed(()=>this.subtotal()+this.freightAmount()+this.stowageAmount());
-  protected add():void { const v=this.form.getRawValue(); const quantity=Number(v.quantity),unitPrice=Number(v.price); if(!v.fruit.trim()||quantity<=0||unitPrice<=0)return; this.items.update(items=>[...items,{fruit:v.fruit.trim(),category:v.category,quantity,unitPrice}]); this.form.patchValue({fruit:'',category:'A',quantity:'',price:''}); }
-  protected remove(index:number):void { this.items.update(items=>items.filter((_,i)=>i!==index)); }
+  protected add():void { const v=this.form.getRawValue(); const unitPrice=Number(v.price); if(!v.fruit.trim()||unitPrice<=0)return; const id=++this.nextItemId; this.items.update(items=>[...items,{id,fruit:v.fruit.trim(),category:v.category,quantity:1,unitPrice}]); this.rowPriceInputs.update(values=>({...values,[id]:this.formatAmount(unitPrice)})); this.form.patchValue({fruit:'',category:'A',price:''}); }
+  protected remove(id:number):void { this.items.update(items=>items.filter(item=>item.id!==id)); this.rowPriceInputs.update(values=>{const next={...values}; delete next[id]; return next;}); }
+  protected changeQuantity(id:number,delta:number):void { this.items.update(items=>items.map(item=>item.id===id?{...item,quantity:Math.max(1,item.quantity+delta)}:item)); }
+  protected changeQuantityInput(id:number,event:Event):void { const input=event.target as HTMLInputElement; const digits=input.value.replace(/\D/g,'').slice(0,6); input.value=digits; if(!digits)return; this.items.update(items=>items.map(item=>item.id===id?{...item,quantity:Math.max(1,Number(digits))}:item)); }
+  protected normalizeQuantityInput(id:number,event:Event):void { const input=event.target as HTMLInputElement; const item=this.items().find(current=>current.id===id); const quantity=Math.max(1,Math.min(999999,Number.parseInt(input.value,10)||item?.quantity||1)); input.value=String(quantity); this.items.update(items=>items.map(current=>current.id===id?{...current,quantity}:current)); }
+  protected changePrice(id:number,event:Event):void { const input=event.target as HTMLInputElement; const formattedValue=this.formatMoneyChange(input.value); input.value=formattedValue; input.setSelectionRange(formattedValue.length,formattedValue.length); this.rowPriceInputs.update(values=>({...values,[id]:formattedValue})); const unitPrice=Number(formattedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
+  protected formatRowPriceBlur(id:number,event:Event):void { const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.rowPriceInputs.update(values=>({...values,[id]:normalizedValue})); const unitPrice=Number(normalizedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
   protected back():void { void this.router.navigate(['/caja/pedidos']); }
+  protected addedBoxesLabel(value:number):string { return `${value} ${value===1?'caja agregada':'cajas agregadas'}`; }
   protected money(value:number):string { return new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'}).format(value); }
   protected itemTotal(item:ShipmentItem):number{return item.quantity*item.unitPrice;}
+  protected rowPriceInput(id:number,unitPrice:number):string{return this.rowPriceInputs()[id]??this.formatAmount(unitPrice);}
   protected cost(field:'freight'|'stowage'):number{return field==='freight'?this.freightAmount():this.stowageAmount();}
   protected formatPriceInput(event:Event):void { const input=event.target as HTMLInputElement; const formattedValue=this.formatMoneyChange(input.value); input.value=formattedValue; input.setSelectionRange(formattedValue.length,formattedValue.length); this.form.controls.price.setValue(formattedValue,{emitEvent:false}); }
   protected formatPriceBlur(event:Event):void { const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.form.controls.price.setValue(normalizedValue,{emitEvent:false}); }
@@ -26,4 +36,5 @@ export class NewShipmentPage {
   protected formatStowageBlur(event:Event):void { const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.form.controls.stowage.setValue(normalizedValue,{emitEvent:false}); this.stowageAmount.set(Number(normalizedValue)||0); }
   private formatMoneyChange(value:string):string { const digits=value.replace(/\D/g,''); if(digits.length<=2)return digits; return (Number(digits)/100).toFixed(2); }
   private normalizeMoneyValue(value:string):string { if(!value)return ''; const amount=Number(value); return Number.isFinite(amount)?amount.toFixed(2):''; }
+  private formatAmount(value:number):string{return value>0?value.toFixed(2):'';}
 }
