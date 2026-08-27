@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 
 import { NewShipmentPage } from './new-shipment-page';
 
@@ -99,7 +102,7 @@ describe('NewShipmentPage', () => {
     const fixture = await createPage();
     const component = fixture.componentInstance as any;
     const http = TestBed.inject(HttpTestingController);
-    const consoleSpy = spyOn(console, 'log');
+    const consoleSpy = vi.spyOn(console, 'log');
     component.form.patchValue({ client: '1', freight: '12.33', stowage: '5' });
     component.freightAmount.set(12.33);
     component.stowageAmount.set(5);
@@ -124,6 +127,37 @@ describe('NewShipmentPage', () => {
     expect(component.saving()).toBe(false);
     http.verify();
   });
+
+  it('muestra errores visibles y no envía el formulario cuando faltan datos requeridos', async () => {
+    const fixture = await createPage();
+    const component = fixture.componentInstance as any;
+    const http = TestBed.inject(HttpTestingController);
+
+    component.save();
+    fixture.detectChanges();
+
+    expect(component.errorFor('client')).toBe('Selecciona un cliente.');
+    expect(component.errorFor('freight')).toContain('Ingresa el costo de flete');
+    expect(component.errorFor('stowage')).toContain('Ingresa el costo de estiba');
+    expect(component.errorFor('items')).toBe('Agrega al menos una fruta al envío.');
+    expect(fixture.nativeElement.querySelector('#shipment-client')?.getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.querySelector('#shipment-items-error')?.textContent).toContain('Agrega al menos una fruta');
+    expect(fixture.nativeElement.querySelector('#shipment-client-status')?.classList.contains('field-error')).toBe(true);
+    expect(fixture.nativeElement.querySelector('.form-message')?.textContent).toContain('Revisa los campos marcados');
+    http.expectNone('/api/envio/store');
+    http.verify();
+  });
+
+  it('muestra un estado vacío cuando no hay clientes o frutas disponibles', async () => {
+    const fixture = await createPage();
+    const component = fixture.componentInstance as any;
+    component.clients.set([]);
+    component.fruits.set([]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Aún no hay clientes registrados.');
+    expect(fixture.nativeElement.textContent).toContain('Aún no hay frutas registradas.');
+    expect(fixture.nativeElement.querySelector('#shipment-client')?.disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('#shipment-fruit')?.disabled).toBe(true);
+  });
 });
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';

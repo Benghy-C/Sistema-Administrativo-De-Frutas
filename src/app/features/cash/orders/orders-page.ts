@@ -26,6 +26,7 @@ interface OrderFilters { startDate: string; endDate: string; status: StatusFilte
 })
 export class OrdersPage {
   @ViewChild('orderDetailDialog') private orderDetailDialog?: ElementRef<HTMLElement>;
+  @ViewChild('orderStatusDialog') private orderStatusDialog?: ElementRef<HTMLElement>;
 
   private readonly formBuilder = inject(FormBuilder);
   private readonly document = inject(DOCUMENT);
@@ -36,6 +37,7 @@ export class OrdersPage {
   private readonly pageSize = 5;
   private detailRequestId = 0;
   private detailTrigger: HTMLElement | null = null;
+  private statusDialogTrigger: HTMLElement | null = null;
   protected readonly today = this.getLocalDateValue();
   private readonly providerCollator = new Intl.Collator('es', {
     sensitivity: 'base',
@@ -269,6 +271,24 @@ export class OrdersPage {
     this.dateRangeInvalid.set(Boolean(startDate && endDate && startDate > endDate));
   }
 
+  protected onFilterDateInput(field: 'startDate' | 'endDate', event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const { startDate, endDate } = this.filterForm.getRawValue();
+    let value = input.value;
+
+    if (field === 'startDate') {
+      const maximum = endDate && endDate < this.today ? endDate : this.today;
+      if (value && value > maximum) value = maximum;
+    } else {
+      if (value && value > this.today) value = this.today;
+      if (value && startDate && value < startDate) value = startDate;
+    }
+
+    if (value !== input.value) input.value = value;
+    this.filterForm.controls[field].setValue(value, { emitEvent: false });
+    this.onFilterDateChange();
+  }
+
   protected applyFilters(): void {
     const filters = this.filterForm.getRawValue();
     const invalidRange = Boolean(filters.startDate && filters.endDate && filters.startDate > filters.endDate);
@@ -404,16 +424,49 @@ export class OrdersPage {
     this.activeSection.set(section);
   }
 
-  protected openStatusDialog(order: Order): void {
+  protected openStatusDialog(order: Order, trigger?: EventTarget | null): void {
     if (!this.canChangeOrderStatus()) {
       this.toastService.error('No se pudo identificar al usuario autenticado para actualizar la compra.');
       return;
     }
+    this.statusDialogTrigger = trigger instanceof HTMLElement ? trigger : null;
     this.selectedOrder.set(order);
+    setTimeout(() => this.orderStatusDialog?.nativeElement.querySelector<HTMLElement>('[data-status-dialog-close]')?.focus());
   }
 
   protected closeStatusDialog(): void {
-    if (!this.statusChanging()) this.selectedOrder.set(null);
+    if (!this.statusChanging()) {
+      this.selectedOrder.set(null);
+      setTimeout(() => this.statusDialogTrigger?.focus());
+    }
+  }
+
+  protected handleStatusDialogKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeStatusDialog();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+
+    const dialog = this.orderStatusDialog?.nativeElement;
+    if (!dialog) return;
+
+    const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+    ));
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (!first || !last) return;
+
+    if (event.shiftKey && this.document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && this.document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   protected confirmStatusChange(): void {
@@ -435,6 +488,7 @@ export class OrdersPage {
           const nextStatus: OrderStatus = order.status === 'Completado' ? 'Anulado' : 'Completado';
           this.orders.update((orders) => orders.map((item) => item.id === order.id ? { ...item, status: nextStatus } : item));
           this.selectedOrder.set(null);
+          setTimeout(() => this.statusDialogTrigger?.focus());
           this.toastService.success(String(response.mensa ?? `Compra ${order.code} ${nextStatus === 'Anulado' ? 'anulada' : 'reactivada'} correctamente.`));
         },
         error: () => this.toastService.error('No se pudo actualizar el estado de la compra. Inténtalo nuevamente.'),

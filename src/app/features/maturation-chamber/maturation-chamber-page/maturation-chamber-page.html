@@ -33,15 +33,17 @@
             aria-label="Buscar o seleccionar proveedor"
             aria-controls="maturation-provider-options"
             [attr.aria-expanded]="providerDropdownOpen()"
+            [attr.aria-activedescendant]="providerActiveIndex() >= 0 ? 'maturation-provider-option-' + filteredProviderOptions()[providerActiveIndex()].id : null"
             (focus)="openProviderDropdown()"
             (input)="updateProviderQuery($any($event.target).value)"
+            (keydown)="handleProviderKeydown($event)"
           />
+          <span id="maturation-provider-results-status" class="visually-hidden" role="status" aria-live="polite">{{ providerDropdownOpen() ? filteredProviderOptions().length + ' proveedores disponibles.' : '' }}</span>
         </span>
         @if (providerDropdownOpen()) {
           <span class="provider-combobox__options" id="maturation-provider-options" role="listbox">
-            <button type="button" role="option" [attr.aria-selected]="!filters().provider" [class.is-selected]="!filters().provider" (click)="selectProvider(null)">Todos</button>
-            @for (provider of filteredProviderOptions(); track provider.id) {
-              <button type="button" role="option" [attr.aria-selected]="filters().provider === provider.nombre" [class.is-selected]="filters().provider === provider.nombre" (click)="selectProvider(provider)">{{ provider.nombre }}</button>
+            @for (provider of filteredProviderOptions(); track provider.id; let index = $index) {
+              <button [id]="'maturation-provider-option-' + provider.id" type="button" role="option" [attr.aria-selected]="filters().provider === provider.nombre" [class.is-selected]="filters().provider === provider.nombre || providerActiveIndex() === index" (click)="selectProvider(provider)">{{ provider.nombre }}</button>
             } @empty {
               <span class="provider-combobox__empty">No se encontraron proveedores</span>
             }
@@ -87,13 +89,13 @@
         <p>Verifica la conexión e inténtalo nuevamente.</p>
         <button class="empty-state__action" type="button" (click)="retryLots()">Reintentar</button>
       </div>
-    } @else if (filteredLots().length) {
+    } @else if (visibleLots().length) {
       <div class="table-container">
         <table>
           <caption class="visually-hidden">Lotes de frutas registrados en cámara de maduración</caption>
           <thead><tr><th scope="col">Lote</th><th scope="col">Pedido</th><th scope="col">Proveedor</th><th scope="col">Fruta</th><th class="amount-column" scope="col">Cajas</th><th scope="col">Fecha de ingreso</th><th class="actions-column" scope="col">Acciones</th></tr></thead>
           <tbody>
-            @for (lot of filteredLots(); track lot.id) {
+            @for (lot of visibleLots(); track lot.id) {
               <tr>
                 <td data-label="Lote"><strong>{{ formatLotCode(lot.id) }}</strong></td>
                 <td data-label="Pedido">{{ lot.codigo }}</td>
@@ -107,6 +109,19 @@
           </tbody>
         </table>
       </div>
+      @if (totalPages() > 1) {
+        <nav class="pagination" aria-label="Páginas de lotes">
+          <button type="button" aria-label="Página anterior" [disabled]="currentPage() === 1" (click)="goToPage(currentPage() - 1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+          </button>
+          @for (page of pageNumbers(); track page) {
+            <button type="button" [class.pagination__page--active]="page === currentPage()" [attr.aria-current]="page === currentPage() ? 'page' : null" [attr.aria-label]="'Página ' + page" (click)="goToPage(page)">{{ page }}</button>
+          }
+          <button type="button" aria-label="Página siguiente" [disabled]="currentPage() === totalPages()" (click)="goToPage(currentPage() + 1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+          </button>
+        </nav>
+      }
     } @else {
       <div class="empty-state" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4M8.5 11h5" /></svg>

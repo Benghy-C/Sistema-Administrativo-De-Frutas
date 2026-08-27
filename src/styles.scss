@@ -199,11 +199,29 @@ app-administration-page .button--success:hover:not(:disabled) {
   border-color: var(--error);
 }
 
+.administration-page .filter-field__message {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+}
+
+.administration-page .filter-field--date {
+  position: relative;
+}
+
 .administration-page .filter-field__error {
   color: var(--error);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.35;
+}
+
+app-orders-page .filter-field--invalid input {
+  border-color: var(--error);
 }
 
 button,

@@ -127,6 +127,36 @@ describe('NewOrderPage', () => {
     http.verify();
   });
 
+  it('permite seleccionar un proveedor con flechas y Enter, y cerrar con Escape', async () => {
+    const { fixture, http } = await createPage();
+    const component = fixture.componentInstance as any;
+    component.providers.set([
+      { id: 1, nombre: 'Frutas del Norte', estado: 1 },
+      { id: 2, nombre: 'Frutas del Sur', estado: 1 },
+    ]);
+    const providerInput = fixture.nativeElement.querySelector('#order-provider') as HTMLInputElement;
+
+    providerInput.dispatchEvent(new FocusEvent('focus'));
+    providerInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    fixture.detectChanges();
+
+    expect(providerInput.getAttribute('aria-activedescendant')).toBe('provider-option-1');
+    expect(fixture.nativeElement.querySelector('#provider-results-status')?.textContent).toContain('2 proveedores disponibles');
+
+    providerInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(component.orderForm.controls.provider.value).toBe('1');
+    expect(providerInput.value).toBe('Frutas del Norte');
+
+    providerInput.dispatchEvent(new FocusEvent('focus'));
+    providerInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(component.providerPickerOpen()).toBe(false);
+    http.verify();
+  });
+
   it('aplica en costos extra la misma máscara monetaria que en precio por caja', async () => {
     const { fixture, http } = await createPage();
     const component = fixture.componentInstance as any;

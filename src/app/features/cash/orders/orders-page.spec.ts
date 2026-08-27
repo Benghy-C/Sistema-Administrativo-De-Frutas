@@ -130,4 +130,22 @@ describe('OrdersPage', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
   });
+
+  it('mantiene el rango válido cuando las flechas del teclado intentan exceder sus límites', () => {
+    const fixture = createPage();
+    const component = fixture.componentInstance as any;
+    const [startDate, endDate] = fixture.nativeElement.querySelectorAll('input[type="date"]') as NodeListOf<HTMLInputElement>;
+
+    startDate.value = '2999-12-31';
+    component.onFilterDateInput('startDate', { target: startDate });
+    expect(startDate.value).toBe(component.today);
+    expect(component.filterForm.controls.startDate.value).toBe(component.today);
+
+    component.filterForm.controls.startDate.setValue('2026-08-20');
+    endDate.value = '2026-08-01';
+    component.onFilterDateInput('endDate', { target: endDate });
+    expect(endDate.value).toBe('2026-08-20');
+    expect(component.filterForm.controls.endDate.value).toBe('2026-08-20');
+    expect(component.dateRangeInvalid()).toBe(false);
+  });
 });

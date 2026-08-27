@@ -9,6 +9,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { NewShipmentService, ShipmentPayload } from './new-shipment.service';
 
 interface ShipmentItem { id: number; fruitId: number; fruit: string; category: string; quantity: number; unitPrice: number; }
+type ShipmentField = 'client'|'date'|'freight'|'stowage'|'fruit'|'price'|'items';
 
 @Component({selector:'app-new-shipment-page',standalone:true,imports:[ReactiveFormsModule],templateUrl:'./new-shipment-page.html',styleUrl:'./new-shipment-page.scss',changeDetection:ChangeDetectionStrategy.OnPush})
 export class NewShipmentPage {
@@ -20,6 +21,8 @@ export class NewShipmentPage {
   protected readonly rowPriceInputs=signal<Record<number,string>>({});
   protected readonly freightAmount=signal(0); protected readonly stowageAmount=signal(0);
   protected readonly saving=signal(false);
+  protected readonly errors=signal<Partial<Record<ShipmentField,string>>>({});
+  protected readonly hasValidationErrors=computed(()=>Object.keys(this.errors()).length>0);
   protected readonly form=this.formBuilder.nonNullable.group({client:'',date:this.today,freight:'',stowage:'',fruit:'',category:'A',price:''});
   protected readonly totalBoxes=computed(()=>this.items().reduce((total,item)=>total+item.quantity,0));
   protected readonly subtotal=computed(()=>this.items().reduce((total,item)=>total+item.quantity*item.unitPrice,0));
@@ -27,7 +30,14 @@ export class NewShipmentPage {
   constructor() { this.loadFruits(); this.loadClients(); }
   protected loadFruits():void { this.fruitsLoading.set(true); this.fruitsLoadError.set(false); this.newOrderService.listOrderFruits().pipe(finalize(()=>this.fruitsLoading.set(false))).subscribe({next:(fruits)=>this.fruits.set(fruits),error:()=>{this.fruits.set([]); this.fruitsLoadError.set(true);}}); }
   protected loadClients():void { this.clientsLoading.set(true); this.clientsLoadError.set(false); this.administrationService.listClients().pipe(finalize(()=>this.clientsLoading.set(false))).subscribe({next:(response)=>this.clients.set(response?.[0]??[]),error:()=>{this.clients.set([]);this.clientsLoadError.set(true);}}); }
-  protected add():void { const v=this.form.getRawValue(); const selectedFruit=this.fruits().find(fruit=>String(fruit.id)===v.fruit||fruit.descripcion===v.fruit); const unitPrice=Number(v.price); if(!selectedFruit||unitPrice<=0)return; const id=++this.nextItemId; this.items.update(items=>[...items,{id,fruitId:selectedFruit.id,fruit:selectedFruit.descripcion,category:v.category,quantity:1,unitPrice}]); this.rowPriceInputs.update(values=>({...values,[id]:this.formatAmount(unitPrice)})); this.form.patchValue({fruit:'',category:'A',price:''}); }
+  protected add():void {
+    const v=this.form.getRawValue(); const selectedFruit=this.fruits().find(fruit=>String(fruit.id)===v.fruit||fruit.descripcion===v.fruit); const unitPrice=Number(v.price);
+    const nextErrors:Partial<Record<ShipmentField,string>>={};
+    if (!selectedFruit) nextErrors.fruit=this.fruitsLoadError()?'No se pudieron cargar las frutas. Reintenta la consulta.':this.fruits().length?'Selecciona una fruta.':'No hay frutas disponibles para agregar.';
+    if (!(unitPrice>0)) nextErrors.price='Ingresa un precio mayor que cero.';
+    if (Object.keys(nextErrors).length) { this.setErrors(nextErrors); this.focusFirstInvalid(['shipment-fruit','shipment-price']); return; }
+    const id=++this.nextItemId; this.items.update(items=>[...items,{id,fruitId:selectedFruit!.id,fruit:selectedFruit!.descripcion,category:v.category,quantity:1,unitPrice}]); this.rowPriceInputs.update(values=>({...values,[id]:this.formatAmount(unitPrice)})); this.form.patchValue({fruit:'',category:'A',price:''}); this.clearErrors('fruit','price','items');
+  }
   protected remove(id:number):void { this.items.update(items=>items.filter(item=>item.id!==id)); this.rowPriceInputs.update(values=>{const next={...values}; delete next[id]; return next;}); }
   protected changeQuantity(id:number,delta:number):void { this.items.update(items=>items.map(item=>item.id===id?{...item,quantity:Math.max(1,item.quantity+delta)}:item)); }
   protected changeQuantityInput(id:number,event:Event):void { const input=event.target as HTMLInputElement; const digits=input.value.replace(/\D/g,'').slice(0,6); input.value=digits; if(!digits)return; this.items.update(items=>items.map(item=>item.id===id?{...item,quantity:Math.max(1,Number(digits))}:item)); }
@@ -55,10 +65,14 @@ export class NewShipmentPage {
       })),
     };
     console.log('Payload de nuevo envío:',payload);
-    if (!payload.id_cliente || !payload.detalles.length || this.saving()) {
-      this.toastService.error('Selecciona un cliente y agrega al menos una fruta antes de guardar el envío.');
+    if (this.saving()) return;
+    const errors=this.validateForSave(value,payload);
+    if (Object.keys(errors).length) {
+      this.setErrors(errors);
+      this.focusFirstInvalid(['shipment-client','shipment-date','shipment-freight','shipment-stowage','shipment-fruit']);
       return;
     }
+    this.errors.set({});
     this.saving.set(true);
     this.newShipmentService.createShipment(payload).pipe(finalize(()=>this.saving.set(false))).subscribe({
       next:(response)=>{
@@ -72,18 +86,31 @@ export class NewShipmentPage {
     });
   }
   protected addedBoxesLabel(value:number):string { return `${value} ${value===1?'caja agregada':'cajas agregadas'}`; }
+  protected errorFor(field:ShipmentField):string|undefined { return this.errors()[field]; }
   protected money(value:number):string { return new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'}).format(value); }
   protected itemTotal(item:ShipmentItem):number{return item.quantity*item.unitPrice;}
   protected rowPriceInput(id:number,unitPrice:number):string{return this.rowPriceInputs()[id]??this.formatAmount(unitPrice);}
   protected cost(field:'freight'|'stowage'):number{return field==='freight'?this.freightAmount():this.stowageAmount();}
   protected formatPriceInput(event:Event):void { const input=event.target as HTMLInputElement; const formattedValue=this.formatMoneyChange(input.value); input.value=formattedValue; input.setSelectionRange(formattedValue.length,formattedValue.length); this.form.controls.price.setValue(formattedValue,{emitEvent:false}); }
-  protected formatPriceBlur(event:Event):void { const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.form.controls.price.setValue(normalizedValue,{emitEvent:false}); }
+  protected formatPriceBlur(event:Event):void { const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.form.controls.price.setValue(normalizedValue,{emitEvent:false}); this.clearErrors('price'); }
   protected formatFreightInput(event:Event):void { const input=event.target as HTMLInputElement; const formattedValue=this.formatMoneyChange(input.value); input.value=formattedValue; input.setSelectionRange(formattedValue.length,formattedValue.length); this.form.controls.freight.setValue(formattedValue,{emitEvent:false}); this.freightAmount.set(Number(formattedValue)||0); }
-  protected formatFreightBlur(event:Event):void { const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.form.controls.freight.setValue(normalizedValue,{emitEvent:false}); this.freightAmount.set(Number(normalizedValue)||0); }
+  protected formatFreightBlur(event:Event):void { const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.form.controls.freight.setValue(normalizedValue,{emitEvent:false}); this.freightAmount.set(Number(normalizedValue)||0); this.clearErrors('freight'); }
   protected formatStowageInput(event:Event):void { const input=event.target as HTMLInputElement; const formattedValue=this.formatMoneyChange(input.value); input.value=formattedValue; input.setSelectionRange(formattedValue.length,formattedValue.length); this.form.controls.stowage.setValue(formattedValue,{emitEvent:false}); this.stowageAmount.set(Number(formattedValue)||0); }
-  protected formatStowageBlur(event:Event):void { const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.form.controls.stowage.setValue(normalizedValue,{emitEvent:false}); this.stowageAmount.set(Number(normalizedValue)||0); }
+  protected formatStowageBlur(event:Event):void { const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.form.controls.stowage.setValue(normalizedValue,{emitEvent:false}); this.stowageAmount.set(Number(normalizedValue)||0); this.clearErrors('stowage'); }
   private formatMoneyChange(value:string):string { const digits=value.replace(/\D/g,''); if(digits.length<=2)return digits; return (Number(digits)/100).toFixed(2); }
   private normalizeMoneyValue(value:string):string { if(!value)return ''; const amount=Number(value); return Number.isFinite(amount)?amount.toFixed(2):''; }
   private formatAmount(value:number):string{return value>0?value.toFixed(2):'';}
+  private validateForSave(value:{client:string;date:string;freight:string;stowage:string;fruit:string;category:string;price:string},payload:ShipmentPayload):Partial<Record<ShipmentField,string>> {
+    const errors:Partial<Record<ShipmentField,string>>={};
+    if (!payload.id_cliente) errors.client=this.clientsLoadError()?'No se pudieron cargar los clientes. Reintenta la consulta.':this.clients().length?'Selecciona un cliente.':'No hay clientes disponibles para registrar un envío.';
+    if (!value.date) errors.date='Selecciona la fecha de envío.';
+    if (value.freight.trim()==='') errors.freight='Ingresa el costo de flete, incluso si es cero.';
+    if (value.stowage.trim()==='') errors.stowage='Ingresa el costo de estiba, incluso si es cero.';
+    if (!payload.detalles.length) errors.items='Agrega al menos una fruta al envío.';
+    return errors;
+  }
+  private setErrors(errors:Partial<Record<ShipmentField,string>>):void { this.errors.update(current=>({...current,...errors})); }
+  protected clearErrors(...fields:ShipmentField[]):void { this.errors.update(current=>{const next={...current}; fields.forEach(field=>delete next[field]); return next;}); }
+  private focusFirstInvalid(ids:string[]):void { requestAnimationFrame(()=>{const target=ids.map(id=>document.getElementById(id)).find((element):element is HTMLElement=>element instanceof HTMLElement&&element.getAttribute('aria-invalid')==='true')??(this.errorFor('items')?document.getElementById('shipment-fruit'):null); target?.focus();}); }
   private getLocalDateValue(date=new Date()):string { const year=date.getFullYear(); const month=String(date.getMonth()+1).padStart(2,'0'); const day=String(date.getDate()).padStart(2,'0'); return `${year}-${month}-${day}`; }
 }

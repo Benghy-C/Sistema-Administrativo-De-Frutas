@@ -18,6 +18,7 @@ import {
 
 type AdministrationTab = 'providers' | 'clients' | 'users';
 type ProviderField = 'nombre' | 'cel' | 'telefono' | 'correo' | 'descripcion';
+type ProviderRegistrationDateError = 'incomplete' | 'future' | null;
 type ClientField = 'nombre' | 'cel' | 'telefono' | 'correo' | 'descripcion';
 type UserField = 'nombre' | 'correo' | 'identificador';
 type CreatedRecord = 'provider' | 'client' | 'user';
@@ -31,9 +32,13 @@ type CreatedRecord = 'provider' | 'client' | 'user';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdministrationPage implements OnInit {
+  @ViewChild('providerDialog') private providerDialog?: ElementRef<HTMLElement>;
+  @ViewChild('clientDialog') private clientDialog?: ElementRef<HTMLElement>;
   @ViewChild('providerDetailDialog') private providerDetailDialog?: ElementRef<HTMLElement>;
+  @ViewChild('providerStatusDialog') private providerStatusDialog?: ElementRef<HTMLElement>;
   @ViewChild('userDialog') private userDialog?: ElementRef<HTMLElement>;
   @ViewChild('userStatusDialog') private userStatusDialog?: ElementRef<HTMLElement>;
+  @ViewChild('registrationSuccessDialog') private registrationSuccessDialog?: ElementRef<HTMLElement>;
 
   private readonly formBuilder = inject(FormBuilder);
   private readonly document = inject(DOCUMENT);
@@ -59,7 +64,13 @@ export class AdministrationPage implements OnInit {
   protected readonly providerSearch = signal('');
   protected readonly providerStatus = signal<'Todos' | 'Activos' | 'Inactivos'>('Todos');
   protected readonly providerRegistrationDate = signal('');
-  protected readonly providerRegistrationDateError = signal(false);
+  protected readonly providerRegistrationDateError = signal<ProviderRegistrationDateError>(null);
+  protected readonly providerRegistrationDateErrorMessage = computed(() => {
+    const error = this.providerRegistrationDateError();
+    if (error === 'incomplete') return 'Completa la fecha de inscripción.';
+    if (error === 'future') return 'La fecha de inscripción no puede ser futura.';
+    return '';
+  });
   protected readonly today = this.getLocalDateValue();
   protected readonly selectedProvider = signal<ProviderRecord | null>(null);
   protected readonly statusProvider = signal<ProviderRecord | null>(null);
@@ -88,6 +99,9 @@ export class AdministrationPage implements OnInit {
   private readonly clientPageSize = 8;
   private readonly userPageSize = 5;
   private providerDetailTrigger: HTMLElement | null = null;
+  private providerDialogTrigger: HTMLElement | null = null;
+  private clientDialogTrigger: HTMLElement | null = null;
+  private providerStatusTrigger: HTMLElement | null = null;
   private userDialogTrigger: HTMLElement | null = null;
   private userStatusTrigger: HTMLElement | null = null;
 
@@ -177,15 +191,18 @@ export class AdministrationPage implements OnInit {
     return this.filteredProviders().slice(start, start + this.providerPageSize);
   });
 
-  protected openProviderDialog(): void {
+  protected openProviderDialog(trigger?: EventTarget | null): void {
+    this.providerDialogTrigger = this.triggerFrom(trigger);
     this.providerForm.reset();
     this.responseMessage.set('');
     this.responseError.set(false);
     this.editingProviderId.set(null);
     this.providerDialogOpen.set(true);
+    setTimeout(() => this.focusDialog(this.providerDialog, 'input:not([disabled])'));
   }
 
-  protected openProviderEditor(provider: ProviderRecord): void {
+  protected openProviderEditor(provider: ProviderRecord, trigger?: EventTarget | null): void {
+    this.providerDialogTrigger = this.triggerFrom(trigger);
     this.responseMessage.set('');
     this.responseError.set(false);
     this.editingProviderId.set(provider.id);
@@ -197,31 +214,39 @@ export class AdministrationPage implements OnInit {
       descripcion: provider.descripcion ?? '',
     });
     this.providerDialogOpen.set(true);
+    setTimeout(() => this.focusDialog(this.providerDialog, 'input:not([disabled])'));
   }
 
   protected closeProviderDialog(): void {
     if (!this.loading()) {
       this.providerDialogOpen.set(false);
       this.editingProviderId.set(null);
+      setTimeout(() => this.providerDialogTrigger?.focus());
     }
   }
 
-  protected openClientDialog(): void {
+  protected openClientDialog(trigger?: EventTarget | null): void {
+    this.clientDialogTrigger = this.triggerFrom(trigger);
     this.responseMessage.set('');
     this.responseError.set(false);
     this.clientForm.reset();
     this.clientDialogOpen.set(true);
+    setTimeout(() => this.focusDialog(this.clientDialog, 'input:not([disabled])'));
   }
 
   protected closeClientDialog(): void {
-    if (!this.loading()) this.clientDialogOpen.set(false);
+    if (!this.loading()) {
+      this.clientDialogOpen.set(false);
+      setTimeout(() => this.clientDialogTrigger?.focus());
+    }
   }
 
   protected closeRegistrationSuccess(): void {
     this.registrationSuccess.set(null);
+    setTimeout(() => this.focusActiveTabAction());
   }
 
-  protected setTab(tab: AdministrationTab): void {
+  protected setTab(tab: AdministrationTab, moveFocus = false): void {
     this.activeTab.set(tab);
     this.selectedProvider.set(null);
     this.responseMessage.set('');
@@ -232,10 +257,26 @@ export class AdministrationPage implements OnInit {
     if (tab === 'clients' && !this.clients().length) {
       this.loadClients();
     }
+    if (moveFocus) setTimeout(() => this.focusTab(tab));
+  }
+
+  protected handleTabKeydown(event: KeyboardEvent): void {
+    const tabs: AdministrationTab[] = ['providers', 'clients', 'users'];
+    const currentIndex = tabs.indexOf(this.activeTab());
+    let nextIndex: number | null = null;
+
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % tabs.length;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    if (event.key === 'Home') nextIndex = 0;
+    if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === null) return;
+
+    event.preventDefault();
+    this.setTab(tabs[nextIndex], true);
   }
 
   protected openUserDialog(user?: UserRecord, trigger?: EventTarget | null): void {
-    this.userDialogTrigger = trigger instanceof HTMLElement ? trigger : null;
+    this.userDialogTrigger = this.triggerFrom(trigger);
     this.responseMessage.set('');
     this.responseError.set(false);
     this.editingUserId.set(user?.id ?? null);
@@ -405,12 +446,12 @@ export class AdministrationPage implements OnInit {
 
     if (!input.value || !input.validity.valid || input.value > this.today) {
       this.providerRegistrationDate.set('');
-      this.providerRegistrationDateError.set(Boolean(input.value) || input.validity.badInput);
+      this.providerRegistrationDateError.set(input.value > this.today ? 'future' : input.validity.badInput ? 'incomplete' : null);
       this.providerPage.set(1);
       return;
     }
 
-    this.providerRegistrationDateError.set(false);
+    this.providerRegistrationDateError.set(null);
     this.providerRegistrationDate.set(input.value);
     this.providerPage.set(1);
   }
@@ -419,14 +460,15 @@ export class AdministrationPage implements OnInit {
     const input = event.target as HTMLInputElement;
 
     if (!input.value && !input.validity.badInput) {
-      this.providerRegistrationDateError.set(false);
+      this.providerRegistrationDateError.set(null);
       return;
     }
 
-    if (input.validity.badInput || input.value > this.today) {
+    const isFuture = input.value > this.today;
+    if (input.validity.badInput || isFuture) {
       input.value = '';
       this.providerRegistrationDate.set('');
-      this.providerRegistrationDateError.set(true);
+      this.providerRegistrationDateError.set(isFuture ? 'future' : 'incomplete');
       this.providerPage.set(1);
     }
   }
@@ -476,7 +518,7 @@ export class AdministrationPage implements OnInit {
     this.providerSearch.set('');
     this.providerStatus.set('Todos');
     this.providerRegistrationDate.set('');
-    this.providerRegistrationDateError.set(false);
+    this.providerRegistrationDateError.set(null);
     this.providerPage.set(1);
   }
 
@@ -541,14 +583,16 @@ export class AdministrationPage implements OnInit {
     dialog?.nativeElement.querySelector<HTMLElement>(selector)?.focus();
   }
 
-  protected openProviderStatusEditor(provider: ProviderRecord): void {
+  protected openProviderStatusEditor(provider: ProviderRecord, trigger?: EventTarget | null): void {
+    this.providerStatusTrigger = this.triggerFrom(trigger);
     this.statusProvider.set(provider);
     this.providerStatusMessage.set('');
     this.providerStatusError.set(false);
+    setTimeout(() => this.focusDialog(this.providerStatusDialog, '.dialog-close'));
   }
 
   protected openUserStatusEditor(user: UserRecord, trigger?: EventTarget | null): void {
-    this.userStatusTrigger = trigger instanceof HTMLElement ? trigger : null;
+    this.userStatusTrigger = this.triggerFrom(trigger);
     this.statusUser.set(user);
     this.userStatusMessage.set('');
     this.userStatusError.set(false);
@@ -586,6 +630,23 @@ export class AdministrationPage implements OnInit {
     }
   }
 
+  protected handleStandardDialogKeydown(event: KeyboardEvent, dialog: 'provider' | 'client' | 'provider-status' | 'registration'): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (dialog === 'provider') this.closeProviderDialog();
+      if (dialog === 'client') this.closeClientDialog();
+      if (dialog === 'provider-status') this.closeProviderStatusEditor();
+      if (dialog === 'registration') this.closeRegistrationSuccess();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+
+    const element = this.dialogElement(dialog);
+    if (!element) return;
+    this.trapFocus(event, element);
+  }
+
   protected toggleUserStatus(): void {
     const user = this.statusUser();
     if (!user || this.userStatusUpdating()) return;
@@ -609,7 +670,7 @@ export class AdministrationPage implements OnInit {
           this.users.update((users) => users.map((item) =>
             item.id === user.id ? { ...item, estado: nextStatus } : item,
           ));
-          this.statusUser.set(null);
+          this.dismissUserStatusEditor();
           this.toastService.success(`Usuario ${user.name || user.email || user.id} ${nextStatus === 1 ? 'activado' : 'inactivado'} correctamente.`);
         },
         error: (error: { error?: { message?: string; mensaje?: string } }) => {
@@ -620,7 +681,10 @@ export class AdministrationPage implements OnInit {
   }
 
   protected closeProviderStatusEditor(): void {
-    if (!this.providerStatusUpdating()) this.statusProvider.set(null);
+    if (!this.providerStatusUpdating()) {
+      this.statusProvider.set(null);
+      setTimeout(() => this.providerStatusTrigger?.focus());
+    }
   }
 
   protected toggleProviderStatus(): void {
@@ -647,7 +711,7 @@ export class AdministrationPage implements OnInit {
           this.providers.update((providers) => providers.map((item) =>
             item.id === provider.id ? { ...item, estado: nextStatus } : item,
           ));
-          this.statusProvider.set(null);
+          this.dismissProviderStatusEditor();
           this.toastService.success(`Proveedor ${provider.nombre || this.providerCode(provider.id)} ${nextStatus === 1 ? 'activado' : 'inactivado'} correctamente.`);
         },
         error: (error: { error?: { message?: string; mensaje?: string } }) => {
@@ -706,7 +770,7 @@ export class AdministrationPage implements OnInit {
             this.providerDialogOpen.set(false);
             this.editingProviderId.set(null);
             this.responseMessage.set('');
-            if (editingProviderId === null) this.registrationSuccess.set('provider');
+            if (editingProviderId === null) this.showRegistrationSuccess('provider');
             else this.toastService.success('Proveedor actualizado correctamente.');
             this.loadProviders();
           }
@@ -742,7 +806,7 @@ export class AdministrationPage implements OnInit {
           this.clientForm.reset();
           this.clientDialogOpen.set(false);
           this.responseMessage.set('');
-          this.registrationSuccess.set('client');
+          this.showRegistrationSuccess('client');
           this.loadClients();
         }
       },
@@ -849,7 +913,7 @@ export class AdministrationPage implements OnInit {
             this.userForm.reset();
             this.userDialogOpen.set(false);
             this.responseMessage.set('');
-            this.registrationSuccess.set('user');
+            this.showRegistrationSuccess('user');
           }
           this.loadUsers();
         }
@@ -874,6 +938,55 @@ export class AdministrationPage implements OnInit {
         },
         error: () => { this.users.set([]); this.usersLoadError.set(true); },
       });
+  }
+
+  private dialogElement(dialog: 'provider' | 'client' | 'provider-status' | 'registration'): HTMLElement | undefined {
+    if (dialog === 'provider') return this.providerDialog?.nativeElement;
+    if (dialog === 'client') return this.clientDialog?.nativeElement;
+    if (dialog === 'provider-status') return this.providerStatusDialog?.nativeElement;
+    return this.registrationSuccessDialog?.nativeElement;
+  }
+
+  private trapFocus(event: KeyboardEvent, element: HTMLElement): void {
+    const focusable = Array.from(element.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'));
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (!first || !last) return;
+    if (event.shiftKey && this.document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && this.document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private dismissProviderStatusEditor(): void {
+    this.statusProvider.set(null);
+    setTimeout(() => this.providerStatusTrigger?.focus());
+  }
+
+  private dismissUserStatusEditor(): void {
+    this.statusUser.set(null);
+    setTimeout(() => this.userStatusTrigger?.focus());
+  }
+
+  private showRegistrationSuccess(record: CreatedRecord): void {
+    this.registrationSuccess.set(record);
+    setTimeout(() => this.focusDialog(this.registrationSuccessDialog, 'button'));
+  }
+
+  private focusTab(tab: AdministrationTab): void {
+    this.document.querySelector<HTMLElement>(`[data-administration-tab="${tab}"]`)?.focus();
+  }
+
+  private focusActiveTabAction(): void {
+    this.document.querySelector<HTMLButtonElement>('.administration-page .new-order-button')?.focus();
+  }
+
+  private triggerFrom(trigger?: EventTarget | null): HTMLElement | null {
+    if (trigger instanceof HTMLElement) return trigger;
+    return this.document.activeElement instanceof HTMLElement ? this.document.activeElement : null;
   }
 
   private firstResponse(response: BackendMessage[][]): BackendMessage | undefined {

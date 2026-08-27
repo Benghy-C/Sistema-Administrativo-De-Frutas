@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -39,6 +39,9 @@ type OrderField = 'provider' | 'date' | 'fruit' | 'price' | 'extraCost';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewOrderPage {
+  @ViewChild('qualityDialog') private qualityDialog?: ElementRef<HTMLElement>;
+  @ViewChild('orderSuccessDialog') private orderSuccessDialog?: ElementRef<HTMLElement>;
+
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly newOrderService = inject(NewOrderService);
@@ -53,6 +56,7 @@ export class NewOrderPage {
   protected readonly providersLoadError = signal(false);
   protected readonly providerSearch = signal('');
   protected readonly providerPickerOpen = signal(false);
+  protected readonly providerActiveIndex = signal(-1);
   protected readonly fruits = signal<OrderFruit[]>([]);
   protected readonly fruitsLoading = signal(true);
   protected readonly fruitsLoadError = signal(false);
@@ -77,6 +81,7 @@ export class NewOrderPage {
     price: ['', [Validators.required, Validators.min(0.01)]],
   });
   protected readonly extraCostAmount = signal(0);
+  private qualityDialogTrigger: HTMLElement | null = null;
 
   protected readonly filteredProviders = computed(() => {
     const query = this.providerSearch().trim().toLocaleLowerCase('es-PE');
@@ -162,13 +167,43 @@ export class NewOrderPage {
   protected filterProviders(event: Event): void {
     this.providerSearch.set((event.target as HTMLInputElement).value);
     this.orderForm.controls.provider.setValue('');
+    this.providerActiveIndex.set(-1);
     this.providerPickerOpen.set(true);
+  }
+
+  protected handleProviderKeydown(event: KeyboardEvent): void {
+    const providers = this.filteredProviders();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeProviderPicker();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Enter') return;
+
+    if (event.key === 'Enter') {
+      const provider = providers[this.providerActiveIndex()];
+      if (!this.providerPickerOpen() || !provider) return;
+      event.preventDefault();
+      this.selectProvider(provider);
+      return;
+    }
+
+    event.preventDefault();
+    this.providerPickerOpen.set(true);
+    if (!providers.length) return;
+    const currentIndex = this.providerActiveIndex();
+    const direction = event.key === 'ArrowDown' ? 1 : -1;
+    const nextIndex = currentIndex === -1
+      ? (direction === 1 ? 0 : providers.length - 1)
+      : (currentIndex + direction + providers.length) % providers.length;
+    this.providerActiveIndex.set(nextIndex);
   }
 
   protected selectProvider(provider: OrderProvider): void {
     this.orderForm.controls.provider.setValue(String(provider.id));
     this.orderForm.controls.provider.markAsTouched();
     this.providerSearch.set(provider.nombre);
+    this.providerActiveIndex.set(-1);
     this.providerPickerOpen.set(false);
   }
 
@@ -182,6 +217,7 @@ export class NewOrderPage {
 
     const selectedProvider = this.providers().find((provider) => provider.id === Number(this.orderForm.controls.provider.value));
     this.providerSearch.set(selectedProvider?.nombre ?? '');
+    this.providerActiveIndex.set(-1);
     this.providerPickerOpen.set(false);
   }
 
@@ -342,7 +378,8 @@ export class NewOrderPage {
     this.rowPriceInputs.set({});
   }
 
-  protected openQualityDialog(product: OrderProduct): void {
+  protected openQualityDialog(product: OrderProduct, trigger?: EventTarget | null): void {
+    this.qualityDialogTrigger = trigger instanceof HTMLElement ? trigger : null;
     const initialValue = product.quantity === 1 ? '' : '0';
     this.qualityDialogProduct.set(product);
     this.qualityInputs.set({
@@ -351,11 +388,41 @@ export class NewOrderPage {
       c: product.qualityC?.toString() ?? initialValue,
     });
     this.singleBoxQuality.set(product.quantity === 1 ? this.getSingleBoxQuality(product) : null);
+    setTimeout(() => this.focusDialog(this.qualityDialog));
   }
 
   protected closeQualityDialog(): void {
     this.qualityDialogProduct.set(null);
     this.singleBoxQuality.set(null);
+    setTimeout(() => this.qualityDialogTrigger?.focus());
+  }
+
+  protected handleQualityDialogKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeQualityDialog();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+
+    const dialog = this.qualityDialog?.nativeElement;
+    if (!dialog) return;
+
+    const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+    ));
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (!first || !last) return;
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   protected changeQualityInput(quality: QualityKey, event: Event): void {
@@ -435,6 +502,7 @@ export class NewOrderPage {
 
           if (!order) this.resetOrder();
           this.orderSuccessDialogOpen.set(true);
+          setTimeout(() => this.focusDialog(this.orderSuccessDialog, '.order-success-dialog__confirm'));
         },
         error: () => {
           const errorMessage = `No se pudo ${order ? 'actualizar' : 'registrar'} el pedido. Verifica la información e inténtalo nuevamente.`;
@@ -474,6 +542,10 @@ export class NewOrderPage {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  private focusDialog(dialog?: ElementRef<HTMLElement>, selector = 'button:not([disabled])'): void {
+    dialog?.nativeElement.querySelector<HTMLElement>(selector)?.focus();
   }
 
   private validateOrderDate(control: AbstractControl<string>): ValidationErrors | null {

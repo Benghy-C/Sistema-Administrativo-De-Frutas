@@ -5,25 +5,26 @@
       <p>Gestiona proveedores, clientes y usuarios con la información disponible en el sistema.</p>
     </div>
     @if (activeTab() === 'providers') {
-      <button class="new-order-button" type="button" (click)="openProviderDialog()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Nuevo proveedor</button>
+      <button class="new-order-button" type="button" (click)="openProviderDialog($event.currentTarget)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Nuevo proveedor</button>
     } @else if (activeTab() === 'clients') {
-      <button class="new-order-button" type="button" (click)="openClientDialog()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Nuevo cliente</button>
+      <button class="new-order-button" type="button" (click)="openClientDialog($event.currentTarget)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Nuevo cliente</button>
     } @else if (activeTab() === 'users') {
       <button class="new-order-button" type="button" (click)="openUserDialog()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Nuevo usuario</button>
     }
   </header>
 
-  <nav class="section-tabs" aria-label="Secciones de administración">
-    <button class="section-tab" [class.section-tab--active]="activeTab() === 'providers'" type="button" (click)="setTab('providers')">Proveedores</button>
-    <button class="section-tab" [class.section-tab--active]="activeTab() === 'clients'" type="button" (click)="setTab('clients')">Clientes</button>
-    <button class="section-tab" [class.section-tab--active]="activeTab() === 'users'" type="button" (click)="setTab('users')">Usuarios</button>
+  <nav class="section-tabs" role="tablist" aria-label="Secciones de administración" (keydown)="handleTabKeydown($event)">
+    <button id="administration-providers-tab" data-administration-tab="providers" class="section-tab" [class.section-tab--active]="activeTab() === 'providers'" role="tab" [attr.aria-selected]="activeTab() === 'providers'" aria-controls="administration-providers-panel" [attr.tabindex]="activeTab() === 'providers' ? 0 : -1" type="button" (click)="setTab('providers')">Proveedores</button>
+    <button id="administration-clients-tab" data-administration-tab="clients" class="section-tab" [class.section-tab--active]="activeTab() === 'clients'" role="tab" [attr.aria-selected]="activeTab() === 'clients'" aria-controls="administration-clients-panel" [attr.tabindex]="activeTab() === 'clients' ? 0 : -1" type="button" (click)="setTab('clients')">Clientes</button>
+    <button id="administration-users-tab" data-administration-tab="users" class="section-tab" [class.section-tab--active]="activeTab() === 'users'" role="tab" [attr.aria-selected]="activeTab() === 'users'" aria-controls="administration-users-panel" [attr.tabindex]="activeTab() === 'users' ? 0 : -1" type="button" (click)="setTab('users')">Usuarios</button>
   </nav>
 
   @if (activeTab() === 'providers') {
+    <section id="administration-providers-panel" role="tabpanel" aria-labelledby="administration-providers-tab">
     <div class="filters">
       <label class="filter-field filter-field--search"><span>Buscar proveedor</span><span class="control-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg><input type="search" [value]="providerSearch()" (input)="setProviderSearch($event)" placeholder="Código, nombre, celular o correo" /></span></label>
-      <label class="filter-field"><span>Estado</span><span class="select-shell"><select [value]="providerStatus()" (change)="setProviderStatus($event)"><option>Todos</option><option>Activos</option><option>Inactivos</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></span></label>
-      <label class="filter-field filter-field--date"><span>Fecha de inscripción</span><input type="date" [value]="providerRegistrationDate()" [max]="today" (change)="setProviderRegistrationDate($event)" (blur)="validateProviderRegistrationDate($event)" [attr.aria-invalid]="providerRegistrationDateError()" [attr.aria-describedby]="providerRegistrationDateError() ? 'provider-registration-date-error' : null" />@if (providerRegistrationDateError()) {<small id="provider-registration-date-error" class="filter-field__error">Ingresa una fecha válida que no sea futura.</small>}</label>
+      <label class="filter-field"><span>Estado</span><span class="select-shell"><select [value]="providerStatus()" (change)="setProviderStatus($event)"><option>Todos</option><option>Activos</option><option>Inactivos</option></select><svg viewBox="0 0 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></span></label>
+      <label class="filter-field filter-field--date" [class.filter-field--invalid]="providerRegistrationDateError() !== null"><span>Fecha de inscripción</span><input type="date" [value]="providerRegistrationDate()" [max]="today" (change)="setProviderRegistrationDate($event)" (blur)="validateProviderRegistrationDate($event)" [attr.aria-invalid]="providerRegistrationDateError() !== null" [attr.aria-describedby]="providerRegistrationDateError() ? 'provider-registration-date-error' : null" />@if (providerRegistrationDateError()) {<small id="provider-registration-date-error" class="filter-field__message filter-field__error" role="alert">{{ providerRegistrationDateErrorMessage() }}</small>}</label>
       <button class="clear-button" type="button" [disabled]="!providerSearch() && providerStatus() === 'Todos' && !providerRegistrationDate()" (click)="clearProviderFilters()">Limpiar filtros</button>
     </div>
     @if (providersLoading()) {
@@ -50,7 +51,9 @@
         @if (providerTotalPages() > 1) {<nav class="pagination" aria-label="Paginación de proveedores"><button type="button" [disabled]="providerPage() === 1" (click)="goToProviderPage(providerPage() - 1)" aria-label="Página anterior"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg></button>@for (page of providerPageNumbers(); track page) {<button type="button" [class.pagination__page--active]="providerPage() === page" [attr.aria-current]="providerPage() === page ? 'page' : null" (click)="goToProviderPage(page)">{{ page }}</button>}<button type="button" [disabled]="providerPage() === providerTotalPages()" (click)="goToProviderPage(providerPage() + 1)" aria-label="Página siguiente"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg></button></nav>}
       }
     </section>
+    </section>
   } @else if (activeTab() === 'clients') {
+    <section id="administration-clients-panel" role="tabpanel" aria-labelledby="administration-clients-tab">
     <div class="filters users-filters">
       <label class="filter-field filter-field--search"><span>Buscar cliente</span><span class="control-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg><input type="search" [value]="clientSearch()" (input)="setClientSearch($event)" placeholder="Código o nombre" /></span></label>
       <button class="clear-button" type="button" [disabled]="!clientSearch()" (click)="clearClientFilters()">Limpiar filtros</button>
@@ -62,7 +65,9 @@
         @if (clientTotalPages() > 1) {<nav class="pagination" aria-label="Paginación de clientes"><button type="button" [disabled]="clientPage() === 1" (click)="goToClientPage(clientPage() - 1)" aria-label="Página anterior"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg></button>@for (page of clientPageNumbers(); track page) {<button type="button" [class.pagination__page--active]="clientPage() === page" [attr.aria-current]="clientPage() === page ? 'page' : null" (click)="goToClientPage(page)">{{ page }}</button>}<button type="button" [disabled]="clientPage() === clientTotalPages()" (click)="goToClientPage(clientPage() + 1)" aria-label="Página siguiente"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg></button></nav>}
       }
     </section>
+    </section>
   } @else if (activeTab() === 'users') {
+    <section id="administration-users-panel" role="tabpanel" aria-labelledby="administration-users-tab">
     <div class="filters users-filters">
       <label class="filter-field filter-field--search"><span>Buscar usuario</span><span class="control-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg><input type="search" [value]="userSearch()" (input)="setUserSearch($event)" placeholder="Nombre, correo o DNI" /></span></label>
       <button class="clear-button" type="button" [disabled]="!userSearch()" (click)="clearUserFilters()">Limpiar filtros</button>
@@ -74,11 +79,12 @@
         @if (userTotalPages() > 1) {<nav class="pagination" aria-label="Paginación de usuarios"><button type="button" [disabled]="userPage() === 1" (click)="goToUserPage(userPage() - 1)" aria-label="Página anterior"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg></button>@for (page of userPageNumbers(); track page) {<button type="button" [class.pagination__page--active]="userPage() === page" [attr.aria-current]="userPage() === page ? 'page' : null" (click)="goToUserPage(page)">{{ page }}</button>}<button type="button" [disabled]="userPage() === userTotalPages()" (click)="goToUserPage(userPage() + 1)" aria-label="Página siguiente"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg></button></nav>}
       }
     </section>
+    </section>
   }
 </section>
 
 @if (providerDialogOpen()) {
-  <div class="dialog-backdrop" (click)="closeProviderDialog()"><section class="provider-dialog" role="dialog" aria-modal="true" aria-labelledby="provider-dialog-title" (click)="$event.stopPropagation()">
+  <div class="dialog-backdrop" (click)="closeProviderDialog()"><section #providerDialog class="provider-dialog" role="dialog" aria-modal="true" aria-labelledby="provider-dialog-title" (keydown)="handleStandardDialogKeydown($event, 'provider')" (click)="$event.stopPropagation()">
     <div class="dialog-heading"><div><p class="eyebrow">Administración</p><h2 id="provider-dialog-title">{{ editingProviderId() ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2></div><button class="dialog-close" type="button" aria-label="Cerrar" (click)="closeProviderDialog()">×</button></div>
     <form [formGroup]="providerForm" (ngSubmit)="submitProvider()"><div class="form-grid">
       <label><span>Nombre <b>*</b></span><input formControlName="nombre" autocomplete="organization" [attr.aria-invalid]="providerFieldInvalid('nombre')" [attr.aria-describedby]="providerFieldInvalid('nombre') ? 'provider-name-error' : null" />@if (providerFieldInvalid('nombre')) {<small id="provider-name-error" class="form-field-error">Ingresa el nombre del proveedor.</small>}</label>
@@ -91,7 +97,7 @@
 }
 
 @if (clientDialogOpen()) {
-  <div class="dialog-backdrop" (click)="closeClientDialog()"><section class="provider-dialog" role="dialog" aria-modal="true" aria-labelledby="client-dialog-title" (click)="$event.stopPropagation()">
+  <div class="dialog-backdrop" (click)="closeClientDialog()"><section #clientDialog class="provider-dialog" role="dialog" aria-modal="true" aria-labelledby="client-dialog-title" (keydown)="handleStandardDialogKeydown($event, 'client')" (click)="$event.stopPropagation()">
     <div class="dialog-heading"><div><p class="eyebrow">Administración</p><h2 id="client-dialog-title">Nuevo cliente</h2></div><button class="dialog-close" type="button" aria-label="Cerrar" (click)="closeClientDialog()">×</button></div>
     <form [formGroup]="clientForm" (ngSubmit)="submitClient()"><div class="form-grid">
       <label><span>Nombre <b>*</b></span><input formControlName="nombre" autocomplete="name" [attr.aria-invalid]="clientFieldInvalid('nombre')" />@if (clientFieldInvalid('nombre')) {<small class="form-field-error">Ingresa el nombre del cliente.</small>}</label>
@@ -113,7 +119,7 @@
 }
 
 @if (statusProvider(); as provider) {
-  <div class="dialog-backdrop" (click)="closeProviderStatusEditor()"><section class="provider-dialog status-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="provider-status-title" (click)="$event.stopPropagation()">
+  <div class="dialog-backdrop" (click)="closeProviderStatusEditor()"><section #providerStatusDialog class="provider-dialog status-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="provider-status-title" (keydown)="handleStandardDialogKeydown($event, 'provider-status')" (click)="$event.stopPropagation()">
     <div class="dialog-heading"><div><p class="eyebrow">Administración</p><h2 id="provider-status-title">{{ provider.estado === 1 ? 'Inactivar proveedor' : 'Activar proveedor' }}</h2></div><button class="dialog-close" type="button" aria-label="Cerrar" [disabled]="providerStatusUpdating()" (click)="closeProviderStatusEditor()">×</button></div>
     <p class="status-editor-copy">{{ provider.estado === 1 ? 'El proveedor dejará de estar disponible para nuevos registros, pero su información se conservará.' : 'El proveedor volverá a estar disponible para nuevos registros.' }} <strong>{{ provider.nombre || 'Este proveedor' }}</strong>.</p>
     <dl class="status-editor-details"><div><dt>Código</dt><dd>{{ providerCode(provider.id) }}</dd></div><div><dt>Correo</dt><dd>{{ provider.correo || '—' }}</dd></div><div><dt>Celular</dt><dd>{{ provider.cel || '—' }}</dd></div><div><dt>Teléfono</dt><dd>{{ provider.telefono || '—' }}</dd></div></dl>
@@ -163,8 +169,8 @@
 }
 
 @if (registrationSuccess(); as record) {
-  <div class="registration-success-dialog-backdrop" (keydown.escape)="closeRegistrationSuccess()">
-    <section class="registration-success-dialog" role="dialog" aria-modal="true" aria-labelledby="registration-success-title" aria-describedby="registration-success-description">
+  <div class="registration-success-dialog-backdrop">
+    <section #registrationSuccessDialog class="registration-success-dialog" role="dialog" aria-modal="true" aria-labelledby="registration-success-title" aria-describedby="registration-success-description" (keydown)="handleStandardDialogKeydown($event, 'registration')">
       <div class="registration-success-dialog__icon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="m7.5 12.5 3 3 6-7" /></svg>
       </div>

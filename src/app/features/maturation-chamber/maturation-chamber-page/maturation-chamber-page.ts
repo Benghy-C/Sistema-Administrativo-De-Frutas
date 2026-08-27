@@ -26,6 +26,7 @@ export class MaturationChamberPageComponent {
 
   private readonly maturationService = inject(MaturationChamberService);
   private readonly document = inject(DOCUMENT);
+  private readonly pageSize = 5;
   private lotDetailTrigger: HTMLElement | null = null;
 
   protected readonly lots = signal<MaturationLot[]>([]);
@@ -43,6 +44,8 @@ export class MaturationChamberPageComponent {
   protected readonly filters = signal({ search: '', date: '', provider: '' });
   protected readonly providerQuery = signal('');
   protected readonly providerDropdownOpen = signal(false);
+  protected readonly providerActiveIndex = signal(-1);
+  protected readonly currentPage = signal(1);
 
   protected readonly filteredProviderOptions = computed(() => {
     const query = this.normalize(this.providerQuery());
@@ -71,6 +74,20 @@ export class MaturationChamberPageComponent {
     return Boolean(filters.search || filters.date || filters.provider);
   });
 
+  protected readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredLots().length / this.pageSize)),
+  );
+
+  protected readonly pageNumbers = computed(() =>
+    Array.from({ length: this.totalPages() }, (_, index) => index + 1),
+  );
+
+  protected readonly visibleLots = computed(() => {
+    const safePage = Math.min(this.currentPage(), this.totalPages());
+    const start = (safePage - 1) * this.pageSize;
+    return this.filteredLots().slice(start, start + this.pageSize);
+  });
+
   constructor() {
     this.loadLots();
     this.loadStats();
@@ -79,21 +96,26 @@ export class MaturationChamberPageComponent {
 
   protected updateSearch(value: string): void {
     this.filters.update((filters) => ({ ...filters, search: value }));
+    this.currentPage.set(1);
   }
 
   protected updateDate(value: string): void {
     this.filters.update((filters) => ({ ...filters, date: value }));
+    this.currentPage.set(1);
   }
 
   protected updateProvider(value: string): void {
     this.filters.update((filters) => ({ ...filters, provider: value }));
     this.providerQuery.set(value);
+    this.currentPage.set(1);
     this.providerDropdownOpen.set(false);
   }
 
   protected updateProviderQuery(value: string): void {
     this.providerQuery.set(value);
     this.filters.update((filters) => ({ ...filters, provider: '' }));
+    this.providerActiveIndex.set(-1);
+    this.currentPage.set(1);
     this.providerDropdownOpen.set(true);
   }
 
@@ -103,21 +125,60 @@ export class MaturationChamberPageComponent {
     }
   }
 
-  protected selectProvider(provider: Proveedor | null): void {
-    const value = provider?.nombre ?? '';
+  protected selectProvider(provider: Proveedor): void {
+    const value = provider.nombre;
     this.filters.update((filters) => ({ ...filters, provider: value }));
     this.providerQuery.set(value);
+    this.providerActiveIndex.set(-1);
+    this.currentPage.set(1);
     this.providerDropdownOpen.set(false);
+  }
+
+  protected handleProviderKeydown(event: KeyboardEvent): void {
+    const providers = this.filteredProviderOptions();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeProviderDropdown();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Enter') return;
+
+    if (event.key === 'Enter') {
+      const provider = providers[this.providerActiveIndex()];
+      if (!this.providerDropdownOpen() || !provider) return;
+      event.preventDefault();
+      this.selectProvider(provider);
+      return;
+    }
+
+    event.preventDefault();
+    this.openProviderDropdown();
+    if (!providers.length) return;
+    const currentIndex = this.providerActiveIndex();
+    const direction = event.key === 'ArrowDown' ? 1 : -1;
+    const nextIndex = currentIndex === -1
+      ? (direction === 1 ? 0 : providers.length - 1)
+      : (currentIndex + direction + providers.length) % providers.length;
+    this.providerActiveIndex.set(nextIndex);
   }
 
   protected clearFilters(): void {
     this.filters.set({ search: '', date: '', provider: '' });
     this.providerQuery.set('');
+    this.providerActiveIndex.set(-1);
+    this.currentPage.set(1);
     this.providerDropdownOpen.set(false);
+  }
+
+  protected goToPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages()) {
+      this.currentPage.set(page);
+    }
   }
 
   @HostListener('document:click')
   protected closeProviderDropdown(): void {
+    this.providerActiveIndex.set(-1);
     this.providerDropdownOpen.set(false);
   }
 
@@ -221,6 +282,7 @@ export class MaturationChamberPageComponent {
     this.maturationService.getLots().subscribe({
       next: (lots) => {
         this.lots.set(lots);
+        this.currentPage.set(1);
         this.lotsLoading.set(false);
       },
       error: () => {

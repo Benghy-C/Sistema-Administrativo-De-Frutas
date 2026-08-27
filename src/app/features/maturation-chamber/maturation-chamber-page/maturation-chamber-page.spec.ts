@@ -59,4 +59,61 @@ describe('MaturationChamberPageComponent', () => {
     expect(fixture.nativeElement.querySelector('.lot-detail-dialog')?.textContent).toContain('Distribución por categoría');
     expect(fixture.nativeElement.querySelector('.lot-detail-dialog')?.textContent).toContain('Plátano');
   });
+
+  it('permite seleccionar proveedor con teclado y anunciar los resultados', () => {
+    const fixture = createPage();
+    const component = fixture.componentInstance as any;
+    component.providers.set([
+      { id: 1, nombre: 'Frutas del Norte', estado: 1 },
+      { id: 2, nombre: 'Frutas del Sur', estado: 1 },
+    ]);
+    const providerInput = fixture.nativeElement.querySelector('[aria-controls="maturation-provider-options"]') as HTMLInputElement;
+
+    providerInput.dispatchEvent(new FocusEvent('focus'));
+    providerInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    fixture.detectChanges();
+
+    expect(providerInput.getAttribute('aria-activedescendant')).toBe('maturation-provider-option-1');
+    expect(fixture.nativeElement.querySelector('#maturation-provider-results-status')?.textContent).toContain('2 proveedores disponibles');
+
+    providerInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(component.filters().provider).toBe('Frutas del Norte');
+    expect(providerInput.value).toBe('Frutas del Norte');
+
+    providerInput.dispatchEvent(new FocusEvent('focus'));
+    providerInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(component.providerDropdownOpen()).toBe(false);
+  });
+
+  it('muestra cinco lotes por página y vuelve a la primera página al filtrar', () => {
+    const fixture = createPage();
+    const component = fixture.componentInstance as any;
+    component.lots.set(Array.from({ length: 12 }, (_, index) => ({
+      id: index + 1,
+      codigo: `C-260820-${String(index + 1).padStart(3, '0')}`,
+      proveedor: 'Frutas del Norte',
+      fruta: index === 10 ? 'Palta' : 'Plátano',
+      cantidad: index + 1,
+      fecha: '2026-08-20 10:30:00',
+      estado: 1,
+    })));
+    fixture.detectChanges();
+
+    expect(component.totalPages()).toBe(3);
+    expect(component.visibleLots()).toHaveLength(5);
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(5);
+
+    component.goToPage(3);
+    fixture.detectChanges();
+    expect(component.visibleLots()).toHaveLength(2);
+
+    component.updateSearch('palta');
+    fixture.detectChanges();
+    expect(component.currentPage()).toBe(1);
+    expect(component.visibleLots()).toHaveLength(1);
+  });
 });
