@@ -1477,3 +1477,31 @@ app-orders-page .order-detail-items__mobile {
 }
 app-new-shipment-page .shipment-summary{width:100%;min-width:0}app-new-shipment-page .shipment-summary > .summary-total,app-new-shipment-page .shipment-summary > .shipment-summary-total{display:flex!important;width:100%!important;min-width:0;max-width:none;box-sizing:border-box;align-items:center;justify-content:space-between;gap:1rem;min-height:3.4rem;border-radius:.5rem;background:var(--terracotta-soft);padding:.85rem;color:var(--text-strong);font-weight:800;text-transform:uppercase}
 app-new-shipment-page .shipment-summary > .summary-total strong,app-new-shipment-page .shipment-summary > .shipment-summary-total strong{min-width:0;flex:0 0 auto;color:var(--brand-terracotta);font-size:1.25rem;white-space:nowrap;text-align:right}
+
+app-new-order-page .currency-input,
+app-new-shipment-page .currency-input,
+app-petty-cash-page .currency-input { position: relative; display: block; min-width: 0; }
+
+app-new-order-page .product-selector-field > .currency-input { align-self: stretch; }
+
+app-new-order-page .currency-input__prefix,
+app-new-shipment-page .currency-input__prefix,
+app-petty-cash-page .currency-input__prefix { position: absolute; z-index: 1; top: 50%; left: .75rem; color: var(--text-muted); font-size: .82rem; font-weight: 700; pointer-events: none; transform: translateY(-50%); }
+
+app-new-order-page .currency-input > input,
+app-new-shipment-page .currency-input > input,
+app-petty-cash-page .currency-input > input { width: 100%; box-sizing: border-box; padding-left: 2.35rem; }
+
+app-new-order-page .currency-input--row,
+app-new-shipment-page .currency-input--row { width: 5.8rem; }
+
+app-new-order-page .currency-input--row .currency-input__prefix,
+app-new-shipment-page .currency-input--row .currency-input__prefix { left: .45rem; font-size: .75rem; }
+
+app-new-order-page .currency-input--row > input,
+app-new-shipment-page .currency-input--row > input { padding-left: 1.8rem; }
+
+@media (max-width: 42rem) {
+  app-new-order-page .currency-input--row,
+  app-new-shipment-page .currency-input--row { width: 6.4rem; }
+}

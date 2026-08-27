@@ -1,0 +1,50 @@
+<main class="admin-page petty-cash-page" aria-labelledby="petty-cash-title">
+  <header class="page-heading">
+    <div><h1 id="petty-cash-title">Caja chica</h1><p>Registra y consulta los gastos operativos del día.</p></div>
+  </header>
+
+  <section class="filters" aria-label="Filtros de gastos">
+    <label class="filter-field"><span>Fecha</span><input type="date" [max]="today" [formControl]="filterForm.controls.date" (input)="applyFilters()" /></label>
+    <label class="filter-field"><span>Buscar gasto</span><span class="control-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="5.5" /><path d="m16 16 4 4" /></svg><input type="search" placeholder="Descripción del gasto" [formControl]="filterForm.controls.search" (input)="applyFilters()" /></span></label>
+    <button class="clear-button" type="button" (click)="resetToToday()">Restablecer a hoy</button>
+  </section>
+
+  <section class="summary-strip petty-cash-summary" aria-live="polite" aria-label="Resumen de caja chica">
+    <div><span class="summary-icon summary-icon--spent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h16v10H4zM7 10.5h4M16.5 13.5h.01" /><circle cx="16.5" cy="13.5" r="2.25" /></svg></span><span><span class="summary-label">{{ totalLabel() }}</span><strong class="summary-value">{{ formatMoney(totalForFilter()) }}</strong></span></div>
+    <div><span class="summary-icon summary-icon--records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3 3V20.5H6zM15 3.5v4h4M9 12h6M9 15.5h6" /></svg></span><span><span class="summary-label">Gastos registrados</span><strong class="summary-value">{{ filteredExpenses().length }}</strong></span></div>
+    <div><span class="summary-icon summary-icon--latest"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></svg></span><span><span class="summary-label">Último gasto</span><strong class="summary-value summary-value--compact">{{ latestExpense() ? formatMoney(latestExpense()!.amount) : '—' }}</strong></span></div>
+  </section>
+
+  <div class="petty-cash-workspace">
+    <section class="expenses-list" aria-labelledby="expenses-title">
+      <header class="list-heading"><div><h2 id="expenses-title">Gastos registrados</h2><p>{{ resultsLabel() }}</p></div></header>
+      @if (visibleExpenses().length) {
+        <div class="table-container"><table><caption class="visually-hidden">Gastos registrados en caja chica</caption><thead><tr><th scope="col">Hora</th><th scope="col">Descripción</th><th scope="col" class="amount-column">Monto</th><th scope="col" class="actions-column">Acciones</th></tr></thead><tbody>@for (expense of visibleExpenses(); track expense.id) {<tr><td>{{ formatTime(expense.dateTime) }}</td><th scope="row">{{ expense.description }}</th><td class="amount">{{ formatMoney(expense.amount) }}</td><td class="actions-cell"><div class="expense-actions"><button class="expense-action" type="button" (click)="editExpense(expense)" [attr.aria-label]="'Editar gasto: ' + expense.description"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 10.5-10.5 3 3L7 19H4zM13.5 7l3 3" /></svg></button><button class="expense-action expense-action--danger" type="button" (click)="requestDelete(expense, $event.currentTarget)" [attr.aria-label]="'Eliminar gasto: ' + expense.description"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-2h6l1 2m-9 0 1 13h8l1-13" /></svg></button></div></td></tr>}</tbody></table></div>
+        <div class="mobile-expenses">@for (expense of visibleExpenses(); track expense.id) {<article><header><div><span>{{ formatTime(expense.dateTime) }}</span><strong>{{ expense.description }}</strong></div><strong>{{ formatMoney(expense.amount) }}</strong></header><footer><button type="button" (click)="editExpense(expense)">Editar</button><button type="button" (click)="requestDelete(expense, $event.currentTarget)">Eliminar</button></footer></article>}</div>
+        @if (totalPages() > 1) {<nav class="pagination" aria-label="Paginación de gastos"><button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 1" aria-label="Página anterior">‹</button>@for (page of pageNumbers(); track page) {<button type="button" [class.pagination__page--active]="page === currentPage()" [attr.aria-current]="page === currentPage() ? 'page' : null" (click)="goToPage(page)">{{ page }}</button>}<button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() === totalPages()" aria-label="Página siguiente">›</button></nav>}
+      } @else {
+        <div class="empty-state"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3 3V20.5H6zM15 3.5v4h4M9 12h6M9 15.5h6" /></svg><h3>No hay gastos para esta fecha</h3><p>Registra el primer gasto para que aparezca en este historial.</p><button class="empty-state__action" type="button" (click)="clearForm(); focusDescription()">Registrar primer gasto</button></div>
+      }
+    </section>
+
+    <section class="expense-form-card" aria-labelledby="expense-form-title">
+      <header><h2 id="expense-form-title">{{ formTitle() }}</h2><p>Los campos marcados con <b>*</b> son obligatorios.</p></header>
+      <form [formGroup]="expenseForm" (ngSubmit)="saveExpense()" novalidate>
+        <label class="field" [class.field--invalid]="errorFor('dateTime')"><span>Fecha y hora <b>*</b></span><input id="petty-cash-date-time" type="datetime-local" formControlName="dateTime" [max]="now" [attr.aria-invalid]="!!errorFor('dateTime')" aria-describedby="petty-cash-date-time-error" (change)="clearError('dateTime')" /><small id="petty-cash-date-time-error" class="field-error" aria-live="polite">{{ errorFor('dateTime') }}</small></label>
+        <label class="field" [class.field--invalid]="errorFor('description')"><span>Descripción <b>*</b></span><input id="petty-cash-description" type="text" formControlName="description" maxlength="120" placeholder="Ej. Almuerzo" [attr.aria-invalid]="!!errorFor('description')" aria-describedby="petty-cash-description-error" (input)="clearError('description')" /><small id="petty-cash-description-error" class="field-error" aria-live="polite">{{ errorFor('description') }}</small></label>
+        <label class="field" [class.field--invalid]="errorFor('amount')"><span>Monto (S/) <b>*</b></span><span class="currency-input"><span class="currency-input__prefix" aria-hidden="true">S/</span><input id="petty-cash-amount" type="text" inputmode="numeric" autocomplete="off" formControlName="amount" placeholder="0.00" [attr.aria-invalid]="!!errorFor('amount')" aria-describedby="petty-cash-amount-error" (input)="formatAmountInput($event)" (blur)="formatAmountBlur($event)" /></span><small id="petty-cash-amount-error" class="field-error" aria-live="polite">{{ errorFor('amount') }}</small></label>
+        @if (hasErrors()) {<div class="form-message" role="alert"><span class="form-message__icon" aria-hidden="true">!</span><p>Revisa los campos marcados antes de guardar el gasto.</p></div>}
+        <footer><button class="cancel-button" type="button" (click)="clearForm()">{{ editingExpense() ? 'Cancelar edición' : 'Limpiar' }}</button><button class="save-button" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : submitLabel() }}</button></footer>
+      </form>
+    </section>
+  </div>
+</main>
+
+@if (expenseToDelete(); as expense) {
+  <div class="delete-dialog-backdrop" (click)="closeDeleteDialog()">
+    <section #deleteDialog class="delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-expense-title" aria-describedby="delete-expense-description" (click)="$event.stopPropagation()" (keydown)="handleDeleteDialogKeydown($event)">
+      <h2 id="delete-expense-title">Eliminar gasto</h2><p id="delete-expense-description">Se eliminará <strong>{{ expense.description }}</strong> por {{ formatMoney(expense.amount) }}. Esta acción no se puede deshacer.</p>
+      <footer><button data-delete-cancel type="button" (click)="closeDeleteDialog()">Cancelar</button><button class="delete-confirm" type="button" (click)="confirmDelete()">Eliminar gasto</button></footer>
+    </section>
+  </div>
+}

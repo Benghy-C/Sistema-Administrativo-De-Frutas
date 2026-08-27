@@ -38,6 +38,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'caja-chica',
+        loadComponent: () =>
+          import('./features/petty-cash/petty-cash-page').then(
+            (component) => component.PettyCashPage,
+          ),
+      },
+      {
         path: 'administracion',
         loadComponent: () =>
           import('./features/administration/administration-page').then(

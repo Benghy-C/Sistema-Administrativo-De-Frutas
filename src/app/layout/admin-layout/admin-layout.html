@@ -46,7 +46,13 @@
         <span>Cámara de Maduración</span>
       </a>
 
-      <span class="nav-item nav-item--disabled" aria-disabled="true">
+      <a
+        class="nav-item"
+        routerLink="/caja-chica"
+        routerLinkActive="nav-item--active"
+        [routerLinkActiveOptions]="{ exact: false }"
+        (click)="closeMenu()"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="8.5" />
           <path
@@ -54,7 +60,7 @@
           />
         </svg>
         <span>Caja Chica</span>
-       </span>
+      </a>
 
       <span class="nav-item nav-item--disabled" aria-disabled="true">
         <svg viewBox="0 0 24 24" aria-hidden="true">
