@@ -38,6 +38,9 @@
 .product-selector-field > label, .product-selector-field > span:first-child { display: block; min-height: 1rem; margin: 0; line-height: 1rem; }
 .product-selector-field > label > span { color: var(--text-strong); font-size: .8rem; font-weight: 700; }
 .product-selector-field > select, .product-selector-field > input { align-self: stretch; }
+.field .currency-input > input { box-sizing: border-box; padding-left: 2.35rem; }
+.currency-input--row { width: 5.8rem; }
+.currency-input--row > .row-price { width: 100%; padding-left: 1.8rem; }
 .field-message-slot { display: block; min-height: 1.1rem; padding-top: 0; }
 .field-message-slot .field-error { display: block; }
 .product-selector__action { margin-top: 1.45rem; }
@@ -111,7 +114,7 @@
   .product-row > :nth-child(3) { grid-column: 1; grid-row: 2; justify-self: start; }
   .product-row > :nth-child(4) { grid-column: 1; grid-row: 3; justify-self: start; }
   .product-row > :nth-child(5) { grid-column: 2; grid-row: 3; justify-self: end; }
-  .row-price { width: 6.4rem; }
+  .currency-input--row { width: 6.4rem; }
   .products-footer, .form-actions { align-items: stretch; flex-direction: column; }
   .cancel-button, .save-button { width: 100%; }
   .order-summary .summary-total { width: 100%; box-sizing: border-box; }
