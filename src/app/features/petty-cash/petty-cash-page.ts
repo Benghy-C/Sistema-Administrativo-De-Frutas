@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
 
+import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-
-interface PettyCashExpense { id: number; dateTime: string; description: string; amount: number; }
+import { PettyCashExpense, PettyCashService } from './petty-cash.service';
 type ExpenseField = 'dateTime' | 'description' | 'amount';
 
 @Component({
@@ -15,20 +16,18 @@ type ExpenseField = 'dateTime' | 'description' | 'amount';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PettyCashPage {
-  @ViewChild('deleteDialog') private deleteDialog?: ElementRef<HTMLElement>;
-
   private readonly formBuilder = inject(FormBuilder);
   private readonly toastService = inject(ToastService);
+  private readonly authService = inject(AuthService);
+  private readonly pettyCashService = inject(PettyCashService);
   private readonly pageSize = 5;
-  private deleteTrigger: HTMLElement | null = null;
-  private nextId = 1;
 
   protected readonly now = this.getLocalDateTimeValue();
   protected readonly today = this.now.slice(0, 10);
   protected readonly expenses = signal<PettyCashExpense[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal(false);
   protected readonly currentPage = signal(1);
-  protected readonly editingExpense = signal<PettyCashExpense | null>(null);
-  protected readonly expenseToDelete = signal<PettyCashExpense | null>(null);
   protected readonly saving = signal(false);
   protected readonly errors = signal<Partial<Record<ExpenseField, string>>>({});
   private readonly filterRevision = signal(0);
@@ -60,15 +59,28 @@ export class PettyCashPage {
     return this.filterForm.controls.date.value === this.today ? 'Total gastado hoy' : `Total del ${this.formatDate(this.filterForm.controls.date.value)}`;
   });
   protected readonly latestExpense = computed(() => this.filteredExpenses()[0] ?? null);
-  protected readonly formTitle = computed(() => this.editingExpense() ? 'Editar gasto' : 'Registrar nuevo gasto');
-  protected readonly submitLabel = computed(() => this.editingExpense() ? 'Guardar cambios' : 'Registrar gasto');
+  protected readonly formTitle = computed(() => 'Registrar nuevo gasto');
+  protected readonly submitLabel = computed(() => 'Registrar gasto');
 
-  protected applyFilters(): void { this.filterRevision.update((value) => value + 1); this.currentPage.set(1); }
+  constructor() {
+    this.loadExpenses();
+  }
+
+  protected applyFilters(): void {
+    this.filterRevision.update((value) => value + 1);
+    this.currentPage.set(1);
+  }
+
+  protected applyDateFilter(): void {
+    this.applyFilters();
+    this.loadExpenses();
+  }
 
   protected resetToToday(): void {
     this.filterForm.reset({ date: this.today, search: '' });
     this.filterRevision.update((value) => value + 1);
     this.currentPage.set(1);
+    this.loadExpenses();
   }
 
   protected saveExpense(): void {
@@ -86,58 +98,39 @@ export class PettyCashPage {
       return;
     }
 
-    this.saving.set(true);
-    const editing = this.editingExpense();
-    const expense = { id: editing?.id ?? this.nextId++, dateTime: value.dateTime, description: value.description.trim(), amount };
-    this.expenses.update((items) => editing ? items.map((item) => item.id === editing.id ? expense : item) : [...items, expense]);
-    this.saving.set(false);
-    this.clearForm();
-    this.toastService.success(editing ? 'Gasto actualizado correctamente.' : 'Gasto registrado correctamente.');
-  }
+    const userId = this.authService.currentUser()?.id;
+    if (!Number.isFinite(userId)) {
+      this.toastService.error('No se pudo identificar al usuario autenticado para registrar el gasto.');
+      return;
+    }
 
-  protected editExpense(expense: PettyCashExpense): void {
-    this.editingExpense.set(expense);
-    this.errors.set({});
-    this.expenseForm.setValue({ dateTime: expense.dateTime, description: expense.description, amount: expense.amount.toFixed(2) });
-    requestAnimationFrame(() => document.getElementById('petty-cash-description')?.focus());
+    this.saving.set(true);
+    this.pettyCashService.createExpense({
+      s_monto: amount,
+      s_desc: value.description.trim(),
+      s_id_user: userId!,
+      s_fecha: this.toBackendDateTime(value.dateTime),
+    }).pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: (response) => {
+        if (Number(response.error) !== 0) {
+          this.toastService.error(String(response.mensa ?? 'No se pudo registrar el gasto.'));
+          return;
+        }
+
+        const expenseDate = value.dateTime.slice(0, 10);
+        this.filterForm.patchValue({ date: expenseDate, search: '' });
+        this.applyFilters();
+        this.clearForm();
+        this.toastService.success(String(response.mensa ?? 'Gasto registrado correctamente.'));
+        this.loadExpenses(expenseDate);
+      },
+      error: () => this.toastService.error('No se pudo registrar el gasto. Inténtalo nuevamente.'),
+    });
   }
 
   protected clearForm(): void {
-    this.editingExpense.set(null);
     this.errors.set({});
     this.expenseForm.reset({ dateTime: this.getLocalDateTimeValue(), description: '', amount: '' });
-  }
-
-  protected requestDelete(expense: PettyCashExpense, trigger: EventTarget | null): void {
-    this.deleteTrigger = trigger instanceof HTMLElement ? trigger : null;
-    this.expenseToDelete.set(expense);
-    requestAnimationFrame(() => this.deleteDialog?.nativeElement.querySelector<HTMLElement>('[data-delete-cancel]')?.focus());
-  }
-
-  protected closeDeleteDialog(): void {
-    this.expenseToDelete.set(null);
-    requestAnimationFrame(() => this.deleteTrigger?.focus());
-  }
-
-  protected confirmDelete(): void {
-    const expense = this.expenseToDelete();
-    if (!expense) return;
-    this.expenses.update((items) => items.filter((item) => item.id !== expense.id));
-    if (this.currentPage() > this.totalPages()) this.currentPage.set(this.totalPages());
-    this.closeDeleteDialog();
-    this.toastService.success('Gasto eliminado correctamente.');
-  }
-
-  protected handleDeleteDialogKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') { event.preventDefault(); this.closeDeleteDialog(); return; }
-    if (event.key !== 'Tab') return;
-    const dialog = this.deleteDialog?.nativeElement;
-    if (!dialog) return;
-    const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'));
-    const first = focusable[0]; const last = focusable.at(-1);
-    if (!first || !last) return;
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-    if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
 
   protected goToPage(page: number): void { if (page >= 1 && page <= this.totalPages()) this.currentPage.set(page); }
@@ -164,11 +157,32 @@ export class PettyCashPage {
   protected formatDate(value: string): string { if (!value) return 'todas las fechas'; return new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${value}T00:00:00`)); }
   protected formatTime(value: string): string { return new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(value)); }
 
+  protected loadExpenses(date = this.filterForm.controls.date.value): void {
+    if (!date) {
+      this.expenses.set([]);
+      return;
+    }
+
+    this.loading.set(true);
+    this.loadError.set(false);
+    this.pettyCashService.listExpenses(date).pipe(finalize(() => this.loading.set(false))).subscribe({
+      next: (expenses) => {
+        this.expenses.set(expenses);
+        this.currentPage.set(1);
+      },
+      error: () => {
+        this.expenses.set([]);
+        this.loadError.set(true);
+      },
+    });
+  }
+
   private focusFirstInvalid(): void {
     requestAnimationFrame(() => ['petty-cash-date-time', 'petty-cash-description', 'petty-cash-amount'].map((id) => document.getElementById(id)).find((element): element is HTMLElement => element instanceof HTMLElement && element.getAttribute('aria-invalid') === 'true')?.focus());
   }
 
   private normalize(value: string): string { return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase(); }
+  private toBackendDateTime(value: string): string { return `${value.replace('T', ' ')}:00`; }
   private formatMoneyChange(value: string): string { const digits = value.replace(/\D/g, ''); if (digits.length <= 2) return digits; return (Number(digits) / 100).toFixed(2); }
   private normalizeMoneyValue(value: string): string { if (!value) return ''; const amount = Number(value); return Number.isFinite(amount) ? amount.toFixed(2) : ''; }
   private getLocalDateTimeValue(date = new Date()): string { const offset = date.getTimezoneOffset() * 60_000; return new Date(date.getTime() - offset).toISOString().slice(0, 16); }

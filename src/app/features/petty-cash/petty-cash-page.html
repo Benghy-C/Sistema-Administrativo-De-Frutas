@@ -4,7 +4,7 @@
   </header>
 
   <section class="filters" aria-label="Filtros de gastos">
-    <label class="filter-field"><span>Fecha</span><input type="date" [max]="today" [formControl]="filterForm.controls.date" (input)="applyFilters()" /></label>
+    <label class="filter-field"><span>Fecha</span><input type="date" [max]="today" [formControl]="filterForm.controls.date" (input)="applyDateFilter()" /></label>
     <label class="filter-field"><span>Buscar gasto</span><span class="control-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="5.5" /><path d="m16 16 4 4" /></svg><input type="search" placeholder="Descripción del gasto" [formControl]="filterForm.controls.search" (input)="applyFilters()" /></span></label>
     <button class="clear-button" type="button" (click)="resetToToday()">Restablecer a hoy</button>
   </section>
@@ -18,9 +18,13 @@
   <div class="petty-cash-workspace">
     <section class="expenses-list" aria-labelledby="expenses-title">
       <header class="list-heading"><div><h2 id="expenses-title">Gastos registrados</h2><p>{{ resultsLabel() }}</p></div></header>
-      @if (visibleExpenses().length) {
-        <div class="table-container"><table><caption class="visually-hidden">Gastos registrados en caja chica</caption><thead><tr><th scope="col">Hora</th><th scope="col">Descripción</th><th scope="col" class="amount-column">Monto</th><th scope="col" class="actions-column">Acciones</th></tr></thead><tbody>@for (expense of visibleExpenses(); track expense.id) {<tr><td>{{ formatTime(expense.dateTime) }}</td><th scope="row">{{ expense.description }}</th><td class="amount">{{ formatMoney(expense.amount) }}</td><td class="actions-cell"><div class="expense-actions"><button class="expense-action" type="button" (click)="editExpense(expense)" [attr.aria-label]="'Editar gasto: ' + expense.description"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 10.5-10.5 3 3L7 19H4zM13.5 7l3 3" /></svg></button><button class="expense-action expense-action--danger" type="button" (click)="requestDelete(expense, $event.currentTarget)" [attr.aria-label]="'Eliminar gasto: ' + expense.description"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-2h6l1 2m-9 0 1 13h8l1-13" /></svg></button></div></td></tr>}</tbody></table></div>
-        <div class="mobile-expenses">@for (expense of visibleExpenses(); track expense.id) {<article><header><div><span>{{ formatTime(expense.dateTime) }}</span><strong>{{ expense.description }}</strong></div><strong>{{ formatMoney(expense.amount) }}</strong></header><footer><button type="button" (click)="editExpense(expense)">Editar</button><button type="button" (click)="requestDelete(expense, $event.currentTarget)">Eliminar</button></footer></article>}</div>
+      @if (loading()) {
+        <div class="empty-state" aria-live="polite"><p>Cargando gastos…</p></div>
+      } @else if (loadError()) {
+        <div class="empty-state" role="alert"><h3>No se pudo cargar el historial</h3><p>Comprueba la conexión con el servidor e inténtalo nuevamente.</p><button class="empty-state__action" type="button" (click)="loadExpenses()">Reintentar</button></div>
+      } @else if (visibleExpenses().length) {
+        <div class="table-container"><table class="expenses-table"><colgroup><col class="expenses-table__time" /><col class="expenses-table__description" /><col class="expenses-table__amount" /></colgroup><caption class="visually-hidden">Gastos registrados en caja chica</caption><thead><tr><th scope="col">Hora</th><th scope="col">Descripción</th><th scope="col" class="amount-column">Monto</th></tr></thead><tbody>@for (expense of visibleExpenses(); track expense.id) {<tr><td>{{ formatTime(expense.dateTime) }}</td><th scope="row">{{ expense.description }}</th><td class="amount">{{ formatMoney(expense.amount) }}</td></tr>}</tbody></table></div>
+        <div class="mobile-expenses">@for (expense of visibleExpenses(); track expense.id) {<article><header><div><span>{{ formatTime(expense.dateTime) }}</span><strong>{{ expense.description }}</strong></div><strong>{{ formatMoney(expense.amount) }}</strong></header></article>}</div>
         @if (totalPages() > 1) {<nav class="pagination" aria-label="Paginación de gastos"><button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 1" aria-label="Página anterior">‹</button>@for (page of pageNumbers(); track page) {<button type="button" [class.pagination__page--active]="page === currentPage()" [attr.aria-current]="page === currentPage() ? 'page' : null" (click)="goToPage(page)">{{ page }}</button>}<button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() === totalPages()" aria-label="Página siguiente">›</button></nav>}
       } @else {
         <div class="empty-state"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3 3V20.5H6zM15 3.5v4h4M9 12h6M9 15.5h6" /></svg><h3>No hay gastos para esta fecha</h3><p>Registra el primer gasto para que aparezca en este historial.</p><button class="empty-state__action" type="button" (click)="clearForm(); focusDescription()">Registrar primer gasto</button></div>
@@ -34,17 +38,8 @@
         <label class="field" [class.field--invalid]="errorFor('description')"><span>Descripción <b>*</b></span><input id="petty-cash-description" type="text" formControlName="description" maxlength="120" placeholder="Ej. Almuerzo" [attr.aria-invalid]="!!errorFor('description')" aria-describedby="petty-cash-description-error" (input)="clearError('description')" /><small id="petty-cash-description-error" class="field-error" aria-live="polite">{{ errorFor('description') }}</small></label>
         <label class="field" [class.field--invalid]="errorFor('amount')"><span>Monto (S/) <b>*</b></span><span class="currency-input"><span class="currency-input__prefix" aria-hidden="true">S/</span><input id="petty-cash-amount" type="text" inputmode="numeric" autocomplete="off" formControlName="amount" placeholder="0.00" [attr.aria-invalid]="!!errorFor('amount')" aria-describedby="petty-cash-amount-error" (input)="formatAmountInput($event)" (blur)="formatAmountBlur($event)" /></span><small id="petty-cash-amount-error" class="field-error" aria-live="polite">{{ errorFor('amount') }}</small></label>
         @if (hasErrors()) {<div class="form-message" role="alert"><span class="form-message__icon" aria-hidden="true">!</span><p>Revisa los campos marcados antes de guardar el gasto.</p></div>}
-        <footer><button class="cancel-button" type="button" (click)="clearForm()">{{ editingExpense() ? 'Cancelar edición' : 'Limpiar' }}</button><button class="save-button" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : submitLabel() }}</button></footer>
+        <footer><button class="cancel-button" type="button" (click)="clearForm()">Limpiar</button><button class="save-button" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : submitLabel() }}</button></footer>
       </form>
     </section>
   </div>
 </main>
-
-@if (expenseToDelete(); as expense) {
-  <div class="delete-dialog-backdrop" (click)="closeDeleteDialog()">
-    <section #deleteDialog class="delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-expense-title" aria-describedby="delete-expense-description" (click)="$event.stopPropagation()" (keydown)="handleDeleteDialogKeydown($event)">
-      <h2 id="delete-expense-title">Eliminar gasto</h2><p id="delete-expense-description">Se eliminará <strong>{{ expense.description }}</strong> por {{ formatMoney(expense.amount) }}. Esta acción no se puede deshacer.</p>
-      <footer><button data-delete-cancel type="button" (click)="closeDeleteDialog()">Cancelar</button><button class="delete-confirm" type="button" (click)="confirmDelete()">Eliminar gasto</button></footer>
-    </section>
-  </div>
-}

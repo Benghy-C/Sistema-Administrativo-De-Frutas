@@ -1,15 +1,30 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { Observable, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
+import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PettyCashPage } from './petty-cash-page';
+import { CreatePettyCashExpenseRequest, CreatePettyCashExpenseResponse, PettyCashExpense, PettyCashService } from './petty-cash.service';
 
 describe('PettyCashPage', () => {
   const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
+  const auth = { currentUser: vi.fn(() => ({ id: 7, name: 'Usuario de prueba' })) };
+  const pettyCash = {
+    listExpenses: vi.fn<(date: string) => Observable<PettyCashExpense[]>>(() => of([])),
+    createExpense: vi.fn<(request: CreatePettyCashExpenseRequest) => Observable<CreatePettyCashExpenseResponse>>(() => of({ mensa: 'Compra chica registrado correctamente', error: 0, numid: 0 })),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    auth.currentUser.mockReturnValue({ id: 7, name: 'Usuario de prueba' });
+    pettyCash.listExpenses.mockReturnValue(of([]));
+    pettyCash.createExpense.mockReturnValue(of({ mensa: 'Compra chica registrado correctamente', error: 0, numid: 0 }));
+  });
 
   async function createPage() {
-    await TestBed.configureTestingModule({ imports: [PettyCashPage], providers: [provideRouter([]), { provide: ToastService, useValue: toast }] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [PettyCashPage], providers: [provideRouter([]), { provide: ToastService, useValue: toast }, { provide: AuthService, useValue: auth }, { provide: PettyCashService, useValue: pettyCash }] }).compileComponents();
     const fixture = TestBed.createComponent(PettyCashPage);
     fixture.detectChanges();
     return fixture;
@@ -22,7 +37,16 @@ describe('PettyCashPage', () => {
     expect(component.filterForm.controls.date.value).toBe(component.today);
   });
 
-  it('valida y registra un gasto localmente', async () => {
+  it('carga los gastos persistidos al iniciar', async () => {
+    pettyCash.listExpenses.mockReturnValueOnce(of([{ id: 1, dateTime: '2026-09-04 10:30:00', description: 'Almuerzo', amount: 25.5 }]));
+    const fixture = await createPage();
+    const component = fixture.componentInstance as any;
+
+    expect(pettyCash.listExpenses).toHaveBeenCalledWith(component.today);
+    expect(component.expenses()).toHaveLength(1);
+  });
+
+  it('valida y registra un gasto mediante el servicio', async () => {
     const fixture = await createPage();
     const component = fixture.componentInstance as any;
     component.saveExpense();
@@ -32,9 +56,18 @@ describe('PettyCashPage', () => {
     component.expenseForm.patchValue({ description: 'Almuerzo', amount: '25.50' });
     component.saveExpense();
     fixture.detectChanges();
-    expect(component.expenses()).toHaveLength(1);
-    expect(component.totalForFilter()).toBe(25.5);
-    expect(toast.success).toHaveBeenCalledWith('Gasto registrado correctamente.');
+    expect(pettyCash.createExpense).toHaveBeenCalledWith(expect.objectContaining({ s_monto: 25.5, s_desc: 'Almuerzo', s_id_user: 7 }));
+    expect(pettyCash.listExpenses).toHaveBeenCalledTimes(2);
+    expect(toast.success).toHaveBeenCalledWith('Compra chica registrado correctamente');
+  });
+
+  it('muestra un error si no puede cargar el historial', async () => {
+    pettyCash.listExpenses.mockReturnValueOnce(throwError(() => new Error('Sin conexión')));
+    const fixture = await createPage();
+    const component = fixture.componentInstance as any;
+
+    expect(component.loadError()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('No se pudo cargar el historial');
   });
 
   it('aplica al monto la misma máscara monetaria del precio por caja', async () => {
