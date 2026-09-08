@@ -17,6 +17,7 @@ describe('NewShipmentPage', () => {
     fixture.detectChanges();
     TestBed.inject(HttpTestingController).expectOne('/api/fruta/listar').flush([[{ id: 1, descripcion: 'Plátano' }]]);
     TestBed.inject(HttpTestingController).expectOne('/api/cliente/listar').flush([[{ id_clie: 1, nombre_clie: 'Cliente de prueba' }]]);
+    TestBed.inject(HttpTestingController).expectOne('/api/camara/index').flush([[{ id: 1, codigo: 'C-001', provedor: 'Proveedor de prueba', fruta: 'Plátano', cantidad: 20, fecha: '2026-09-07', estado: 1 }]]);
     fixture.detectChanges();
     return fixture;
   }
@@ -29,6 +30,14 @@ describe('NewShipmentPage', () => {
     expect(component.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(component.form.controls.date.value).toBe(component.today);
     expect(dateInput.value).toBe(component.today);
+  });
+
+  it('muestra el stock de Cámara debajo del formulario de envío', async () => {
+    const fixture = await createPage();
+
+    expect(fixture.nativeElement.textContent).toContain('Stock de frutas en Cámara');
+    expect(fixture.nativeElement.querySelector('.stock-table')?.textContent).toContain('C-001');
+    expect(fixture.nativeElement.querySelector('.stock-table')?.textContent).toContain('20');
   });
 
   it('mantiene la cantidad fuera de la cabecera y crea cada detalle con una caja', async () => {

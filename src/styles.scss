@@ -1482,6 +1482,28 @@ app-new-order-page .currency-input,
 app-new-shipment-page .currency-input,
 app-petty-cash-page .currency-input { position: relative; display: block; min-width: 0; }
 
+app-new-shipment-page .stock-panel { padding: 0; overflow: hidden; }
+app-new-shipment-page .stock-panel__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1rem; }
+app-new-shipment-page .stock-panel__heading h2 { margin: 0; color: var(--brand-green); font-size: .98rem; text-wrap: balance; }
+app-new-shipment-page .stock-panel__heading p { margin: .28rem 0 0; color: var(--text-muted); font-size: .8rem; line-height: 1.4; }
+app-new-shipment-page .stock-panel__heading > span { flex: 0 0 auto; color: var(--text-muted); font-size: .76rem; font-weight: 700; white-space: nowrap; }
+app-new-shipment-page .stock-table-container { overflow-x: auto; border-top: 1px solid var(--border-default); }
+app-new-shipment-page .stock-table { width: 100%; min-width: 38rem; border-collapse: collapse; font-size: .82rem; }
+app-new-shipment-page .stock-table th, app-new-shipment-page .stock-table td { padding: .72rem 1rem; text-align: left; vertical-align: middle; }
+app-new-shipment-page .stock-table thead th { background: var(--green-mist); color: var(--text-body); font-size: .74rem; font-weight: 700; white-space: nowrap; }
+app-new-shipment-page .stock-table tbody th, app-new-shipment-page .stock-table tbody td { border-top: 1px solid var(--border-default); color: var(--text-body); }
+app-new-shipment-page .stock-table tbody th { color: var(--text-strong); font-weight: 700; }
+app-new-shipment-page .stock-table__quantity { color: var(--text-strong) !important; font-variant-numeric: tabular-nums; font-weight: 800; text-align: right !important; white-space: nowrap; }
+app-new-shipment-page .stock-panel__state { display: grid; min-height: 6rem; place-items: center; margin: 0; padding: 1rem; color: var(--text-muted); font-size: .84rem; text-align: center; }
+app-new-shipment-page .stock-panel__state--error { gap: .45rem; color: var(--error); }
+app-new-shipment-page .stock-panel__state--error p { margin: 0; }
+app-new-shipment-page .stock-panel .text-button { border: 0; background: transparent; color: var(--brand-terracotta); cursor: pointer; padding: .2rem; font: inherit; font-size: .8rem; font-weight: 700; }
+
+@media (max-width: 42rem) {
+  app-new-shipment-page .stock-panel { padding: 0; }
+  app-new-shipment-page .stock-panel__heading { align-items: flex-start; flex-direction: column; gap: .3rem; padding: .85rem; }
+}
+
 app-new-order-page .product-selector-field > .currency-input { align-self: stretch; }
 
 app-new-order-page .currency-input__prefix,

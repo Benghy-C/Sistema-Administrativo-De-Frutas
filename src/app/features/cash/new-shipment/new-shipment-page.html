@@ -45,6 +45,18 @@
         </section>
       </aside>
     </div>
+    <section class="stock-panel form-card" aria-labelledby="stock-panel-title">
+      <header class="stock-panel__heading"><div><h2 id="stock-panel-title">Stock de frutas en Cámara</h2><p>Consulta las cajas registradas antes de preparar el envío.</p></div><span>{{ stockLots().length }} {{ stockLots().length === 1 ? 'lote' : 'lotes' }}</span></header>
+      @if (stockLoading()) {
+        <p class="stock-panel__state" aria-live="polite">Cargando stock…</p>
+      } @else if (stockLoadError()) {
+        <div class="stock-panel__state stock-panel__state--error" role="alert"><p>No se pudo cargar el stock de Cámara.</p><button class="text-button" type="button" (click)="loadStock()">Reintentar</button></div>
+      } @else if (stockLots().length) {
+        <div class="stock-table-container"><table class="stock-table"><caption class="visually-hidden">Stock de frutas registrado en Cámara</caption><thead><tr><th scope="col">Lote</th><th scope="col">Fruta</th><th scope="col">Proveedor</th><th scope="col" class="stock-table__quantity">Cajas registradas</th></tr></thead><tbody>@for (lot of stockLots(); track lot.id) {<tr><th scope="row">{{ lot.codigo }}</th><td>{{ lot.fruta }}</td><td>{{ lot.proveedor }}</td><td class="stock-table__quantity">{{ quantity(lot.cantidad) }}</td></tr>}</tbody></table></div>
+      } @else {
+        <p class="stock-panel__state">No hay stock registrado en Cámara.</p>
+      }
+    </section>
     @if (hasValidationErrors()) {
       <div class="form-message" role="alert">
         <span class="form-message__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5h.01M10.3 4.7 3.6 16.3A1.2 1.2 0 0 0 4.6 18h14.8a1.2 1.2 0 0 0 1-1.7L13.7 4.7a1.2 1.2 0 0 0-3.4 0Z" /></svg></span>

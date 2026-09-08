@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 
 import { NewOrderService, OrderFruit } from '../new-order/new-order.service';
 import { AdministrationService, ClientRecord } from '../../administration/administration.service';
+import { MaturationChamberService, MaturationLot } from '../../maturation-chamber/maturation-chamber';
 import { ToastService } from '../../../core/services/toast.service';
 import { NewShipmentService, ShipmentPayload } from './new-shipment.service';
 
@@ -13,10 +14,11 @@ type ShipmentField = 'client'|'date'|'freight'|'stowage'|'fruit'|'price'|'items'
 
 @Component({selector:'app-new-shipment-page',standalone:true,imports:[ReactiveFormsModule],templateUrl:'./new-shipment-page.html',styleUrl:'./new-shipment-page.scss',changeDetection:ChangeDetectionStrategy.OnPush})
 export class NewShipmentPage {
-  private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router); private readonly newOrderService=inject(NewOrderService); private readonly administrationService=inject(AdministrationService); private readonly newShipmentService=inject(NewShipmentService); private readonly toastService=inject(ToastService);
+  private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router); private readonly newOrderService=inject(NewOrderService); private readonly administrationService=inject(AdministrationService); private readonly maturationChamberService=inject(MaturationChamberService); private readonly newShipmentService=inject(NewShipmentService); private readonly toastService=inject(ToastService);
   private nextItemId=0;
   protected readonly fruits=signal<OrderFruit[]>([]); protected readonly fruitsLoading=signal(true); protected readonly fruitsLoadError=signal(false);
   protected readonly clients=signal<ClientRecord[]>([]); protected readonly clientsLoading=signal(true); protected readonly clientsLoadError=signal(false);
+  protected readonly stockLots=signal<MaturationLot[]>([]); protected readonly stockLoading=signal(true); protected readonly stockLoadError=signal(false);
   protected readonly today=this.getLocalDateValue(); protected readonly items=signal<ShipmentItem[]>([]);
   protected readonly rowPriceInputs=signal<Record<number,string>>({});
   protected readonly freightAmount=signal(0); protected readonly stowageAmount=signal(0);
@@ -27,9 +29,10 @@ export class NewShipmentPage {
   protected readonly totalBoxes=computed(()=>this.items().reduce((total,item)=>total+item.quantity,0));
   protected readonly subtotal=computed(()=>this.items().reduce((total,item)=>total+item.quantity*item.unitPrice,0));
   protected readonly total=computed(()=>this.subtotal()+this.freightAmount()+this.stowageAmount());
-  constructor() { this.loadFruits(); this.loadClients(); }
+  constructor() { this.loadFruits(); this.loadClients(); this.loadStock(); }
   protected loadFruits():void { this.fruitsLoading.set(true); this.fruitsLoadError.set(false); this.newOrderService.listOrderFruits().pipe(finalize(()=>this.fruitsLoading.set(false))).subscribe({next:(fruits)=>this.fruits.set(fruits),error:()=>{this.fruits.set([]); this.fruitsLoadError.set(true);}}); }
   protected loadClients():void { this.clientsLoading.set(true); this.clientsLoadError.set(false); this.administrationService.listClients().pipe(finalize(()=>this.clientsLoading.set(false))).subscribe({next:(response)=>this.clients.set(response?.[0]??[]),error:()=>{this.clients.set([]);this.clientsLoadError.set(true);}}); }
+  protected loadStock():void { this.stockLoading.set(true); this.stockLoadError.set(false); this.maturationChamberService.getLots().pipe(finalize(()=>this.stockLoading.set(false))).subscribe({next:(lots)=>this.stockLots.set(lots),error:()=>{this.stockLots.set([]);this.stockLoadError.set(true);}}); }
   protected add():void {
     const v=this.form.getRawValue(); const selectedFruit=this.fruits().find(fruit=>String(fruit.id)===v.fruit||fruit.descripcion===v.fruit); const unitPrice=Number(v.price);
     const nextErrors:Partial<Record<ShipmentField,string>>={};
@@ -88,6 +91,7 @@ export class NewShipmentPage {
   protected addedBoxesLabel(value:number):string { return `${value} ${value===1?'caja agregada':'cajas agregadas'}`; }
   protected errorFor(field:ShipmentField):string|undefined { return this.errors()[field]; }
   protected money(value:number):string { return new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'}).format(value); }
+  protected quantity(value:number):string { return new Intl.NumberFormat('es-PE',{maximumFractionDigits:2}).format(value); }
   protected itemTotal(item:ShipmentItem):number{return item.quantity*item.unitPrice;}
   protected rowPriceInput(id:number,unitPrice:number):string{return this.rowPriceInputs()[id]??this.formatAmount(unitPrice);}
   protected cost(field:'freight'|'stowage'):number{return field==='freight'?this.freightAmount():this.stowageAmount();}
