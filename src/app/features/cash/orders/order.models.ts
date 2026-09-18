@@ -18,6 +18,9 @@ export interface OrderDetailItem {
   qualityA: number;
   qualityB: number;
   qualityC: number;
+  priceA?: number;
+  priceB?: number;
+  priceC?: number;
 }
 
 export interface OrderDetail extends Order {

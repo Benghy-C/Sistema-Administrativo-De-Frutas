@@ -26,6 +26,9 @@ export interface CreateOrderRequest {
   s_cantA: number;
   s_cantB: number;
   s_cantC: number;
+  s_precioA?: number;
+  s_precioB?: number;
+  s_precioC?: number;
 }
 
 export interface UpdateOrderRequest extends CreateOrderRequest {

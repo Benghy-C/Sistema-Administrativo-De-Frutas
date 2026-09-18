@@ -24,6 +24,11 @@ export interface UserRecord {
 export interface ClientRecord {
   id_clie: number;
   nombre_clie: string;
+  cel?: string;
+  telefono?: string;
+  correo?: string;
+  descripcion?: string;
+  estado?: number;
 }
 
 export interface ContactPayload {
@@ -67,6 +72,14 @@ export class AdministrationService {
 
   createClient(payload: ContactPayload): Observable<BackendMessage[][]> {
     return this.http.post<BackendMessage[][]>('/api/cliente/store', payload);
+  }
+
+  updateClient(payload: ContactPayload & { s_id: number }): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/cliente/update', payload);
+  }
+
+  changeClientStatus(id: number): Observable<BackendMessage[][]> {
+    return this.http.post<BackendMessage[][]>('/api/cliente/cambiar-estado', { s_id: id });
   }
 
   listUsers(): Observable<UserRecord[][]> {

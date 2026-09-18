@@ -18,17 +18,23 @@ interface OrderProduct extends ProductOption {
   qualityA?: number;
   qualityB?: number;
   qualityC?: number;
+  priceA?: number;
+  priceB?: number;
+  priceC?: number;
 }
 
 interface QualityInputs {
   a: string;
   b: string;
   c: string;
+  priceA: string;
+  priceB: string;
+  priceC: string;
 }
 
 type QualityKey = keyof QualityInputs;
 
-type OrderField = 'provider' | 'date' | 'fruit' | 'price' | 'extraCost';
+type OrderField = 'provider' | 'date' | 'fruit' | 'extraCost';
 
 @Component({
   selector: 'app-new-order-page',
@@ -64,7 +70,7 @@ export class NewOrderPage {
   protected readonly orderProducts = signal<OrderProduct[]>([]);
   protected readonly rowPriceInputs = signal<Record<number, string>>({});
   protected readonly qualityDialogProduct = signal<OrderProduct | null>(null);
-  protected readonly qualityInputs = signal<QualityInputs>({ a: '', b: '', c: '' });
+  protected readonly qualityInputs = signal<QualityInputs>({ a: '', b: '', c: '', priceA: '', priceB: '', priceC: '' });
   protected readonly singleBoxQuality = signal<QualityKey | null>(null);
   protected readonly message = signal('');
   protected readonly savingOrder = signal(false);
@@ -78,7 +84,6 @@ export class NewOrderPage {
     observations: [''],
     extraCost: ['', [Validators.min(0)]],
     fruit: ['', Validators.required],
-    price: ['', [Validators.required, Validators.min(0.01)]],
   });
   protected readonly extraCostAmount = signal(0);
   private qualityDialogTrigger: HTMLElement | null = null;
@@ -90,8 +95,14 @@ export class NewOrderPage {
       : this.providers();
   });
 
+  protected productSubtotal(product: OrderProduct): number {
+    return ((product.qualityA ?? 0) * (product.priceA ?? 0))
+         + ((product.qualityB ?? 0) * (product.priceB ?? 0))
+         + ((product.qualityC ?? 0) * (product.priceC ?? 0));
+  }
+
   protected readonly subtotal = computed(() =>
-    this.orderProducts().reduce((total, product) => total + product.price * product.quantity, 0),
+    this.orderProducts().reduce((total, product) => total + this.productSubtotal(product), 0),
   );
   protected readonly productCount = computed(() =>
     this.orderProducts().reduce((total, product) => total + product.quantity, 0),
@@ -246,25 +257,18 @@ export class NewOrderPage {
   protected addProduct(): void {
     const fruitId = Number(this.orderForm.controls.fruit.value);
     const fruit = this.fruits().find((item) => item.id === fruitId);
-    const price = Number(this.orderForm.controls.price.value);
     if (!fruit) {
       this.orderForm.controls.fruit.markAsTouched();
       this.message.set('Selecciona el plátano antes de agregarlo al pedido.');
       return;
     }
-    if (!price || price <= 0) {
-      this.orderForm.controls.price.markAsTouched();
-      this.message.set('Ingresa un precio válido por caja antes de agregar el plátano.');
-      return;
-    }
-    const product: ProductOption = { id: fruit.id, name: fruit.descripcion, price };
+    const product: ProductOption = { id: fruit.id, name: fruit.descripcion, price: 0 };
 
     if (this.isEditing() && this.orderProducts().length) {
       this.orderProducts.update((items) => {
         const currentProduct = items[0];
         return [{ ...currentProduct, ...product }];
       });
-      this.rowPriceInputs.set({ [product.id]: this.formatAmount(price) });
       this.message.set('');
       return;
     }
@@ -272,39 +276,11 @@ export class NewOrderPage {
     this.orderProducts.update((items) => {
       const existing = items.find((item) => item.id === product.id);
       if (existing) {
-        return items.map((item) => item.id === product.id ? { ...item, price, quantity: item.quantity + 1 } : item);
+        return items.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
       }
-      return [...items, { ...product, price, quantity: 1 }];
+      return [...items, { ...product, quantity: 1 }];
     });
-    this.rowPriceInputs.update((values) => ({ ...values, [product.id]: this.formatAmount(price) }));
     this.message.set('');
-  }
-
-  protected changePrice(id: number, event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const formattedValue = this.formatMoneyChange(input.value);
-    input.value = formattedValue;
-    input.setSelectionRange(formattedValue.length, formattedValue.length);
-    this.rowPriceInputs.update((values) => ({ ...values, [id]: formattedValue }));
-    const price = Number(formattedValue);
-    if (price > 0) {
-      this.orderProducts.update((items) => items.map((item) => item.id === id ? { ...item, price } : item));
-    }
-  }
-
-  protected formatMoneyInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const formattedValue = this.formatMoneyChange(input.value);
-    input.value = formattedValue;
-    input.setSelectionRange(formattedValue.length, formattedValue.length);
-    this.orderForm.controls.price.setValue(formattedValue, { emitEvent: false });
-  }
-
-  protected formatMoneyBlur(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const normalizedValue = this.normalizeMoneyValue(input.value);
-    input.value = normalizedValue;
-    this.orderForm.controls.price.setValue(normalizedValue, { emitEvent: false });
   }
 
   protected formatExtraCostInput(event: Event): void {
@@ -322,17 +298,6 @@ export class NewOrderPage {
     input.value = normalizedValue;
     this.orderForm.controls.extraCost.setValue(normalizedValue, { emitEvent: false });
     this.extraCostAmount.set(Number(normalizedValue) || 0);
-  }
-
-  protected formatRowPriceBlur(id: number, event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const normalizedValue = this.normalizeMoneyValue(input.value);
-    input.value = normalizedValue;
-    this.rowPriceInputs.update((values) => ({ ...values, [id]: normalizedValue }));
-    const price = Number(normalizedValue);
-    if (price > 0) {
-      this.orderProducts.update((items) => items.map((item) => item.id === id ? { ...item, price } : item));
-    }
   }
 
   protected changeQuantity(id: number, delta: number): void {
@@ -386,6 +351,9 @@ export class NewOrderPage {
       a: product.qualityA?.toString() ?? initialValue,
       b: product.qualityB?.toString() ?? initialValue,
       c: product.qualityC?.toString() ?? initialValue,
+      priceA: product.priceA ? this.formatAmount(product.priceA) : '',
+      priceB: product.priceB ? this.formatAmount(product.priceB) : '',
+      priceC: product.priceC ? this.formatAmount(product.priceC) : '',
     });
     this.singleBoxQuality.set(product.quantity === 1 ? this.getSingleBoxQuality(product) : null);
     setTimeout(() => this.focusDialog(this.qualityDialog));
@@ -432,12 +400,30 @@ export class NewOrderPage {
     this.qualityInputs.update((values) => ({ ...values, [quality]: value }));
   }
 
+  protected changeQualityPriceInput(qualityPriceKey: keyof QualityInputs, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const formattedValue = this.formatMoneyChange(input.value);
+    input.value = formattedValue;
+    input.setSelectionRange(formattedValue.length, formattedValue.length);
+    this.qualityInputs.update((values) => ({ ...values, [qualityPriceKey]: formattedValue }));
+  }
+
+  protected blurQualityPriceInput(qualityPriceKey: keyof QualityInputs, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const normalizedValue = this.normalizeMoneyValue(input.value);
+    input.value = normalizedValue;
+    this.qualityInputs.update((values) => ({ ...values, [qualityPriceKey]: normalizedValue }));
+  }
+
   protected selectSingleBoxQuality(quality: QualityKey): void {
     this.singleBoxQuality.set(quality);
     this.qualityInputs.set({
       a: quality === 'a' ? '1' : '0',
       b: quality === 'b' ? '1' : '0',
       c: quality === 'c' ? '1' : '0',
+      priceA: '',
+      priceB: '',
+      priceC: '',
     });
   }
 
@@ -445,6 +431,7 @@ export class NewOrderPage {
     const product = this.qualityDialogProduct();
     const values = this.qualityValues();
     const { a: qualityA, b: qualityB, c: qualityC } = values;
+    const { priceA, priceB, priceC } = this.qualityInputs();
     if (!product || !this.qualityDistributionValid() || qualityA === null || qualityB === null || qualityC === null) return;
 
     this.orderProducts.update((items) => items.map((item) => item.id === product.id ? {
@@ -452,6 +439,9 @@ export class NewOrderPage {
       qualityA,
       qualityB,
       qualityC,
+      priceA: priceA ? Number(priceA) : item.price,
+      priceB: priceB ? Number(priceB) : item.price,
+      priceC: priceC ? Number(priceC) : item.price,
     } : item));
     this.closeQualityDialog();
   }
@@ -559,7 +549,6 @@ export class NewOrderPage {
       observations: '',
       extraCost: '',
       fruit: '',
-      price: '',
     });
     this.orderProducts.set([]);
     this.rowPriceInputs.set({});
@@ -612,6 +601,9 @@ export class NewOrderPage {
       s_cantA: product.qualityA!,
       s_cantB: product.qualityB!,
       s_cantC: product.qualityC!,
+      s_precioA: product.priceA,
+      s_precioB: product.priceB,
+      s_precioC: product.priceC,
     };
   }
 
@@ -648,7 +640,6 @@ export class NewOrderPage {
       observations: order.observations === 'Sin observaciones' ? '' : order.observations,
       extraCost: this.formatAmount(order.extraCost),
       fruit: String(fruit.id),
-      price: this.formatAmount(item.unitPrice),
     });
     this.providerSearch.set(provider.nombre);
     this.extraCostAmount.set(order.extraCost);
@@ -660,6 +651,9 @@ export class NewOrderPage {
       qualityA: item.qualityA,
       qualityB: item.qualityB,
       qualityC: item.qualityC,
+      priceA: item.priceA,
+      priceB: item.priceB,
+      priceC: item.priceC,
     }]);
     this.rowPriceInputs.set({ [fruit.id]: this.formatAmount(item.unitPrice) });
     this.editLoadError.set(false);

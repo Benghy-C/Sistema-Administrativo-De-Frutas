@@ -42,6 +42,17 @@ export class PettyCashService {
     );
   }
 
+  listAllExpenses(): Observable<PettyCashExpense[]> {
+    return this.http.get<any[][]>('/api/cajachica/index').pipe(
+      map((response) => (response[0] ?? []).map((expense) => ({
+        id: 0,
+        dateTime: String(expense.fecha_registro ?? ''),
+        description: String(expense.descripcion ?? '').trim(),
+        amount: this.toNumber(expense.mmonto),
+      }))),
+    );
+  }
+
   createExpense(request: CreatePettyCashExpenseRequest): Observable<CreatePettyCashExpenseResponse> {
     return this.http.post<CreatePettyCashExpenseResponse[][]>('/api/cajachica/store', request).pipe(
       map((response) => {

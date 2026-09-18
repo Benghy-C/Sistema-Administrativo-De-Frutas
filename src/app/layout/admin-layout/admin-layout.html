@@ -62,13 +62,18 @@
         <span>Caja Chica</span>
       </a>
 
-      <span class="nav-item nav-item--disabled" aria-disabled="true">
+      <a
+        class="nav-item"
+        routerLink="/dashboard"
+        routerLinkActive="nav-item--active"
+        (click)="closeMenu()"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 19V9M12 19V5M19 19v-7" />
           <path d="m4 6 5-3 5 3 6-4" />
         </svg>
         <span>Dashboard</span>
-      </span>
+      </a>
 
       <a
         class="nav-item"

@@ -36,8 +36,10 @@ export class AdministrationPage implements OnInit {
   @ViewChild('clientDialog') private clientDialog?: ElementRef<HTMLElement>;
   @ViewChild('providerDetailDialog') private providerDetailDialog?: ElementRef<HTMLElement>;
   @ViewChild('providerStatusDialog') private providerStatusDialog?: ElementRef<HTMLElement>;
+  @ViewChild('clientStatusDialog') private clientStatusDialog?: ElementRef<HTMLElement>;
   @ViewChild('userDialog') private userDialog?: ElementRef<HTMLElement>;
   @ViewChild('userStatusDialog') private userStatusDialog?: ElementRef<HTMLElement>;
+  @ViewChild('userResetDialog') private userResetDialog?: ElementRef<HTMLElement>;
   @ViewChild('registrationSuccessDialog') private registrationSuccessDialog?: ElementRef<HTMLElement>;
 
   private readonly formBuilder = inject(FormBuilder);
@@ -49,7 +51,13 @@ export class AdministrationPage implements OnInit {
   protected readonly activeTab = signal<AdministrationTab>('providers');
   protected readonly providerDialogOpen = signal(false);
   protected readonly clientDialogOpen = signal(false);
+  protected readonly editingClientId = signal<number | null>(null);
+  protected readonly statusClient = signal<ClientRecord | null>(null);
+  protected readonly clientStatusUpdating = signal(false);
+  protected readonly clientStatusMessage = signal('');
+  protected readonly clientStatusError = signal(false);
   protected readonly userDialogOpen = signal(false);
+  protected readonly resetPasswordUser = signal<UserRecord | null>(null);
   protected readonly loading = signal(false);
   protected readonly providersLoading = signal(true);
   protected readonly providersLoadError = signal(false);
@@ -229,9 +237,66 @@ export class AdministrationPage implements OnInit {
     this.clientDialogTrigger = this.triggerFrom(trigger);
     this.responseMessage.set('');
     this.responseError.set(false);
+    this.editingClientId.set(null);
     this.clientForm.reset();
     this.clientDialogOpen.set(true);
     setTimeout(() => this.focusDialog(this.clientDialog, 'input:not([disabled])'));
+  }
+
+  protected openClientEditor(client: ClientRecord, trigger?: EventTarget | null): void {
+    this.clientDialogTrigger = this.triggerFrom(trigger);
+    this.responseMessage.set('');
+    this.responseError.set(false);
+    this.editingClientId.set(client.id_clie);
+    this.clientForm.reset({
+      nombre: client.nombre_clie,
+      cel: client.cel || '',
+      telefono: client.telefono || '',
+      correo: client.correo || '',
+      descripcion: client.descripcion || '',
+    });
+    this.clientDialogOpen.set(true);
+    setTimeout(() => this.focusDialog(this.clientDialog, 'input:not([disabled])'));
+  }
+
+  protected openClientStatusEditor(client: ClientRecord): void {
+    this.statusClient.set(client);
+    this.clientStatusMessage.set('');
+    this.clientStatusError.set(false);
+    setTimeout(() => this.focusDialog(this.clientStatusDialog, '.dialog-close'));
+  }
+
+  protected closeClientStatusEditor(): void {
+    if (!this.clientStatusUpdating()) {
+      this.statusClient.set(null);
+    }
+  }
+
+  protected toggleClientStatus(): void {
+    const client = this.statusClient();
+    if (!client) return;
+    this.clientStatusUpdating.set(true);
+    this.clientStatusMessage.set('');
+    this.clientStatusError.set(false);
+
+    this.administrationService
+      .changeClientStatus(client.id_clie)
+      .pipe(finalize(() => this.clientStatusUpdating.set(false)))
+      .subscribe({
+        next: (response: any) => {
+          const result = response[0]?.[0];
+          this.clientStatusError.set(String(result?.error ?? '') !== '0');
+          this.clientStatusMessage.set(result?.mensa || 'Estado actualizado correctamente.');
+          if (String(result?.error ?? '') === '0') {
+            this.loadClients();
+            setTimeout(() => this.closeClientStatusEditor(), 1500);
+          }
+        },
+        error: () => {
+          this.clientStatusError.set(true);
+          this.clientStatusMessage.set('Ocurrió un error al intentar actualizar el estado.');
+        },
+      });
   }
 
   protected closeClientDialog(): void {
@@ -606,16 +671,58 @@ export class AdministrationPage implements OnInit {
     }
   }
 
-  protected handleUserDialogKeydown(event: KeyboardEvent, dialog: 'form' | 'status'): void {
+  protected openUserPasswordResetDialog(user: UserRecord, trigger?: EventTarget | null): void {
+    this.userStatusTrigger = this.triggerFrom(trigger);
+    this.resetPasswordUser.set(user);
+    this.userStatusMessage.set('');
+    this.userStatusError.set(false);
+    setTimeout(() => this.focusDialog(this.userResetDialog));
+  }
+
+  protected closeUserPasswordResetDialog(): void {
+    if (!this.userStatusUpdating()) {
+      this.resetPasswordUser.set(null);
+      setTimeout(() => this.userStatusTrigger?.focus());
+    }
+  }
+
+  protected confirmUserPasswordReset(): void {
+    const user = this.resetPasswordUser();
+    if (!user) return;
+    this.userStatusUpdating.set(true);
+    this.userStatusMessage.set('');
+    this.userStatusError.set(false);
+
+    this.administrationService
+      .changeUserPassword({ s_id_user: user.id, s_password: user.identificador })
+      .pipe(finalize(() => this.userStatusUpdating.set(false)))
+      .subscribe({
+        next: (response: any) => {
+          const result = response[0]?.[0];
+          this.userStatusError.set(String(result?.error ?? '') !== '0');
+          this.userStatusMessage.set(result?.mensaje ?? result?.mensa ?? 'Contraseña restablecida exitosamente al DNI del usuario.');
+          if (String(result?.error ?? '') === '0') {
+            setTimeout(() => this.closeUserPasswordResetDialog(), 2000);
+          }
+        },
+        error: () => {
+          this.userStatusError.set(true);
+          this.userStatusMessage.set('Ocurrió un error al intentar restablecer la contraseña.');
+        },
+      });
+  }
+
+  protected handleUserDialogKeydown(event: KeyboardEvent, dialog: 'form' | 'status' | 'reset'): void {
     if (event.key === 'Escape') {
       event.preventDefault();
       if (dialog === 'form') this.closeUserDialog();
-      else this.closeUserStatusEditor();
+      else if (dialog === 'status') this.closeUserStatusEditor();
+      else if (dialog === 'reset') this.closeUserPasswordResetDialog();
       return;
     }
     if (event.key !== 'Tab') return;
 
-    const element = dialog === 'form' ? this.userDialog?.nativeElement : this.userStatusDialog?.nativeElement;
+    const element = dialog === 'form' ? this.userDialog?.nativeElement : (dialog === 'status' ? this.userStatusDialog?.nativeElement : this.userResetDialog?.nativeElement);
     if (!element) return;
     const focusable = Array.from(element.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'));
     const first = focusable[0];
@@ -630,12 +737,13 @@ export class AdministrationPage implements OnInit {
     }
   }
 
-  protected handleStandardDialogKeydown(event: KeyboardEvent, dialog: 'provider' | 'client' | 'provider-status' | 'registration'): void {
+  protected handleStandardDialogKeydown(event: KeyboardEvent, dialog: 'provider' | 'client' | 'provider-status' | 'client-status' | 'registration'): void {
     if (event.key === 'Escape') {
       event.preventDefault();
       if (dialog === 'provider') this.closeProviderDialog();
       if (dialog === 'client') this.closeClientDialog();
       if (dialog === 'provider-status') this.closeProviderStatusEditor();
+      if (dialog === 'client-status') this.closeClientStatusEditor();
       if (dialog === 'registration') this.closeRegistrationSuccess();
       return;
     }
@@ -791,29 +899,37 @@ export class AdministrationPage implements OnInit {
     this.loading.set(true);
     this.responseMessage.set('');
     this.responseError.set(false);
-    this.administrationService.createClient({
+    const payload = {
       s_nombre: value.nombre.trim(),
       s_cel: value.cel.trim(),
       s_telefono: value.telefono.trim(),
       s_correo: value.correo.trim(),
       s_descripcion: value.descripcion.trim(),
-    }).pipe(finalize(() => this.loading.set(false))).subscribe({
+    };
+    
+    const request$ = this.editingClientId()
+      ? this.administrationService.updateClient({ ...payload, s_id: this.editingClientId()! })
+      : this.administrationService.createClient(payload);
+
+    request$.pipe(finalize(() => this.loading.set(false))).subscribe({
       next: (response) => {
         const result = this.firstResponse(response);
-        this.responseMessage.set(result?.mensaje ?? result?.mensa ?? '');
+        this.responseMessage.set(result?.mensaje ?? result?.mensa ?? 'Operación exitosa.');
         this.responseError.set(String(result?.error ?? '') !== '0');
         if (String(result?.error ?? '') === '0') {
           this.clientForm.reset();
           this.clientDialogOpen.set(false);
           this.responseMessage.set('');
-          this.showRegistrationSuccess('client');
+          if (!this.editingClientId()) {
+            this.showRegistrationSuccess('client');
+          }
           this.loadClients();
         }
       },
       error: (error: { error?: { message?: string; mensaje?: string } }) => {
-        this.responseMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo registrar el cliente.');
+        this.responseMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo guardar el cliente.');
         this.responseError.set(true);
-      },
+      }
     });
   }
 
@@ -940,10 +1056,11 @@ export class AdministrationPage implements OnInit {
       });
   }
 
-  private dialogElement(dialog: 'provider' | 'client' | 'provider-status' | 'registration'): HTMLElement | undefined {
+  private dialogElement(dialog: 'provider' | 'client' | 'provider-status' | 'client-status' | 'registration'): HTMLElement | undefined {
     if (dialog === 'provider') return this.providerDialog?.nativeElement;
     if (dialog === 'client') return this.clientDialog?.nativeElement;
     if (dialog === 'provider-status') return this.providerStatusDialog?.nativeElement;
+    if (dialog === 'client-status') return this.clientStatusDialog?.nativeElement;
     return this.registrationSuccessDialog?.nativeElement;
   }
 

@@ -45,6 +45,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard-page/dashboard-page').then(
+            (component) => component.DashboardPage,
+          ),
+      },
+      {
         path: 'administracion',
         loadComponent: () =>
           import('./features/administration/administration-page').then(

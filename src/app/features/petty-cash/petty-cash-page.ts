@@ -62,8 +62,40 @@ export class PettyCashPage {
   protected readonly formTitle = computed(() => 'Registrar nuevo gasto');
   protected readonly submitLabel = computed(() => 'Registrar gasto');
 
+  protected readonly allExpensesDialogOpen = signal(false);
+  protected readonly allExpenses = signal<PettyCashExpense[]>([]);
+  protected readonly loadingAll = signal(false);
+  protected readonly allExpensesCurrentPage = signal(1);
+  protected readonly allExpensesTotalPages = computed(() => Math.max(1, Math.ceil(this.allExpenses().length / this.pageSize)));
+  protected readonly visibleAllExpenses = computed(() => {
+    const page = Math.min(this.allExpensesCurrentPage(), this.allExpensesTotalPages());
+    return this.allExpenses().slice((page - 1) * this.pageSize, page * this.pageSize);
+  });
+  protected readonly allExpensesPageNumbers = computed(() => Array.from({ length: this.allExpensesTotalPages() }, (_, index) => index + 1));
+
   constructor() {
     this.loadExpenses();
+  }
+
+  protected openAllExpensesModal(): void {
+    this.allExpensesDialogOpen.set(true);
+    this.loadingAll.set(true);
+    this.allExpenses.set([]);
+    this.allExpensesCurrentPage.set(1);
+    this.pettyCashService.listAllExpenses().pipe(finalize(() => this.loadingAll.set(false))).subscribe({
+      next: (expenses) => this.allExpenses.set(expenses),
+      error: () => this.toastService.error('Error al cargar todos los gastos.'),
+    });
+  }
+
+  protected closeAllExpensesModal(): void {
+    this.allExpensesDialogOpen.set(false);
+  }
+
+  protected goToAllExpensesPage(page: number): void {
+    if (page >= 1 && page <= this.allExpensesTotalPages()) {
+      this.allExpensesCurrentPage.set(page);
+    }
   }
 
   protected applyFilters(): void {

@@ -1,0 +1,26 @@
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.dashboard-card {
+  background: var(--surface-panel);
+  border: 1px solid var(--border-default);
+  border-radius: var(--ui-panel-radius);
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px color-mix(in srgb, var(--green-deepest) 5%, transparent);
+}
+
+.chart-container {
+  position: relative;
+  height: 300px;
+  width: 100%;
+}
+
+@media (max-width: 48rem) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}

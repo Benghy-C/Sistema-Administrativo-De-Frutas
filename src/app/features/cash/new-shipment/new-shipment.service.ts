@@ -33,7 +33,11 @@ export class NewShipmentService {
   createShipment(payload: ShipmentPayload): Observable<ShipmentResponse> {
     return this.http.post<ShipmentResponse[][]>('/api/envio/store', payload).pipe(
       map((response) => {
+
+        console.log('Response from createShipment:', response);
         const result = response[0]?.[0];
+
+
         if (!result) {
           throw new Error('El servicio de envíos devolvió una respuesta inválida.');
         }
