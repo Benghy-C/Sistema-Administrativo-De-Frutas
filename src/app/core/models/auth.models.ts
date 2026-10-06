@@ -7,6 +7,8 @@ export interface AuthenticatedUser {
   name: string;
   id?: number;
   email?: string;
+  roles?: string[];
+  permissions?: string[];
 }
 
 export type AuthErrorReason = 'invalid-credentials' | 'server-unavailable' | 'unexpected-response';

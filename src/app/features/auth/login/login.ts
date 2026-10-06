@@ -55,8 +55,6 @@ export class Login {
 
   protected submit(): void {
 
-    console.log('Botón presionado, iniciando petición...');
-
     this.submitted.set(true);
     this.recoveryNotice.set(false);
     this.resultMessage.set('');
@@ -82,13 +80,13 @@ export class Login {
       )
       .subscribe({
         next: (user) => {
-          console.log(user);
+
           this.messageTone.set('success');
           this.resultMessage.set(`Inicio de sesión correcto. Bienvenido, ${user.name}.`);
           void this.router.navigateByUrl('/caja/pedidos');
         },
         error: (error: unknown) => {
-          console.log(error);
+
           this.messageTone.set('error');
           this.resultMessage.set(this.getErrorMessage(error));
         },

@@ -23,7 +23,7 @@ import { AuthService } from '../../core/services/auth.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminLayout implements OnDestroy {
-  private readonly authService = inject(AuthService);
+  protected readonly authService = inject(AuthService);
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private previousBodyOverflow: string | null = null;

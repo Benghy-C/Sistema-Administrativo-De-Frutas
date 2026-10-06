@@ -1,113 +1,121 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { catchError, map, Observable, tap, throwError } from 'rxjs';
-
+import { catchError, map, Observable, of, tap, throwError } from 'rxjs';
 import { AuthenticatedUser, AuthError, LoginCredentials } from '../models/auth.models';
 
-interface BackendLoginRequest {
-  p_email: string;
-  p_password: string;
+interface AuthSession {
+  token: string;
+  expiresAt: string;
+  user: AuthenticatedUser;
 }
 
-interface BackendUser {
-  id?: unknown;
-  nombre?: unknown;
-  email?: unknown;
-  correo?: unknown;
+interface BackendLoginResponse {
+  token: string;
+  expires_at: string;
+  cliente: { id: number; nombre: string; email: string; roles: string[]; permissions: string[] };
 }
 
-interface BackendLoginError {
-  error?: unknown;
-}
-
-type BackendLoginResponse = BackendUser[] | BackendLoginError;
-
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly loginUrl = '/api/auth/login';
-  private readonly userNameStorageKey = 'sistema-frutas.authenticated-user-name';
-  private readonly userIdStorageKey = 'sistema-frutas.authenticated-user-id';
-  private readonly userEmailStorageKey = 'sistema-frutas.authenticated-user-email';
-  private readonly user = signal<AuthenticatedUser | null>(this.restoreUser());
-
+  private readonly storageKey = 'sistema-frutas.auth-session';
+  private readonly session = signal<AuthSession | null>(this.restoreSession());
+  private readonly user = signal<AuthenticatedUser | null>(this.session()?.user ?? null);
   readonly currentUser = this.user.asReadonly();
 
-  login(credentials: LoginCredentials): Observable<AuthenticatedUser> {
-    const request: BackendLoginRequest = {
-      p_email: credentials.email,
-      p_password: credentials.password,
-    };
+  get accessToken(): string | null {
+    const session = this.session();
+    if (!session || Date.parse(session.expiresAt) <= Date.now()) {
+      this.clearSession();
+      return null;
+    }
+    return session.token;
+  }
 
-    return this.http.post<BackendLoginResponse>(this.loginUrl, request).pipe(
-      map((response) => this.parseResponse(response)),
-      tap((user) => this.saveUser(user)),
-      catchError((error: unknown) => this.normalizeError(error)),
+  hasPermission(permission: string): boolean {
+    return this.user()?.permissions?.includes(permission) ?? false;
+  }
+
+  isAdmin(): boolean {
+    return this.user()?.roles?.includes('admin') ?? false;
+  }
+
+  login(credentials: LoginCredentials): Observable<AuthenticatedUser> {
+    return this.http.post<BackendLoginResponse>('/api/auth/login', {
+      p_email: credentials.email, p_password: credentials.password,
+    }).pipe(
+      map((response) => {
+        if (!response?.token || !response.cliente?.id || !response.cliente.nombre
+          || !Number.isFinite(Date.parse(response.expires_at)) || Date.parse(response.expires_at) <= Date.now()) {
+          throw new AuthError('unexpected-response');
+        }
+        const user: AuthenticatedUser = {
+          id: response.cliente.id, name: response.cliente.nombre, email: response.cliente.email,
+          roles: response.cliente.roles ?? [], permissions: response.cliente.permissions ?? [],
+        };
+        this.saveSession({ token: response.token, expiresAt: response.expires_at, user });
+        return user;
+      }),
+      catchError((error: unknown) => {
+        this.clearSession();
+        if (error instanceof AuthError) return throwError(() => error);
+        const reason = error instanceof HttpErrorResponse && error.status === 401
+          ? 'invalid-credentials'
+          : error instanceof HttpErrorResponse && error.status === 0
+            ? 'server-unavailable' : 'unexpected-response';
+        return throwError(() => new AuthError(reason));
+      }),
+    );
+  }
+
+  validateSession(): Observable<boolean> {
+    if (!this.accessToken) return of(false);
+    return this.http.get<AuthenticatedUser>('/api/user').pipe(
+      tap((user) => {
+        const session = this.session();
+        if (session) this.saveSession({ ...session, user });
+      }),
+      map(() => true),
     );
   }
 
   logout(): void {
+    const token = this.accessToken;
+    this.clearSession();
+    if (token) {
+      this.http.post('/api/auth/logout', {}, {
+        headers: new HttpHeaders({ Authorization: `Bearer ${token}` }),
+      }).subscribe({ error: () => undefined });
+    }
+  }
+
+  clearSession(): void {
+    this.session.set(null);
     this.user.set(null);
-    sessionStorage.removeItem(this.userNameStorageKey);
-    sessionStorage.removeItem(this.userIdStorageKey);
-    sessionStorage.removeItem(this.userEmailStorageKey);
+    sessionStorage.removeItem(this.storageKey);
+    for (const field of ['name', 'id', 'email']) {
+      sessionStorage.removeItem(`sistema-frutas.authenticated-user-${field}`);
+    }
   }
 
   updateCurrentUser(user: Pick<AuthenticatedUser, 'name' | 'email'>): void {
-    const current = this.user();
-    if (!current) return;
-    this.saveUser({ ...current, ...user });
+    const session = this.session();
+    if (session) this.saveSession({ ...session, user: { ...session.user, ...user } });
   }
 
-  private parseResponse(response: any): AuthenticatedUser {
-    if (response && response.token && response.cliente) {
-      const cliente = response.cliente as BackendUser;
-      const id = Number(cliente.id);
-      return {
-        name: String(cliente.nombre ?? ''),
-        ...(Number.isFinite(id) ? { id } : {}),
-        ...((cliente.email ?? cliente.correo) ? { email: String(cliente.email ?? cliente.correo) } : {}),
-      };
-    }
-    if (response && response.mensaje) {
-      throw new AuthError('invalid-credentials');
-    }
-
-    throw new AuthError('unexpected-response');
+  private saveSession(session: AuthSession): void {
+    this.session.set(session);
+    this.user.set(session.user);
+    sessionStorage.setItem(this.storageKey, JSON.stringify(session));
   }
 
-  private normalizeError(error: unknown): Observable<never> {
-    if (error instanceof AuthError) {
-      return throwError(() => error);
-    }
-
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return throwError(() => new AuthError('server-unavailable'));
-      }
-
-      if (error.status === 401) {
-        return throwError(() => new AuthError('invalid-credentials'));
-      }
-    }
-
-    return throwError(() => new AuthError('unexpected-response'));
-  }
-
-  private saveUser(user: AuthenticatedUser): void {
-    this.user.set(user);
-    sessionStorage.setItem(this.userNameStorageKey, user.name);
-    if (user.id !== undefined) sessionStorage.setItem(this.userIdStorageKey, String(user.id));
-    if (user.email) sessionStorage.setItem(this.userEmailStorageKey, user.email);
-  }
-
-  private restoreUser(): AuthenticatedUser | null {
-    const name = sessionStorage.getItem(this.userNameStorageKey)?.trim();
-    if (!name) return null;
-    const id = Number(sessionStorage.getItem(this.userIdStorageKey));
-    const email = sessionStorage.getItem(this.userEmailStorageKey)?.trim();
-    return { name, ...(Number.isFinite(id) ? { id } : {}), ...(email ? { email } : {}) };
+  private restoreSession(): AuthSession | null {
+    try {
+      const session = JSON.parse(sessionStorage.getItem(this.storageKey) ?? 'null') as AuthSession | null;
+      if (session?.token && typeof session.token === 'string' && session.user?.id
+        && session.user.name && Date.parse(session.expiresAt) > Date.now()) return session;
+    } catch {}
+    sessionStorage.removeItem(this.storageKey);
+    return null;
   }
 }

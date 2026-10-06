@@ -89,7 +89,7 @@ export class OrdersPage {
   });
   private readonly appliedCode = signal('');
 
-  protected readonly canChangeOrderStatus = computed(() => Number.isFinite(this.authService.currentUser()?.id));
+  protected readonly canChangeOrderStatus = computed(() => this.authService.hasPermission('delete-compra'));
 
   protected readonly filteredOrders = computed(() => {
     const filters = this.appliedFilters();

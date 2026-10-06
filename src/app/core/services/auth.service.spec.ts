@@ -1,113 +1,93 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-
-import { AuthError } from '../models/auth.models';
+import { provideRouter, Router } from '@angular/router';
+import { authInterceptor } from '../auth.interceptor';
 import { AuthService } from './auth.service';
 
-describe('AuthService', () => {
+describe('Sesión de API', () => {
   let service: AuthService;
-  let httpTesting: HttpTestingController;
+  let http: HttpTestingController;
+  const token = 'test-token';
+  const response = () => ({
+    token, expires_at: new Date(Date.now() + 3600000).toISOString(),
+    cliente: { id: 1, nombre: 'Prueba', email: 'test@example.invalid', roles: ['viewer'], permissions: ['read-compra'] },
+  });
 
   beforeEach(() => {
-    sessionStorage.removeItem('sistema-frutas.authenticated-user-name');
-
-    TestBed.configureTestingModule({
-      providers: [AuthService, provideHttpClient(), provideHttpClientTesting()],
-    });
-
+    sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [
+      provideRouter([]), provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(),
+    ] });
     service = TestBed.inject(AuthService);
-    httpTesting = TestBed.inject(HttpTestingController);
+    http = TestBed.inject(HttpTestingController);
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   });
 
-  afterEach(() => {
-    httpTesting.verify();
-    sessionStorage.removeItem('sistema-frutas.authenticated-user-name');
+  afterEach(() => { http.verify(); sessionStorage.clear(); });
+
+  function login(): void {
+    service.login({ email: 'test@example.invalid', password: 'password' }).subscribe();
+    const request = http.expectOne('/api/auth/login');
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush(response());
+  }
+
+  it('envía el token en las consultas protegidas', () => {
+    login();
+    service.validateSession().subscribe();
+    const request = http.expectOne('/api/user');
+    expect(request.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    request.flush({ id: 1, name: 'Prueba', roles: ['viewer'], permissions: ['read-compra'] });
+    expect(service.hasPermission('read-compra')).toBe(true);
+    expect(service.isAdmin()).toBe(false);
   });
 
-  it('debe enviar las credenciales esperadas por el backend', () => {
-    let userName = '';
-
-    service.login({ email: 'test@example.com', password: 'password' }).subscribe((user) => {
-      userName = user.name;
-    });
-
-    const request = httpTesting.expectOne('/api/auth/login');
-
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({
-      p_email: 'test@example.com',
-      p_password: 'password',
-    });
-
-    request.flush([{ nombre: 'Test User', password_hash: 'not-exposed' }]);
-
-    expect(userName).toBe('Test User');
-    expect(service.currentUser()?.name).toBe('Test User');
-    expect(sessionStorage.getItem('sistema-frutas.authenticated-user-name')).toBe('Test User');
-  });
-
-  it('debe limpiar el usuario al cerrar la sesión', () => {
-    service.login({ email: 'test@example.com', password: 'password' }).subscribe();
-
-    httpTesting.expectOne('/api/auth/login').flush([{ nombre: 'Test User' }]);
+  it('revoca el token al cerrar sesión y limpia el almacenamiento', () => {
+    login();
     service.logout();
-
+    const request = http.expectOne('/api/auth/logout');
+    expect(request.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    request.flush(null, { status: 204, statusText: 'No Content' });
     expect(service.currentUser()).toBeNull();
-    expect(sessionStorage.getItem('sistema-frutas.authenticated-user-name')).toBeNull();
+    expect(sessionStorage.getItem('sistema-frutas.auth-session')).toBeNull();
   });
 
-  it('debe normalizar una respuesta de credenciales incorrectas', () => {
-    let receivedError: unknown;
-
-    service.login({ email: 'test@example.com', password: 'incorrect' }).subscribe({
-      error: (error: unknown) => {
-        receivedError = error;
-      },
-    });
-
-    httpTesting.expectOne('/api/auth/login').flush({
-      mensaje: 'error al iniciar',
-      error: '100',
-    });
-
-    expect(receivedError).toBeInstanceOf(AuthError);
-    expect((receivedError as AuthError).reason).toBe('invalid-credentials');
+  it('descarta la sesión ante un 401 y solicita el login', () => {
+    login();
+    service.validateSession().subscribe({ error: () => undefined });
+    http.expectOne('/api/user').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(service.accessToken).toBeNull();
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login');
   });
 
-  it('debe informar cuando el backend no está disponible', () => {
-    let receivedError: unknown;
-
-    service.login({ email: 'test@example.com', password: 'password' }).subscribe({
-      error: (error: unknown) => {
-        receivedError = error;
-      },
-    });
-
-    httpTesting.expectOne('/api/auth/login').error(new ProgressEvent('network error'));
-
-    expect(receivedError).toBeInstanceOf(AuthError);
-    expect((receivedError as AuthError).reason).toBe('server-unavailable');
-  });
-});
-
-describe('AuthService con una sesión local existente', () => {
-  beforeEach(() => {
-    sessionStorage.setItem('sistema-frutas.authenticated-user-name', 'Test User');
-
-    TestBed.configureTestingModule({
-      providers: [AuthService, provideHttpClient(), provideHttpClientTesting()],
-    });
+  it('no acepta el nombre almacenado sin token como sesión', () => {
+    sessionStorage.setItem('sistema-frutas.authenticated-user-name', 'Prueba');
+    expect(service.currentUser()).toBeNull();
+    expect(service.accessToken).toBeNull();
   });
 
-  afterEach(() => {
-    TestBed.inject(HttpTestingController).verify();
-    sessionStorage.removeItem('sistema-frutas.authenticated-user-name');
+  it('rechaza respuestas de login sin vencimiento', () => {
+    let rejected = false;
+    service.login({ email: 'test@example.invalid', password: 'password' }).subscribe({ error: () => { rejected = true; } });
+    http.expectOne('/api/auth/login').flush({ token, cliente: response().cliente });
+    expect(rejected).toBe(true);
+    expect(service.accessToken).toBeNull();
   });
 
-  it('debe recuperar el nombre del usuario al recargar la aplicación', () => {
-    const service = TestBed.inject(AuthService);
+  it('no envía el token a dominios externos', () => {
+    login();
+    TestBed.inject(HttpClient).get('https://example.invalid/catalog').subscribe();
+    const request = http.expectOne('https://example.invalid/catalog');
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({});
+  });
 
-    expect(service.currentUser()?.name).toBe('Test User');
+  it('conserva la sesión cuando una operación responde 403', () => {
+    login();
+    TestBed.inject(HttpClient).post('/api/compra/store', {}).subscribe({ error: () => undefined });
+    http.expectOne('/api/compra/store').flush({}, { status: 403, statusText: 'Forbidden' });
+    expect(service.accessToken).toBe(token);
+    expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
   });
 });

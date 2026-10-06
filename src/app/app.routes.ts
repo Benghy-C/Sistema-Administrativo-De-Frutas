@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -10,6 +11,7 @@ export const routes: Routes = [
     path: '',
     loadComponent: () =>
       import('./layout/admin-layout/admin-layout').then((component) => component.AdminLayout),
+    canActivateChild: [authGuard],
     children: [
       {
         path: 'caja',
@@ -18,20 +20,23 @@ export const routes: Routes = [
       },
       {
         path: 'caja/pedidos/nuevo',
+        data: { permission: 'create-compra' },
         loadComponent: () =>
           import('./features/cash/new-order/new-order-page').then(
             (component) => component.NewOrderPage,
           ),
       },
-      { path: 'caja/envios/nuevo', loadComponent: () => import('./features/cash/new-shipment/new-shipment-page').then((component) => component.NewShipmentPage) },
+      { path: 'caja/envios/nuevo', data: { permission: 'create-venta' }, loadComponent: () => import('./features/cash/new-shipment/new-shipment-page').then((component) => component.NewShipmentPage) },
       {
         path: 'caja/pedidos',
+        data: { permission: 'read-compra' },
         pathMatch: 'full',
         loadComponent: () =>
           import('./features/cash/orders/orders-page').then((component) => component.OrdersPage),
       },
       {
         path: 'camara-maduracion',
+        data: { permission: 'read-camara' },
         loadComponent: () =>
           import('./features/maturation-chamber/maturation-chamber-page/maturation-chamber-page').then(
             (component) => component.MaturationChamberPageComponent 
@@ -39,6 +44,7 @@ export const routes: Routes = [
       },
       {
         path: 'caja-chica',
+        data: { permission: 'read-caja' },
         loadComponent: () =>
           import('./features/petty-cash/petty-cash-page').then(
             (component) => component.PettyCashPage,
@@ -46,6 +52,7 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
+        data: { permission: 'read-dashboard' },
         loadComponent: () =>
           import('./features/dashboard/dashboard-page/dashboard-page').then(
             (component) => component.DashboardPage,
@@ -53,6 +60,7 @@ export const routes: Routes = [
       },
       {
         path: 'administracion',
+        data: { admin: true },
         loadComponent: () =>
           import('./features/administration/administration-page').then(
             (component) => component.AdministrationPage,
