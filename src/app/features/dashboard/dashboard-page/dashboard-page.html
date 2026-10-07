@@ -1,54 +1,33 @@
 <main class="admin-page dashboard-page" aria-labelledby="dashboard-title">
-  <header class="page-heading">
-    <div>
-      <h1 id="dashboard-title">Dashboard Analítico</h1>
-      <p>Vista general de rendimiento y métricas clave (Datos de ejemplo).</p>
-    </div>
-  </header>
-
+  <header class="page-heading"><div><h1 id="dashboard-title">Dashboard analítico</h1><p>Ventas, calidad y gastos en una sola vista.</p></div></header>
+  <section class="dashboard-metrics" aria-label="Resumen del dashboard">
+    <article class="metric metric--green"><h2>Ventas acumuladas</h2><strong>{{ formatMoney(salesTotal) }}</strong><p>Enero a diciembre</p></article>
+    <article class="metric metric--terracotta"><h2>Pérdidas acumuladas</h2><strong>{{ formatMoney(lossTotal) }}</strong><p>Enero a diciembre</p></article>
+    <article class="metric metric--sand"><h2>Cajas vendidas</h2><strong>{{ formatNumber(qualityTotal) }} <span>cajas</span></strong><p>Calidades A, B y C</p></article>
+    <article class="metric metric--green"><h2>Cajas recibidas</h2><strong>{{ formatNumber(suppliedTotal) }} <span>cajas</span></strong><p>Proveedores A y B · Abril a septiembre</p></article>
+  </section>
   <div class="dashboard-grid">
-    <!-- Gráfico 1: Barras -->
-    <section class="dashboard-card">
-      <div class="chart-container">
-        <canvas baseChart 
-          [data]="barChartData" 
-          [options]="barChartOptions" 
-          [type]="barChartType">
-        </canvas>
-      </div>
+    <section class="dashboard-card" aria-labelledby="sales-title">
+      <header class="card-heading"><div><h2 id="sales-title">Ventas y pérdidas</h2><p>Evolución mensual en soles</p></div><span class="period-label">Ene — Dic</span></header>
+      <div class="chart-legend" aria-hidden="true"><span><i class="dot dot--green"></i>Ventas</span><span><i class="dot dot--terracotta"></i>Pérdidas</span></div>
+      <div class="chart-container"><canvas baseChart [data]="barChartData" [options]="barChartOptions" [type]="barChartType" role="img" aria-label="Ventas y pérdidas por mes. Las cifras están disponibles en Ver datos."></canvas></div>
+      <details class="chart-data"><summary>Ver datos mensuales</summary><div class="data-scroll"><table><caption class="visually-hidden">Ventas y pérdidas por mes en soles</caption><thead><tr><th scope="col">Mes</th><th scope="col">Ventas</th><th scope="col">Pérdidas</th></tr></thead><tbody>@for (row of monthlyRows; track row.label) {<tr><th scope="row">{{ row.label }}</th><td>{{ formatMoney(row.sales) }}</td><td>{{ formatMoney(row.losses) }}</td></tr>}</tbody></table></div></details>
     </section>
-
-    <!-- Gráfico 2: Doughnut -->
-    <section class="dashboard-card">
-      <div class="chart-container">
-        <canvas baseChart 
-          [data]="doughnutChartData" 
-          [options]="doughnutChartOptions" 
-          [type]="doughnutChartType">
-        </canvas>
-      </div>
+    <section class="dashboard-card" aria-labelledby="quality-title">
+      <header class="card-heading"><div><h2 id="quality-title">Calidad vendida</h2><p>Distribución de las cajas de plátano</p></div></header>
+      <div class="chart-container chart-container--round"><canvas baseChart [data]="doughnutChartData" [options]="doughnutChartOptions" [plugins]="doughnutPlugins" [type]="doughnutChartType" role="img" aria-label="Distribución de calidad vendida. Las cantidades aparecen debajo del gráfico."></canvas></div>
+      <ul class="distribution-list" aria-label="Cajas vendidas por calidad">@for (row of qualityRows; track row.label; let index = $index) {<li><span><i class="dot" [class.dot--green]="index === 0" [class.dot--terracotta]="index === 1" [class.dot--sand]="index === 2" aria-hidden="true"></i>{{ row.label }}</span><strong>{{ formatNumber(row.value) }} <small>cajas</small></strong><span class="distribution-percentage">{{ row.percentage }}%</span></li>}</ul>
     </section>
-
-    <!-- Gráfico 3: Líneas -->
-    <section class="dashboard-card">
-      <div class="chart-container">
-        <canvas baseChart 
-          [data]="lineChartData" 
-          [options]="lineChartOptions" 
-          [type]="lineChartType">
-        </canvas>
-      </div>
+    <section class="dashboard-card" aria-labelledby="suppliers-title">
+      <header class="card-heading"><div><h2 id="suppliers-title">Cajas por proveedor</h2><p>Comparación de los últimos seis meses</p></div><span class="period-label">Abr — Sep</span></header>
+      <div class="chart-legend" aria-hidden="true"><span><i class="dot dot--green"></i>Proveedor A</span><span><i class="dot dot--sand"></i>Proveedor B</span></div>
+      <div class="chart-container"><canvas baseChart [data]="lineChartData" [options]="lineChartOptions" [type]="lineChartType" role="img" aria-label="Cajas recibidas de los proveedores A y B. Las cifras están disponibles en Ver datos."></canvas></div>
+      <details class="chart-data"><summary>Ver datos por proveedor</summary><div class="data-scroll"><table><caption class="visually-hidden">Cajas recibidas por proveedor y mes</caption><thead><tr><th scope="col">Mes</th><th scope="col">Proveedor A</th><th scope="col">Proveedor B</th></tr></thead><tbody>@for (row of supplierRows; track row.label) {<tr><th scope="row">{{ row.label }}</th><td>{{ formatNumber(row.a) }}</td><td>{{ formatNumber(row.b) }}</td></tr>}</tbody></table></div></details>
     </section>
-
-    <!-- Gráfico 4: Pie -->
-    <section class="dashboard-card">
-      <div class="chart-container">
-        <canvas baseChart 
-          [data]="pieChartData" 
-          [options]="pieChartOptions" 
-          [type]="pieChartType">
-        </canvas>
-      </div>
+    <section class="dashboard-card" aria-labelledby="expenses-chart-title">
+      <header class="card-heading"><div><h2 id="expenses-chart-title">Gastos de caja chica</h2><p>Participación de cada tipo de gasto</p></div></header>
+      <div class="chart-container chart-container--round"><canvas baseChart [data]="pieChartData" [options]="pieChartOptions" [type]="pieChartType" role="img" aria-label="Distribución de gastos de caja chica. Los porcentajes aparecen debajo del gráfico."></canvas></div>
+      <ul class="distribution-list" aria-label="Distribución porcentual de gastos">@for (row of expenseRows; track row.label; let index = $index) {<li><span><i class="dot" [class.dot--green]="index === 0" [class.dot--terracotta]="index === 1" [class.dot--sand]="index === 2" [class.dot--muted]="index === 3" aria-hidden="true"></i>{{ row.label }}</span><strong>{{ row.value }}%</strong></li>}</ul>
     </section>
   </div>
 </main>

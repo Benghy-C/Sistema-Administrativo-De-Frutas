@@ -48,6 +48,9 @@ function render(nodes, variant, tab) {
       }
       case 'ForLoopBlock': {
         const expression = node.expression.source;
+        if (variant === 'dashboard' && ['qualityRows', 'expenseRows'].includes(expression)) {
+          return Array.from({ length: expression === 'qualityRows' ? 3 : 4 }, () => render(node.children, variant, tab)).join('');
+        }
         if (/Providers\(|Clients\(|Users\(|Expenses\(|Lots\(/.test(expression) && !/filteredProviderOptions/.test(expression)) {
           return Array.from({ length: 5 }, () => render(node.children, variant, tab)).join('');
         }
