@@ -40,6 +40,19 @@ Cambios que requieren autorización:
 
 La compilación de producción pasa. Las pruebas de sesión, precarga, recuperación de rutas y lecturas pasan: veinte pruebas. Cubren separación entre sesiones, vencimiento de catálogos, invalidación tras modificaciones, reintentos, permisos y protección de formularios ante una recarga.
 
+Se publicó el commit `f1adb4f` y se confirmó que Vercel sirve `main-VW5RUZKD.js`. Después se comprobaron Pedidos, edición y Caja Chica con la misma sesión:
+
+| Operación en la versión nueva | Primera muestra | Segunda muestra |
+| --- | ---: | ---: |
+| Cargar Pedidos hasta mostrar un registro real | 6.687 ms | 2.442 ms |
+| Abrir la pantalla de edición | 514 ms | 200 ms |
+| Abrir edición hasta mostrar los datos reales | 2.499 ms | 2.170 ms |
+| Abrir Caja Chica hasta finalizar la carga | 2.200 ms | No medido |
+
+La apertura de la pantalla de edición responde antes, pero la consulta de datos sigue tomando alrededor de dos segundos en estas muestras. La primera carga de la nueva versión también fue más lenta; estas mediciones no demuestran una reducción estable del tiempo total de todos los endpoints. La siguiente mejora debe basarse en los tiempos de Laravel y SQL, no en ocultar la carga ni conservar datos financieros anteriores.
+
+Ambas pestañas quedaron en Pedidos. No se guardó ninguna compra ni gasto durante la verificación.
+
 ## Documentación consultada
 
 - [Angular: estrategias de precarga](https://angular.dev/guide/routing/customizing-route-behavior).
