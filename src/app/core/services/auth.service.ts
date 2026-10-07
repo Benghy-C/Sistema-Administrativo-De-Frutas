@@ -5,6 +5,7 @@ import { AuthenticatedUser, AuthError, LoginCredentials } from '../models/auth.m
 import { DOCUMENT } from '@angular/common';
 import { InitialOrders, InitialOrdersService } from './initial-orders.service';
 import { InitialEditorService } from './initial-editor.service';
+import { ReadRequestCache } from './read-request-cache.service';
 
 interface AuthSession {
   token: string;
@@ -24,6 +25,7 @@ export class AuthService {
   private readonly document = inject(DOCUMENT);
   private readonly initialOrders = inject(InitialOrdersService);
   private readonly initialEditor = inject(InitialEditorService);
+  private readonly readCache = inject(ReadRequestCache);
   private readonly storageKey = 'sistema-frutas.auth-session';
   private readonly session = signal<AuthSession | null>(this.restoreSession());
   private readonly user = signal<AuthenticatedUser | null>(this.session()?.user ?? null);
@@ -130,6 +132,7 @@ export class AuthService {
   }
 
   clearSession(): void {
+    this.readCache.setSession(null);
     this.initialOrders.clear();
     this.initialEditor.clear();
     this.session.set(null);
