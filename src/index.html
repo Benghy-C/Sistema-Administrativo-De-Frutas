@@ -8,8 +8,31 @@
     <link rel="icon" type="image/png" sizes="512x512" href="favicon.png" />
     <link rel="alternate icon" type="image/x-icon" href="favicon.ico" />
     <link rel="apple-touch-icon" href="favicon.png" />
+    <style>
+      #app-startup {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 1rem;
+        margin: 0;
+        background: #f8f8f6;
+        color: #35412f;
+        font: 1rem 'Segoe UI', sans-serif;
+        text-align: center;
+      }
+      #app-startup img { width: 4rem; height: 4rem; margin-inline: auto; }
+      #app-startup p { margin: 0; }
+      #app-startup a { color: #ad5137; }
+    </style>
   </head>
   <body>
+    <div id="app-startup" role="status" aria-live="polite">
+      <img src="favicon.png" alt="" width="64" height="64" />
+      <p id="app-startup-message">Abriendo el sistema…</p>
+      <a id="app-startup-retry" href="" hidden>Recargar página</a>
+      <noscript>Activa JavaScript para usar el sistema.</noscript>
+    </div>
     <app-root></app-root>
   </body>
 </html>

@@ -1,17 +1,18 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from './core/auth.interceptor';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
-
-import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
+import { AuthService } from './core/services/auth.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(withInterceptors([authInterceptor])),
+    provideAppInitializer(() => {
+      inject(AuthService).ensureSession().subscribe({ error: () => undefined });
+    }),
     provideRouter(routes),
-    provideCharts(withDefaultRegisterables())
   ],
 };
