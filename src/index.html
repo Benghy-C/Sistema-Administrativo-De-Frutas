@@ -9,45 +9,596 @@
     <link rel="alternate icon" type="image/x-icon" href="favicon.ico" />
     <link rel="apple-touch-icon" href="favicon.png" />
     <style>
+      /* Critical layout: visible before Angular and its styles finish loading. */
       #app-startup {
+        --startup-border: color-mix(in srgb, #5e7254 28%, white);
+        --startup-gutter: clamp(1rem, 1.5vw, 2rem);
+        --startup-gap: 1.25rem;
+        --startup-summary-padding: 1rem 1.15rem;
+        --startup-cell-padding: 0.72rem 1.25rem;
+        --startup-footer-padding: 0.9rem 1.25rem;
         position: fixed;
         inset: 0;
         z-index: 20;
+        overflow: auto;
         display: grid;
-        grid-template-columns: 15.75rem 1fr;
+        grid-template-columns: 16rem minmax(0, 1fr);
         margin: 0;
         background: #f8f8f6;
         color: #35412f;
-        font: 1rem 'Segoe UI', sans-serif;
+        font:
+          1rem Inter,
+          'Segoe UI Variable',
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
       }
-      .startup-sidebar { background: #607354; padding: 2rem 1rem; }
-      .startup-sidebar img { display: block; width: 5.25rem; height: 5.25rem; border-radius: 12px; margin: 0 auto 3rem; }
-      .startup-sidebar span { display: block; height: 2.75rem; margin: 1rem 0; border-radius: 8px; background: #ffffff18; }
-      .startup-header { height: 4.5rem; background: white; border-bottom: 1px solid #e0e4dc; }
-      .startup-content { padding: 2rem; }
-      .startup-title { width: 11rem; height: 1.75rem; margin-bottom: 2rem; background: #e5e9e1; border-radius: 5px; }
-      .startup-panel { background: white; border: 1px solid #dfe4da; border-radius: 14px; padding: 1.5rem; margin-bottom: 1.25rem; }
-      .startup-fields { display: flex; gap: 1rem; }
-      .startup-fields span { flex: 1; height: 3rem; background: #eff2eb; border-radius: 5px; }
-      .startup-row { height: 3.25rem; border-bottom: 1px solid #eef0eb; }
-      #app-startup-message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-      #app-startup-retry { display: none; }
-      #app-startup a { color: #ad5137; }
-      #app-startup[data-error] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
-      #app-startup[data-error] .startup-sidebar, #app-startup[data-error] .startup-main { display: none; }
-      #app-startup[data-error] #app-startup-message { position: static; width: auto; height: auto; clip-path: none; }
-      #app-startup[data-error] #app-startup-retry:not([hidden]) { display: block; }
-      @media (max-width: 760px) { #app-startup { grid-template-columns: 1fr; } .startup-sidebar { display: none; } .startup-content { padding: 1rem; } }
+      #app-startup,
+      #app-startup * {
+        box-sizing: border-box;
+      }
+      .startup-bar {
+        display: block;
+        border-radius: 0.25rem;
+        background: color-mix(in srgb, #5e7254 8%, white);
+      }
+      .startup-sidebar {
+        background: #5e7254;
+        padding: 2rem 1rem 1.5rem;
+      }
+      .startup-brand {
+        display: grid;
+        justify-items: center;
+        gap: 0.8rem;
+        margin-bottom: 2.5rem;
+      }
+      .startup-logo {
+        display: grid;
+        place-items: center;
+        width: 5.2rem;
+        height: 5.2rem;
+        border-radius: 0.75rem;
+        background: white;
+      }
+      .startup-logo img {
+        width: 3.15rem;
+        height: 3.9rem;
+        object-fit: contain;
+      }
+      .startup-brand > span {
+        width: 7rem;
+        height: 1.6rem;
+        background: #ffffff26;
+      }
+      .startup-navigation {
+        display: grid;
+        gap: 0.45rem;
+      }
+      .startup-navigation > span {
+        height: 3rem;
+        border-radius: 0.625rem;
+        background: #ffffff18;
+      }
+      .startup-main {
+        min-width: 0;
+      }
+      .startup-header {
+        display: flex;
+        min-height: 4.25rem;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.7rem;
+        padding: 0.75rem var(--startup-gutter);
+        background: white;
+        border-bottom: 1px solid var(--startup-border);
+      }
+      .startup-avatar {
+        width: 2.5rem;
+        height: 2.5rem;
+        margin-block: 0.2rem;
+        border-radius: 50%;
+      }
+      .startup-account {
+        width: 6rem;
+        height: 1rem;
+      }
+      .startup-menu { display: none; width: 2.75rem; height: 2.75rem; margin-right: auto; border: 1px solid var(--startup-border); border-radius: .5rem; }
+      .startup-content {
+        padding: clamp(1.25rem, 2vw, 2rem) var(--startup-gutter);
+      }
+      .startup-page {
+        width: min(100%, 110rem);
+        margin-inline: auto;
+      }
+      .startup-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        margin-bottom: var(--startup-gap);
+      }
+      .startup-heading-copy {
+        width: min(22rem, 100%);
+        display: grid;
+        gap: 0.45rem;
+      }
+      .startup-title {
+        width: 8rem;
+        height: 2.0125rem;
+      }
+      .startup-subtitle {
+        width: min(22rem, 100%);
+        height: 1.425rem;
+      }
+      .startup-button {
+        width: 9.25rem;
+        height: 2.75rem;
+        border-radius: 0.625rem;
+      }
+      .startup-panel {
+        background: white;
+        border: 1px solid var(--startup-border);
+        border-radius: 0.75rem;
+      }
+      .startup-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: var(--startup-gap);
+      }
+      .startup-card {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.85rem;
+        padding: var(--startup-summary-padding);
+      }
+      .startup-card-icon {
+        width: 2.75rem;
+        height: 2.75rem;
+        flex: 0 0 auto;
+        border-radius: 0.5rem;
+      }
+      .startup-card-copy {
+        display: grid;
+        gap: 0.25rem;
+      }
+      .startup-card-copy > span {
+        width: 6.9rem;
+        height: 1.05rem;
+      }
+      .startup-card:nth-child(2) .startup-card-copy > span {
+        width: 5.35rem;
+      }
+      .startup-card:nth-child(3) .startup-card-copy > span {
+        width: 3.55rem;
+      }
+      .startup-card-copy > strong {
+        width: 1.75rem;
+        height: 1.5rem;
+      }
+      .startup-orders {
+        display: none;
+      }
+      #app-startup[data-page='orders'] .startup-orders {
+        display: flex;
+      }
+      .startup-tabs {
+        gap: 0.25rem;
+        height: 2.8rem;
+        margin-bottom: 1rem;
+        border-bottom: 1px solid var(--startup-border);
+        align-items: center;
+      }
+      .startup-tabs > span {
+        width: 5.25rem;
+        height: 1rem;
+        margin-inline: 0.5rem;
+      }
+      #app-startup[data-page='orders'] .startup-filters {
+        display: grid;
+      }
+      .startup-filters {
+        grid-template-columns: repeat(3, minmax(10rem, 1fr)) auto auto;
+        align-items: end;
+        gap: 1rem;
+        padding: 1.15rem;
+        margin-bottom: var(--startup-gap);
+      }
+      .startup-field {
+        display: grid;
+        gap: 0.45rem;
+        min-width: 0;
+      }
+      .startup-field > span {
+        width: 6rem;
+        height: 1.05rem;
+      }
+      .startup-field > strong {
+        height: 2.75rem;
+        border: 1px solid var(--startup-border);
+        border-radius: 0.5rem;
+      }
+      .startup-filters > .startup-button {
+        width: 4.4rem;
+      }
+      .startup-filters > .startup-button:last-child {
+        width: 8.45rem;
+      }
+      .startup-list {
+        overflow: hidden;
+      }
+      .startup-list-heading {
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.25rem;
+      }
+      .startup-list-heading > div {
+        display: grid;
+        gap: 0.25rem;
+      }
+      .startup-list-heading > div > span {
+        width: 9rem;
+        height: 1.3rem;
+      }
+      .startup-list-heading > div > strong {
+        width: 6rem;
+        height: 1.05rem;
+      }
+      .startup-search {
+        width: 20rem;
+        max-width: 100%;
+        height: 2.75rem;
+        border: 1px solid var(--startup-border);
+        border-radius: 0.5rem;
+      }
+      .startup-table-heading,
+      .startup-row {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 1rem;
+        align-items: center;
+        padding: var(--startup-cell-padding);
+        border-top: 1px solid var(--startup-border);
+      }
+      .startup-table-heading {
+        background: color-mix(in srgb, #5e7254 4%, white);
+      }
+      .startup-table-heading > span {
+        height: 1rem;
+        width: 62%;
+        justify-self: center;
+      }
+      .startup-row > span {
+        display: grid;
+        align-items: center;
+        height: 2.75rem;
+      }
+      .startup-row > span::before {
+        content: '';
+        display: block;
+        width: 78%;
+        height: 0.78rem;
+        border-radius: 0.2rem;
+        background: color-mix(in srgb, #5e7254 4%, white);
+      }
+      .startup-pagination {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.35rem;
+        padding: var(--startup-footer-padding);
+        border-top: 1px solid var(--startup-border);
+      }
+      .startup-pagination > span {
+        width: 2.25rem;
+        height: 2.25rem;
+        border: 1px solid var(--startup-border);
+        border-radius: 0.45rem;
+      }
+      .startup-mobile-sort {
+        display: none;
+      }
+      #app-startup-message {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      #app-startup-retry {
+        display: none;
+      }
+      #app-startup a {
+        color: #ad5137;
+      }
+      #app-startup[data-error] {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        padding: 1rem;
+        text-align: center;
+      }
+      #app-startup[data-error] .startup-sidebar,
+      #app-startup[data-error] .startup-main {
+        display: none;
+      }
+      #app-startup[data-error] #app-startup-message {
+        position: static;
+        width: auto;
+        height: auto;
+        clip-path: none;
+      }
+      #app-startup[data-error] #app-startup-retry:not([hidden]) {
+        display: block;
+      }
+      @media (min-width: 64.0625rem) and (min-height: 60.0625rem) {
+        .startup-main {
+          display: grid;
+          grid-template-rows: auto minmax(0, 1fr);
+          height: 100dvh;
+        }
+        .startup-content {
+          overflow-y: auto;
+          scrollbar-gutter: stable;
+        }
+      }
+      @media (min-width: 64.0625rem) and (min-height: 60.0625rem) and (max-height: 75rem) {
+        .startup-content {
+          padding-block: 1rem;
+        }
+      }
+      @media (min-width: 64.0625rem) and (max-height: 60rem) {
+        #app-startup {
+          --startup-gap: 0.85rem;
+          --startup-summary-padding: 0.75rem 1.15rem;
+          --startup-cell-padding: 0.58rem 1.25rem;
+          --startup-footer-padding: 0.7rem 1.25rem;
+        }
+        .startup-header {
+          min-height: 3.75rem;
+          padding-block: 0.5rem;
+        }
+        .startup-content {
+          padding-block: 1rem;
+        }
+        .startup-tabs {
+          margin-bottom: 0.75rem;
+        }
+        .startup-filters {
+          gap: 0.75rem;
+          padding: 0.9rem;
+        }
+        .startup-list-heading {
+          padding-block: 0.8rem;
+        }
+      }
+      @media (min-width: 64.0625rem) and (max-height: 50rem) {
+        #app-startup {
+          --startup-gap: 0.65rem;
+          --startup-cell-padding: 0.2rem 1.25rem;
+        }
+        .startup-header {
+          min-height: 3.5rem;
+          padding-block: 0.4rem;
+        }
+        .startup-content {
+          padding-block: 0.5rem;
+        }
+        .startup-filters {
+          padding: 0.75rem;
+        }
+        .startup-list-heading {
+          padding-block: 0.5rem;
+        }
+      }
+      @media (max-width: 75rem) {
+        .startup-filters {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 64rem) {
+        .startup-menu { display: block; }
+        #app-startup {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .startup-sidebar {
+          display: none;
+        }
+      }
+      @media (max-width: 48rem) {
+        .startup-heading {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 1rem;
+        }
+        .startup-heading-copy {
+          min-width: 0;
+        }
+        .startup-heading > .startup-button {
+          width: 100%;
+        }
+        .startup-filters {
+          grid-template-columns: 1fr;
+          gap: 0.9rem;
+        }
+        .startup-filters > .startup-button,
+        .startup-filters > .startup-button:last-child {
+          width: 100%;
+        }
+        .startup-summary {
+          grid-template-columns: 1fr;
+          gap: 0.75rem;
+        }
+        .startup-card {
+          display: grid;
+          grid-template-columns: 2.75rem minmax(8rem, auto);
+        }
+        .startup-list-heading {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .startup-search {
+          width: 100%;
+        }
+        .startup-table-heading {
+          display: none;
+        }
+        .startup-mobile-sort {
+          display: grid;
+          gap: 0.4rem;
+          padding: 0.85rem 0.85rem 0;
+          border-top: 1px solid var(--startup-border);
+        }
+        .startup-mobile-sort > span {
+          width: 5rem;
+          height: 1.05rem;
+        }
+        .startup-mobile-sort > strong {
+          height: 2.75rem;
+          border: 1px solid var(--startup-border);
+          border-radius: 0.5rem;
+        }
+        .startup-rows {
+          display: grid;
+          gap: 0.75rem;
+          padding: 0.85rem;
+        }
+        .startup-row {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.85rem;
+          padding: 1rem;
+          border: 1px solid var(--startup-border);
+          border-radius: 0.625rem;
+        }
+        .startup-row > span { height: 2.2rem; }
+        .startup-row > span:nth-child(-n + 2) { height: 2.4rem; }
+        .startup-row > span:nth-child(3) { grid-column: 1 / -1; }
+        .startup-row > span:last-child { grid-column: 1 / -1; height: 3.55rem; border-top: 1px solid var(--startup-border); padding-top: .75rem; }
+        .startup-pagination {
+          justify-content: center;
+        }
+      }
+      @media (max-width: 40rem) {
+        .startup-content {
+          padding: 1.25rem 1rem 2rem;
+        }
+        .startup-header {
+          padding-inline: 1rem;
+        }
+        .startup-account {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body>
     <div id="app-startup" role="status" aria-live="polite">
-      <aside class="startup-sidebar" aria-hidden="true"><img src="favicon.png" alt="" width="84" height="84" /><span></span><span></span><span></span><span></span><span></span></aside>
-      <div class="startup-main" aria-hidden="true"><div class="startup-header"></div><div class="startup-content"><div class="startup-title"></div><div class="startup-panel startup-fields"><span></span><span></span><span></span></div><div class="startup-panel"><div class="startup-row"></div><div class="startup-row"></div><div class="startup-row"></div><div class="startup-row"></div></div></div></div>
+      <aside class="startup-sidebar" aria-hidden="true">
+        <div class="startup-brand">
+          <div class="startup-logo">
+            <img src="logo-frutas.png" alt="" width="50" height="62" />
+          </div>
+          <span class="startup-bar"></span>
+        </div>
+        <div class="startup-navigation">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </aside>
+      <div class="startup-main" aria-hidden="true">
+        <div class="startup-header">
+          <span class="startup-menu"></span>
+          <span class="startup-bar startup-avatar"></span
+          ><span class="startup-bar startup-account"></span>
+        </div>
+        <div class="startup-content">
+          <div class="startup-page">
+            <div class="startup-heading">
+              <div class="startup-heading-copy">
+                <span class="startup-bar startup-title"></span
+                ><span class="startup-orders startup-bar startup-subtitle"></span>
+              </div>
+              <span class="startup-orders startup-bar startup-button"></span>
+            </div>
+            <div class="startup-orders startup-tabs">
+              <span class="startup-bar"></span><span class="startup-bar"></span>
+            </div>
+            <div class="startup-orders startup-panel startup-filters">
+              <div class="startup-field"><span class="startup-bar"></span><strong></strong></div>
+              <div class="startup-field"><span class="startup-bar"></span><strong></strong></div>
+              <div class="startup-field"><span class="startup-bar"></span><strong></strong></div>
+              <span class="startup-bar startup-button"></span
+              ><span class="startup-bar startup-button"></span>
+            </div>
+            <div class="startup-summary">
+              <div class="startup-panel startup-card">
+                <span class="startup-bar startup-card-icon"></span>
+                <div class="startup-card-copy">
+                  <span class="startup-bar"></span><strong class="startup-bar"></strong>
+                </div>
+              </div>
+              <div class="startup-panel startup-card">
+                <span class="startup-bar startup-card-icon"></span>
+                <div class="startup-card-copy">
+                  <span class="startup-bar"></span><strong class="startup-bar"></strong>
+                </div>
+              </div>
+              <div class="startup-panel startup-card">
+                <span class="startup-bar startup-card-icon"></span>
+                <div class="startup-card-copy">
+                  <span class="startup-bar"></span><strong class="startup-bar"></strong>
+                </div>
+              </div>
+            </div>
+            <div class="startup-panel startup-list">
+              <div class="startup-orders startup-list-heading">
+                <div><span class="startup-bar"></span><strong class="startup-bar"></strong></div>
+                <span class="startup-search"></span>
+              </div>
+              <div class="startup-table-heading">
+                <span class="startup-bar"></span><span class="startup-bar"></span
+                ><span class="startup-bar"></span><span class="startup-bar"></span
+                ><span class="startup-bar"></span><span class="startup-bar"></span>
+              </div>
+              <div class="startup-mobile-sort">
+                <span class="startup-bar"></span><strong></strong>
+              </div>
+              <div class="startup-rows">
+                <div class="startup-row">
+                  <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="startup-row">
+                  <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="startup-row">
+                  <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="startup-row">
+                  <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="startup-row">
+                  <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="startup-pagination"><span></span><span></span><span></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
       <p id="app-startup-message">Cargando página</p>
       <a id="app-startup-retry" href="" hidden>Recargar página</a>
       <noscript>Activa JavaScript para usar el sistema.</noscript>
     </div>
+    <script>
+      // Match the Caja list without showing its filters on unrelated routes.
+      if (/^\/caja(?:\/pedidos)?\/?$/.test(location.pathname)) {
+        document.getElementById('app-startup').dataset.page = 'orders';
+      }
+    </script>
     <app-root></app-root>
   </body>
 </html>

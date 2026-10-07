@@ -110,7 +110,7 @@
       </header>
 
       @if (ordersLoading()) {
-        <app-table-skeleton [columns]="6" [footer]="true" label="Cargando pedidos" />
+        <app-table-skeleton [columns]="6" [footer]="true" [mobileCards]="true" label="Cargando pedidos" />
       } @else if (ordersLoadError()) {
         <div class="empty-state" role="alert"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 8v5M12 16.5h.01" /></svg><h3>No se pudieron cargar los pedidos</h3><p>Verifica la conexión con el servicio de compras e inténtalo nuevamente.</p><button class="empty-state__action" type="button" (click)="loadOrders()">Reintentar</button></div>
       } @else if (visibleOrders().length) {

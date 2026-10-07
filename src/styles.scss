@@ -43,6 +43,23 @@
   --ui-table-cell-padding: 0.72rem 1.25rem;
 }
 
+/* The loading components inherit the same compact spacing as the Caja list. */
+@media (min-width: 64.0625rem) and (max-height: 60rem) {
+  app-orders-page {
+    --summary-skeleton-margin: 0.85rem;
+    --summary-skeleton-padding: 0.75rem 1.15rem;
+    --table-skeleton-cell-padding: 0.58rem 1.25rem;
+    --table-skeleton-footer-padding: 0.7rem 1.25rem;
+  }
+}
+
+@media (min-width: 64.0625rem) and (max-height: 50rem) {
+  app-orders-page {
+    --summary-skeleton-margin: 0.65rem;
+    --table-skeleton-cell-padding: 0.2rem 1.25rem;
+  }
+}
+
 *,
 *::before,
 *::after {
