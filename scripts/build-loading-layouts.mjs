@@ -180,6 +180,7 @@ for (const [variant, [path, host]] of Object.entries(screens)) {
 
 const ghostCss = `
 html[data-startup-pending] #app-startup { visibility: hidden; }
+html[data-startup-public] #app-startup:not([data-error]) { display: none; }
 .loading-surface { pointer-events: none; }
 .loading-surface *, .loading-surface *::before, .loading-surface *::after { box-sizing: border-box; }
 .loading-surface .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -210,6 +211,7 @@ const variant = /^\\/caja\\/pedidos\\/[^/]+\\/editar$/.test(path) ? 'order' : ({
  '/caja-chica': 'cash', '/camara-maduracion': 'chamber',
  '/administracion': 'administration', '/dashboard': 'dashboard'
 })[path] || (/^\\/caja(?:\\/pedidos)?$/.test(path) ? 'orders' : null);
+if (!variant) document.documentElement.setAttribute('data-startup-public', '');
 const layouts = ${JSON.stringify(layouts)};
 window.__florenciaStartup = { variant, markup: FlorenciaLoadingGeometry.restoreLoadingGeometry(layouts[path === '/caja/pedidos/nuevo' ? 'new-order' : variant], path) };
 })();
@@ -219,6 +221,11 @@ const mount = `
 try {
  const prepared = window.__florenciaStartup;
  const startup = document.getElementById('app-startup');
+ if (!prepared.variant) {
+   startup.querySelector('.startup-sidebar')?.remove();
+   startup.querySelector('.startup-main')?.remove();
+   return;
+ }
  const page = startup.querySelector('.startup-page');
  const fallback = document.getElementById('startup-default');
  if (prepared.variant) startup.dataset.page = prepared.variant;

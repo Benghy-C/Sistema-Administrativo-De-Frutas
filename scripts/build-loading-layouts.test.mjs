@@ -8,6 +8,21 @@ function startup(route) {
   return new JSDOM(index, { url: `https://florencia.example${route}`, runScripts: 'dangerously' }).window.document;
 }
 
+test('el login y las rutas públicas no muestran tarjetas ni el marco de los módulos', () => {
+  for (const route of ['/login', '/login/', '/', '/ruta-inexistente']) {
+    const document = startup(route);
+    assert.ok(document.documentElement.hasAttribute('data-startup-public'), route);
+    assert.equal(document.querySelector('.startup-sidebar, .startup-main, .startup-summary'), null, route);
+    const loading = document.querySelector('#app-startup');
+    assert.equal(document.defaultView.getComputedStyle(loading).display, 'none', route);
+    // El mensaje y la opción de recargar siguen disponibles si falla el arranque.
+    loading.setAttribute('data-error', '');
+    assert.notEqual(document.defaultView.getComputedStyle(loading).display, 'none', route);
+    assert.ok(document.querySelector('#app-startup-message'), route);
+    assert.ok(document.querySelector('#app-startup-retry'), route);
+  }
+});
+
 test('cada ruta abre su propia estructura y Pedidos conserva su carga', () => {
   for (const [route, kind, selector, count] of [
     ['/caja-chica', 'cash', '.summary-strip > div', 3],
