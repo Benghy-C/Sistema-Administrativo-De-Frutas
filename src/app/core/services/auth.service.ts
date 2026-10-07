@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
 import { AuthenticatedUser, AuthError, LoginCredentials } from '../models/auth.models';
 import { DOCUMENT } from '@angular/common';
@@ -28,11 +29,25 @@ export class AuthService {
   private readonly initialEditor = inject(InitialEditorService);
   private readonly readCache = inject(ReadRequestCache);
   private readonly storageKey = 'sistema-frutas.auth-session';
+  private persistentSession = false;
   private readonly session = signal<AuthSession | null>(this.restoreSession());
   private readonly user = signal<AuthenticatedUser | null>(this.session()?.user ?? null);
   readonly currentUser = this.user.asReadonly();
   private validatedToken: string | null = null;
   private sessionCheck: Observable<boolean> | null = null;
+
+  constructor() {
+    const router = inject(Router);
+    const window = this.document.defaultView;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== this.storageKey || event.storageArea !== window?.localStorage
+        || !this.persistentSession || event.newValue !== null) return;
+      this.clearSession();
+      void router.navigateByUrl('/login');
+    };
+    window?.addEventListener('storage', onStorage);
+    inject(DestroyRef).onDestroy(() => window?.removeEventListener('storage', onStorage));
+  }
 
   get accessToken(): string | null {
     const session = this.session();
@@ -51,7 +66,7 @@ export class AuthService {
     return this.user()?.roles?.includes('admin') ?? false;
   }
 
-  login(credentials: LoginCredentials): Observable<AuthenticatedUser> {
+  login(credentials: LoginCredentials, remember = false): Observable<AuthenticatedUser> {
     return this.http.post<BackendLoginResponse>('/api/auth/login', {
       p_email: credentials.email, p_password: credentials.password,
     }).pipe(
@@ -64,7 +79,7 @@ export class AuthService {
           id: response.cliente.id, name: response.cliente.nombre, email: response.cliente.email,
           roles: response.cliente.roles ?? [], permissions: response.cliente.permissions ?? [],
         };
-        this.saveSession({ token: response.token, expiresAt: response.expires_at, user });
+        this.saveSession({ token: response.token, expiresAt: response.expires_at, user }, remember);
         this.validatedToken = response.token;
         return user;
       }),
@@ -141,6 +156,8 @@ export class AuthService {
     this.validatedToken = null;
     this.user.set(null);
     sessionStorage.removeItem(this.storageKey);
+    localStorage.removeItem(this.storageKey);
+    this.persistentSession = false;
     for (const field of ['name', 'id', 'email']) {
       sessionStorage.removeItem(`sistema-frutas.authenticated-user-${field}`);
     }
@@ -151,19 +168,28 @@ export class AuthService {
     if (session) this.saveSession({ ...session, user: { ...session.user, ...user } });
   }
 
-  private saveSession(session: AuthSession): void {
+  private saveSession(session: AuthSession, remember = this.persistentSession): void {
     this.session.set(session);
     this.user.set(session.user);
-    sessionStorage.setItem(this.storageKey, JSON.stringify(session));
+    this.persistentSession = remember;
+    const storage = remember ? localStorage : sessionStorage;
+    const otherStorage = remember ? sessionStorage : localStorage;
+    otherStorage.removeItem(this.storageKey);
+    storage.setItem(this.storageKey, JSON.stringify(session));
   }
 
   private restoreSession(): AuthSession | null {
-    try {
-      const session = JSON.parse(sessionStorage.getItem(this.storageKey) ?? 'null') as AuthSession | null;
-      if (session?.token && typeof session.token === 'string' && session.user?.id
-        && session.user.name && Date.parse(session.expiresAt) > Date.now()) return session;
-    } catch {}
-    sessionStorage.removeItem(this.storageKey);
+    for (const [storage, remember] of [[sessionStorage, false], [localStorage, true]] as const) {
+      try {
+        const session = JSON.parse(storage.getItem(this.storageKey) ?? 'null') as AuthSession | null;
+        if (session?.token && typeof session.token === 'string' && session.user?.id
+          && session.user.name && Date.parse(session.expiresAt) > Date.now()) {
+          this.persistentSession = remember;
+          return session;
+        }
+      } catch {}
+      storage.removeItem(this.storageKey);
+    }
     return null;
   }
 }

@@ -69,7 +69,7 @@ describe('Login', () => {
     expect(authService.login).toHaveBeenCalledWith({
       email: 'test@example.com',
       password: 'password',
-    });
+    }, false);
     expect(message.textContent).toContain('Inicio de sesión correcto');
     expect(message.classList).toContain('form-message--success');
     expect(router.navigateByUrl).toHaveBeenCalledWith('/caja/pedidos');
@@ -90,6 +90,16 @@ describe('Login', () => {
 
     expect(message.textContent).toContain('No pudimos conectar con el servidor');
     expect(message.classList).toContain('form-message--error');
+  });
+
+  it('envía la opción Recordarme al iniciar sesión', () => {
+    authService.login.mockReturnValue(of({ name: 'Test User' }));
+    const fixture = TestBed.createComponent(Login);
+    fixture.detectChanges();
+    fillLoginForm(fixture.nativeElement);
+    (fixture.nativeElement.querySelector('input[type="checkbox"]') as HTMLInputElement).click();
+    (fixture.nativeElement.querySelector('.submit-button') as HTMLButtonElement).click();
+    expect(authService.login).toHaveBeenCalledWith({ email: 'test@example.com', password: 'password' }, true);
   });
 });
 

@@ -1,10 +1,12 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth.guard';
+import { loginGuard } from './core/login.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   {
     path: 'login',
+    canActivate: [loginGuard],
     loadComponent: () => import('./features/auth/login/login').then((component) => component.Login),
   },
   {

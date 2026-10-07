@@ -71,9 +71,9 @@ export class Login {
 
     this.loading.set(true);
 
-    const { email, password } = this.loginForm.getRawValue();
+    const { email, password, remember } = this.loginForm.getRawValue();
 
-    this.authService.login({ email, password })
+    this.authService.login({ email, password }, remember)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.loading.set(false)),

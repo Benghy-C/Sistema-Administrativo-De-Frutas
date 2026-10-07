@@ -19,6 +19,7 @@ describe('Sesión de API', () => {
 
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
     TestBed.configureTestingModule({ providers: [
       provideRouter([]), provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(),
     ] });
@@ -27,14 +28,80 @@ describe('Sesión de API', () => {
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   });
 
-  afterEach(() => { http.verify(); sessionStorage.clear(); });
+  afterEach(() => { http.verify(); sessionStorage.clear(); localStorage.clear(); });
 
-  function login(): void {
-    service.login({ email: 'test@example.invalid', password: 'password' }).subscribe();
+  function login(remember = false): void {
+    service.login({ email: 'test@example.invalid', password: 'password' }, remember).subscribe();
     const request = http.expectOne('/api/auth/login');
     expect(request.request.headers.has('Authorization')).toBe(false);
+    expect(request.request.body).toEqual({ p_email: 'test@example.invalid', p_password: 'password' });
     request.flush(response());
   }
+
+  it('sin Recordarme la sesión termina al cerrar la pestaña', () => {
+    login();
+    expect(localStorage.getItem('sistema-frutas.auth-session')).toBeNull();
+    sessionStorage.clear();
+    const restored = TestBed.runInInjectionContext(() => new AuthService());
+    expect(restored.accessToken).toBeNull();
+  });
+
+  it('Recordarme restaura la sesión en una ventana nueva y la valida con el servidor', () => {
+    login(true);
+    const saved = localStorage.getItem('sistema-frutas.auth-session')!;
+    expect(saved).not.toContain('password');
+    expect(sessionStorage.getItem('sistema-frutas.auth-session')).toBeNull();
+    sessionStorage.clear();
+    const restored = TestBed.runInInjectionContext(() => new AuthService());
+    expect(restored.accessToken).toBe(token);
+    restored.ensureSession().subscribe((valid) => expect(valid).toBe(true));
+    http.expectOne('/api/user').flush({ id: 1, name: 'Prueba actualizada', permissions: ['read-compra'] });
+    restored.updateCurrentUser({ name: 'Nombre actualizado', email: 'test@example.invalid' });
+    expect(JSON.parse(localStorage.getItem('sistema-frutas.auth-session')!).user.name).toBe('Nombre actualizado');
+    expect(JSON.parse(localStorage.getItem('sistema-frutas.auth-session')!).expiresAt).toBe(JSON.parse(saved).expiresAt);
+    expect(sessionStorage.getItem('sistema-frutas.auth-session')).toBeNull();
+  });
+
+  it('no restaura una sesión recordada vencida o dañada', () => {
+    login(true);
+    const saved = JSON.parse(localStorage.getItem('sistema-frutas.auth-session')!);
+    saved.expiresAt = new Date(Date.now() - 1000).toISOString();
+    for (const value of [JSON.stringify(saved), 'datos dañados']) {
+      localStorage.setItem('sistema-frutas.auth-session', value);
+      const restored = TestBed.runInInjectionContext(() => new AuthService());
+      expect(restored.accessToken).toBeNull();
+      expect(localStorage.getItem('sistema-frutas.auth-session')).toBeNull();
+    }
+  });
+
+  it('al cerrar sesión elimina también la sesión recordada y revoca el token', () => {
+    login(true);
+    service.logout();
+    const request = http.expectOne('/api/auth/logout');
+    expect(request.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    expect(localStorage.getItem('sistema-frutas.auth-session')).toBeNull();
+    expect(sessionStorage.getItem('sistema-frutas.auth-session')).toBeNull();
+  });
+
+  it('un rechazo del servidor elimina la sesión recordada', () => {
+    login(true);
+    service.validateSession().subscribe({ error: () => undefined });
+    http.expectOne('/api/user').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(service.accessToken).toBeNull();
+    expect(localStorage.getItem('sistema-frutas.auth-session')).toBeNull();
+  });
+
+  it('cerrar sesión en otra ventana también cierra la sesión recordada aquí', () => {
+    login(true);
+    const saved = localStorage.getItem('sistema-frutas.auth-session');
+    localStorage.removeItem('sistema-frutas.auth-session');
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'sistema-frutas.auth-session', storageArea: localStorage, oldValue: saved, newValue: null,
+    }));
+    expect(service.accessToken).toBeNull();
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login');
+  });
 
   it('envía el token en las consultas protegidas', () => {
     login();
