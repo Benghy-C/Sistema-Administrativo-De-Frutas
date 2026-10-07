@@ -1,11 +1,10 @@
+import { LoadingLayout } from '../../core/components/loading-layout/loading-layout';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 
 import { AuthService } from '../../core/services/auth.service';
-import { SummarySkeleton } from '../../core/components/summary-skeleton/summary-skeleton';
-import { TableSkeleton } from '../../core/components/table-skeleton/table-skeleton';
 import { ToastService } from '../../core/services/toast.service';
 
 import {
@@ -26,7 +25,7 @@ type CreatedRecord = 'provider' | 'client' | 'user';
 @Component({
   selector: 'app-administration-page',
   standalone: true,
-  imports: [ReactiveFormsModule, SummarySkeleton, TableSkeleton],
+  imports: [ReactiveFormsModule, LoadingLayout],
   templateUrl: './administration-page.html',
   styleUrl: './administration-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

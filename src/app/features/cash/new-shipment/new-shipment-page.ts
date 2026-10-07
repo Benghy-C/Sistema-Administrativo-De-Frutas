@@ -1,3 +1,4 @@
+import { LoadingLayout } from '../../../core/components/loading-layout/loading-layout';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -12,7 +13,7 @@ import { NewShipmentService, ShipmentPayload } from './new-shipment.service';
 interface ShipmentItem { id: number; fruitId: number; fruit: string; category: string; quantity: number; unitPrice: number; }
 type ShipmentField = 'client'|'date'|'freight'|'stowage'|'fruit'|'price'|'items';
 
-@Component({selector:'app-new-shipment-page',standalone:true,imports:[ReactiveFormsModule],templateUrl:'./new-shipment-page.html',styleUrl:'./new-shipment-page.scss',changeDetection:ChangeDetectionStrategy.OnPush})
+@Component({selector:'app-new-shipment-page',standalone:true,imports:[ReactiveFormsModule, LoadingLayout],templateUrl:'./new-shipment-page.html',styleUrl:'./new-shipment-page.scss',changeDetection:ChangeDetectionStrategy.OnPush})
 export class NewShipmentPage {
   private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router); private readonly newOrderService=inject(NewOrderService); private readonly administrationService=inject(AdministrationService); private readonly maturationChamberService=inject(MaturationChamberService); private readonly newShipmentService=inject(NewShipmentService); private readonly toastService=inject(ToastService);
   private nextItemId=0;

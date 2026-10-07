@@ -2,6 +2,9 @@
   "name": "sistema-frutas",
   "version": "0.0.0",
   "scripts": {
+    "loading:build": "node scripts/build-loading-layouts.mjs",
+    "prestart": "npm run loading:build",
+    "prebuild": "npm run loading:build",
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",

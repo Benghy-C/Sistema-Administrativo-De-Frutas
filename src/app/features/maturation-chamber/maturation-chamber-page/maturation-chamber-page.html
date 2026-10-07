@@ -56,7 +56,7 @@
   </form>
 
   @if (statsLoading()) {
-    <app-summary-skeleton [items]="5" label="Cargando resumen de cámara" [labelWidths]="['7rem', '6.5rem', '5rem', '5rem', '5rem']" />
+    <app-loading-layout variant="chamber" part="summary" label="Cargando resumen de cámara" />
   } @else if (statsLoadError()) {
     <div class="summary-state" role="alert">
       <p>No se pudo cargar el resumen de la cámara.</p>
@@ -81,7 +81,7 @@
     </header>
 
     @if (lotsLoading()) {
-      <app-table-skeleton [columns]="7" label="Cargando lotes de cámara" />
+      <app-loading-layout variant="chamber" part="lots" label="Cargando lotes de cámara" />
     } @else if (lotsLoadError()) {
       <div class="empty-state" role="alert">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 8v5M12 16h.01" /></svg>

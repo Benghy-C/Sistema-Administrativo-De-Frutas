@@ -1,3 +1,4 @@
+import { LoadingLayout } from '../../core/components/loading-layout/loading-layout';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -10,7 +11,7 @@ type ExpenseField = 'dateTime' | 'description' | 'amount';
 @Component({
   selector: 'app-petty-cash-page',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, LoadingLayout],
   templateUrl: './petty-cash-page.html',
   styleUrl: './petty-cash-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

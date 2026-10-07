@@ -1,10 +1,9 @@
+import { LoadingLayout } from '../../../core/components/loading-layout/loading-layout';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 
-import { SummarySkeleton } from '../../../core/components/summary-skeleton/summary-skeleton';
-import { TableSkeleton } from '../../../core/components/table-skeleton/table-skeleton';
 import {
   MaturationChamberService,
   MaturationLot,
@@ -16,7 +15,7 @@ import {
 @Component({
   selector: 'app-maturation-chamber-page',
   standalone: true,
-  imports: [FormsModule, SummarySkeleton, TableSkeleton],
+  imports: [FormsModule, LoadingLayout],
   templateUrl: './maturation-chamber-page.html',
   styleUrl: './maturation-chamber-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

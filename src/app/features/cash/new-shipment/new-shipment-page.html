@@ -48,7 +48,7 @@
     <section class="stock-panel form-card" aria-labelledby="stock-panel-title">
       <header class="stock-panel__heading"><div><h2 id="stock-panel-title">Stock de frutas en Cámara</h2><p>Consulta las cajas registradas antes de preparar el envío.</p></div><span>{{ stockLots().length }} {{ stockLots().length === 1 ? 'lote' : 'lotes' }}</span></header>
       @if (stockLoading()) {
-        <p class="stock-panel__state" aria-live="polite">Cargando stock…</p>
+        <app-loading-layout variant="shipment" part="stock" label="Cargando stock de cámara" />
       } @else if (stockLoadError()) {
         <div class="stock-panel__state stock-panel__state--error" role="alert"><p>No se pudo cargar el stock de Cámara.</p><button class="text-button" type="button" (click)="loadStock()">Reintentar</button></div>
       } @else if (stockLots().length) {
