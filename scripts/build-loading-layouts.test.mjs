@@ -94,6 +94,35 @@ test('una memoria dañada o caducada no impide abrir el módulo', () => {
   }
 });
 
+test('Caja chica conserva la forma del panel vacío al recargar y abandona ese estado al registrar gastos', () => {
+  const dom = new JSDOM(index, {
+    url: 'https://florencia.example/caja-chica', runScripts: 'dangerously',
+    beforeParse(window) {
+      window.sessionStorage.setItem('florencia.loading.geometry.v1', JSON.stringify({
+        '/caja-chica:expenses': { rows: 0, columns: [], viewport: 1024, savedAt: Date.now() },
+        '/caja-chica:table:3': { rows: 5, columns: [], viewport: 1024, savedAt: Date.now() },
+      }));
+    },
+  });
+  const document = dom.window.document;
+  assert.ok(document.querySelector('.loading-surface .expenses-list .empty-state'));
+  assert.equal(document.querySelector('.loading-surface .expenses-list table'), null);
+  assert.equal(document.querySelectorAll('[data-loading-empty-expenses]').length, 0);
+  const app = document.querySelector('app-root');
+  app.innerHTML = '<section class="expenses-list"><div class="empty-state">Texto privado</div></section>';
+  dom.window.FlorenciaLoadingGeometry.rememberLoadingGeometry();
+  const saved = JSON.parse(dom.window.sessionStorage.getItem('florencia.loading.geometry.v1'));
+  assert.equal(saved['/caja-chica:expenses'].rows, 0);
+  assert.equal(saved['/caja-chica:table:3'], undefined);
+  app.innerHTML = '<section class="expenses-list"><table><thead><tr><th>Hora</th><th>Descripción</th><th>Monto</th></tr></thead><tbody><tr><td>Un gasto</td></tr></tbody></table></section>';
+  app.querySelector('table').getBoundingClientRect = () => ({ width: 300 });
+  app.querySelectorAll('th').forEach(cell => { cell.getBoundingClientRect = () => ({ width: 100 }); });
+  dom.window.FlorenciaLoadingGeometry.rememberLoadingGeometry();
+  const updated = JSON.parse(dom.window.sessionStorage.getItem('florencia.loading.geometry.v1'));
+  assert.equal(updated['/caja-chica:expenses'].rows, 1);
+  assert.equal(updated['/caja-chica:table:3'].rows, 1);
+});
+
 test('la memoria guarda solamente geometría y excluye las tablas de carga', () => {
   const dom = new JSDOM(index, { url: 'https://florencia.example/camara-maduracion', runScripts: 'dangerously' });
   const document = dom.window.document;

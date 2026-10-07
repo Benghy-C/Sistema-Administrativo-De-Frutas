@@ -12,6 +12,8 @@ Al salir de una página o recargarla se recuerda en la sesión la cantidad de fi
 
 Después de modificar una plantilla o sus estilos, ejecutar `npm run loading:build`. También se ejecuta automáticamente antes de `npm start` y `npm run build`. Los archivos con `generated` y los bloques marcados en `src/index.html` se generan de nuevo; no se editan a mano.
 
+Caja chica recuerda también si la última lista estaba vacía. En ese caso, la carga conserva la forma del panel vacío y sus 17 rem de contenido, usando su propia plantilla y estilos. Al aparecer gastos se descarta ese estado. Sin una vista previa, el panel de referencia reserva esa altura para evitar el desplazamiento del botón «Ver todos los gastos». La comparación local del panel vacío y su carga dio las mismas dimensiones: 344,8 px de altura total y 272 px de contenido. En móvil, la carga conserva el formulario antes del historial y no desborda la ventana de 390 px.
+
 Verificación: `npm run loading:build`, `node --test scripts/build-loading-layouts.test.mjs` y `npm run build`. La comparación visual debe usar el mismo tamaño de ventana para la carga y la pantalla real.
 
 No se modificaron el backend, el respaldo SQL ni los contratos HTTP.

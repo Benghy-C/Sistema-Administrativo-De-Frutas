@@ -20,6 +20,14 @@ export function rememberLoadingGeometry(): void {
     const path = normalize(location.pathname);
     if (!isScreen(path)) return;
     const saved = readGeometry();
+    if (path === '/caja-chica') {
+      const list = document.querySelector('app-root .expenses-list');
+      if (list && !list.querySelector('app-loading-layout') && !list.querySelector('[role="alert"]')) {
+        const empty = !!list.querySelector('.empty-state');
+        saved[`${path}:expenses`] = { rows: empty ? 0 : 1, columns: [], viewport: window.innerWidth, savedAt: Date.now() };
+        if (empty) delete saved[`${path}:table:3`];
+      }
+    }
     for (const table of document.querySelectorAll<HTMLTableElement>('app-root table')) {
       if (table.closest('.loading-surface, [role="dialog"]') || !table.getBoundingClientRect().width) continue;
       const columns = [...table.querySelectorAll<HTMLTableCellElement>('thead tr:first-child th')];
@@ -52,11 +60,23 @@ export function restoreLoadingGeometry(markup: string, pathname: string): string
     const usable = (value: Geometry | undefined): value is Geometry => !!value &&
       Number.isInteger(value.rows) && value.rows > 0 && value.rows <= 100 &&
       Date.now() - value.savedAt < 30 * 60 * 1000 && Array.isArray(value.columns);
+    const emptyExpenses = template.content.querySelector<HTMLTemplateElement>('[data-loading-empty-expenses]');
+    const expensesGeometry = saved[`${path}:expenses`];
+    if (path === '/caja-chica' && emptyExpenses && expensesGeometry?.rows === 0 &&
+      Date.now() - expensesGeometry.savedAt < 30 * 60 * 1000) {
+      const empty = emptyExpenses.content.firstElementChild?.cloneNode(true);
+      if (empty) {
+        template.content.querySelector('.table-container')?.replaceWith(empty);
+        template.content.querySelector('.mobile-expenses')?.remove();
+      }
+    }
+    emptyExpenses?.remove();
     for (const table of template.content.querySelectorAll('table')) {
       const count = table.querySelectorAll('thead tr:first-child th').length;
       const geometry = saved[`${path}:table:${count}`];
       const body = table.querySelector('tbody');
       if (!usable(geometry) || !body?.firstElementChild) continue;
+      table.closest('.loading-expenses-reference')?.classList.remove('loading-expenses-reference');
       const row = body.firstElementChild.cloneNode(true);
       body.replaceChildren(...Array.from({ length: geometry.rows }, () => row.cloneNode(true)));
       if (geometry.viewport === window.innerWidth && geometry.columns.length === count &&

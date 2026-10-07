@@ -1400,6 +1400,39 @@
   text-align: right;
 }
 
+.loading-page--cash .empty-state {
+  display: grid;
+  min-height: 17rem;
+  place-items: center;
+  align-content: center;
+  gap: 0.45rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.loading-page--cash .empty-state > svg {
+  width: 2.35rem;
+  fill: none;
+  stroke: var(--brand-terracotta);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.loading-page--cash .empty-state h3 {
+  margin: 0.35rem 0 0;
+  color: var(--text-strong);
+  font-size: 1rem;
+}
+
+.loading-page--cash .empty-state p {
+  max-width: 32ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
 .loading-page--cash .empty-state__action {
   min-height: 2.5rem;
   margin-top: 0.55rem;
@@ -2828,3 +2861,4 @@ html[data-startup-pending] #app-startup { visibility: hidden; }
 .loading-surface td::before, .loading-surface th::before { color: transparent !important; background: var(--green-mist); }
 .loading-inline > .new-order-page { padding-bottom: 0; }
 .loading-surface .chart-container { border-radius: .3rem; }
+.loading-page--cash .loading-expenses-reference { min-height: 17rem; }
