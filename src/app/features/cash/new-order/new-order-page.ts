@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { ToastService } from '../../../core/services/toast.service';
 import { OrderDetail } from '../orders/order.models';
+import { OrderEditorSkeleton } from '../../../core/components/order-editor-skeleton/order-editor-skeleton';
 import { CreateOrderRequest, NewOrderService, OrderFruit, OrderProvider, UpdateOrderRequest } from './new-order.service';
 
 interface ProductOption {
@@ -39,7 +40,7 @@ type OrderField = 'provider' | 'date' | 'fruit' | 'extraCost';
 @Component({
   selector: 'app-new-order-page',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, OrderEditorSkeleton],
   templateUrl: './new-order-page.html',
   styleUrl: './new-order-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +51,7 @@ export class NewOrderPage {
 
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly editorId = inject(ActivatedRoute).snapshot.paramMap.get('id');
   private readonly newOrderService = inject(NewOrderService);
   private readonly toastService = inject(ToastService);
   private readonly currencyFormatter = new Intl.NumberFormat('es-PE', {
@@ -77,6 +79,7 @@ export class NewOrderPage {
   protected readonly orderSuccessDialogOpen = signal(false);
   protected readonly editingOrder = signal<OrderDetail | null>(null);
   protected readonly editLoadError = signal(false);
+  protected readonly editorLoading = signal(false);
   protected readonly showOrderValidation = signal(false);
   protected readonly orderForm = this.formBuilder.nonNullable.group({
     provider: ['', Validators.required],
@@ -125,15 +128,44 @@ export class NewOrderPage {
     && this.distributedQuantity() === this.qualityDialogProduct()!.quantity,
   );
   protected readonly isSingleBoxQuality = computed(() => this.qualityDialogProduct()?.quantity === 1);
-  protected readonly isEditing = computed(() => this.editingOrder() !== null);
+  protected readonly isEditing = computed(() => this.editorId !== null || this.editingOrder() !== null);
 
   constructor() {
     const navigation = this.router.getCurrentNavigation();
     const state = navigation?.extras.state ?? history.state;
     const editingOrder = state?.['editingOrder'] as OrderDetail | undefined;
     if (editingOrder) this.editingOrder.set(editingOrder);
+    if (this.editorId !== null) {
+      this.loadEditor();
+      return;
+    }
     this.loadProviders();
     this.loadFruits();
+  }
+
+  protected loadEditor(): void {
+    const id = Number(this.editorId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      this.editLoadError.set(true);
+      this.message.set('El número de pedido no es válido.');
+      return;
+    }
+    this.editorLoading.set(true);
+    this.editLoadError.set(false);
+    this.newOrderService.loadEditor(id).pipe(finalize(() => this.editorLoading.set(false))).subscribe({
+      next: ({ providers, fruits, order }) => {
+        this.providers.set(providers);
+        this.fruits.set(fruits);
+        this.editingOrder.set(order);
+        this.providersLoading.set(false);
+        this.fruitsLoading.set(false);
+        this.hydrateEditingOrder();
+      },
+      error: () => {
+        this.editLoadError.set(true);
+        this.message.set('No se pudo cargar el pedido. Intenta nuevamente.');
+      },
+    });
   }
 
   protected fieldInvalid(field: OrderField): boolean {
@@ -465,6 +497,7 @@ export class NewOrderPage {
   }
 
   protected saveOrder(): void {
+    if (this.editorLoading() || this.editLoadError() || (this.isEditing() && !this.editingOrder())) return;
     this.showOrderValidation.set(true);
     this.orderForm.markAllAsTouched();
     if (this.orderForm.invalid || !this.orderProducts().length || this.hasInvalidQualityDistributions()) {

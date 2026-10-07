@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
+import { BackendOrderDetail, BackendOrderDetailItem, OrdersService } from '../orders/orders.service';
 
 export interface OrderProvider {
   id: number;
@@ -45,6 +46,18 @@ export interface CreateOrderResponse {
 @Injectable({ providedIn: 'root' })
 export class NewOrderService {
   private readonly http = inject(HttpClient);
+  private readonly orders = inject(OrdersService);
+
+  loadEditor(id: number) {
+    return this.http.get<{ providers: OrderProvider[]; fruits: OrderFruit[];
+      order: BackendOrderDetail[]; items: BackendOrderDetailItem[] }>(`/api/compra/${id}/edicion`).pipe(
+      map((response) => ({
+        providers: response.providers.filter((provider) => provider.estado === 1),
+        fruits: response.fruits.filter((fruit) => this.normalizeFruitName(fruit.descripcion) === 'platano'),
+        order: this.orders.mapDetail(response),
+      })),
+    );
+  }
 
   listActiveProviders(): Observable<OrderProvider[]> {
     return this.http.get<OrderProvider[][]>('/api/provedor/index').pipe(

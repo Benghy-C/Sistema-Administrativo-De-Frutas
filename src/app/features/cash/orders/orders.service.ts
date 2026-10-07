@@ -20,7 +20,7 @@ interface ChangeOrderStatusResponse {
   mensa?: unknown;
 }
 
-interface BackendOrderDetail {
+export interface BackendOrderDetail {
   id?: unknown;
   codigo_compra?: unknown;
   fecha?: unknown;
@@ -31,7 +31,7 @@ interface BackendOrderDetail {
   observacion?: unknown;
 }
 
-interface BackendOrderDetailItem {
+export interface BackendOrderDetailItem {
   fruta?: unknown;
   descripcion?: unknown;
   cantidad?: unknown;
@@ -82,7 +82,11 @@ export class OrdersService {
     return this.http.post<{ order: BackendOrderDetail[]; items: BackendOrderDetailItem[] }>(
       '/api/compra/detalle', { s_id_compra: orderId },
     ).pipe(
-      map(({ order, items }) => {
+      map((response) => this.mapDetail(response)),
+    );
+  }
+
+  mapDetail({ order, items }: { order: BackendOrderDetail[]; items: BackendOrderDetailItem[] }): OrderDetail {
         const header = order[0];
         if (!header) {
           throw new Error('El servicio no devolvió el detalle del pedido.');
@@ -94,8 +98,6 @@ export class OrdersService {
           observations: String(header.observacion ?? '').trim(),
           items: items.map((item) => this.toOrderDetailItem(item)),
         };
-      }),
-    );
   }
 
   private toOrder(order: BackendOrder): Order {

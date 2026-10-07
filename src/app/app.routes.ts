@@ -19,6 +19,11 @@ export const routes: Routes = [
         redirectTo: 'caja/pedidos',
       },
       {
+        path: 'caja/pedidos/:id/editar',
+        data: { permission: 'update-compra' },
+        loadComponent: () => import('./features/cash/new-order/new-order-page').then((component) => component.NewOrderPage),
+      },
+      {
         path: 'caja/pedidos/nuevo',
         data: { permission: 'create-compra' },
         loadComponent: () =>

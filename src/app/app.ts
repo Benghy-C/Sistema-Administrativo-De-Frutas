@@ -18,6 +18,7 @@ export class App {
     inject(Router).events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationEnd) document.getElementById('app-startup')?.remove();
       if (event instanceof NavigationError) {
+        document.getElementById('app-startup')?.setAttribute('data-error', '');
         const message = document.getElementById('app-startup-message');
         if (message) message.textContent = 'No se pudo abrir la página. Intenta recargarla.';
         document.getElementById('app-startup-retry')?.removeAttribute('hidden');

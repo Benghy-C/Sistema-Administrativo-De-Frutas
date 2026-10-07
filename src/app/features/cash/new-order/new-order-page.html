@@ -7,6 +7,11 @@
     <h1 id="new-order-title" class="visually-hidden">{{ isEditing() ? 'Editar pedido' : 'Nuevo pedido' }}</h1>
   </header>
 
+  @if (editorLoading()) {
+    <app-order-editor-skeleton />
+  } @else if (editLoadError() && !editingOrder()) {
+    <section class="form-card" role="alert"><p>{{ message() }}</p><button type="button" class="secondary-button" (click)="loadEditor()">Reintentar</button></section>
+  } @else {
   <form class="order-form" [formGroup]="orderForm" (ngSubmit)="saveOrder()" novalidate>
     @if (editLoadError()) { <p class="form-message" role="alert">{{ message() }}</p> }
     <section class="form-card order-info" aria-labelledby="order-info-title">
@@ -51,6 +56,7 @@
       <footer class="form-actions"><button class="cancel-button" type="button" (click)="cancel()" [disabled]="savingOrder()">Cancelar</button><button class="save-button" type="submit" [disabled]="savingOrder()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" /></svg>{{ savingOrder() ? 'Guardando…' : 'Guardar pedido' }}</button></footer>
     </div>
   </form>
+  }
 </main>
 
 @if (qualityDialogProduct(); as product) {

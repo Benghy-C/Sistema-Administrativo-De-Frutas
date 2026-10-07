@@ -325,16 +325,7 @@ export class OrdersPage {
   }
 
   protected editOrder(order: Order): void {
-    if (this.detailLoading()) return;
-
-    this.detailLoading.set(true);
-    this.ordersService
-      .getOrderDetail(order.id)
-      .pipe(finalize(() => this.detailLoading.set(false)))
-      .subscribe({
-        next: (detail) => void this.router.navigate(['/caja/pedidos/nuevo'], { state: { editingOrder: detail } }),
-        error: () => this.toastService.error('No se pudo cargar la información del pedido para editarlo.'),
-      });
+    void this.router.navigate(['/caja/pedidos', order.id, 'editar']);
   }
 
   protected openNewShipment(): void { void this.router.navigate(['/caja/envios/nuevo']); }

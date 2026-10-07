@@ -5,6 +5,7 @@ import { App } from './app/app';
 bootstrapApplication(App, appConfig).catch((err) => {
   console.error(err);
   const message = document.getElementById('app-startup-message');
+  document.getElementById('app-startup')?.setAttribute('data-error', '');
   if (message) message.textContent = 'No se pudo abrir el sistema. Intenta recargarlo.';
   document.getElementById('app-startup-retry')?.removeAttribute('hidden');
 });

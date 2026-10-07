@@ -48,7 +48,7 @@ describe('NewOrderPage', () => {
     component.openQualityDialog(component.orderProducts()[0]);
     fixture.detectChanges();
 
-    const inputs = fixture.nativeElement.querySelectorAll('.quality-field input') as NodeListOf<HTMLInputElement>;
+    const inputs = fixture.nativeElement.querySelectorAll('.quality-field:not(.quality-field--price) input') as NodeListOf<HTMLInputElement>;
     setInputValue(inputs[0], '2');
     setInputValue(inputs[1], '2');
     setInputValue(inputs[2], '1');
@@ -66,7 +66,7 @@ describe('NewOrderPage', () => {
     component.openQualityDialog(component.orderProducts()[0]);
     fixture.detectChanges();
 
-    const inputs = fixture.nativeElement.querySelectorAll('.quality-field input') as NodeListOf<HTMLInputElement>;
+    const inputs = fixture.nativeElement.querySelectorAll('.quality-field:not(.quality-field--price) input') as NodeListOf<HTMLInputElement>;
     setInputValue(inputs[0], '1');
     setInputValue(inputs[1], '1');
     setInputValue(inputs[2], '0');
@@ -165,16 +165,16 @@ describe('NewOrderPage', () => {
 
     priceInput.value = '123';
     extraCostInput.value = '123';
-    component.formatMoneyInput({ target: priceInput });
+    component.changeQualityPriceInput('priceA', { target: priceInput });
     component.formatExtraCostInput({ target: extraCostInput });
 
     expect(extraCostInput.value).toBe(priceInput.value);
-    expect(component.orderForm.controls.extraCost.value).toBe(component.orderForm.controls.price.value);
+    expect(component.orderForm.controls.extraCost.value).toBe(component.qualityInputs().priceA);
     expect(component.extraCostAmount()).toBe(1.23);
 
     priceInput.value = priceInput.value.slice(0, -1);
     extraCostInput.value = extraCostInput.value.slice(0, -1);
-    component.formatMoneyInput({ target: priceInput });
+    component.changeQualityPriceInput('priceA', { target: priceInput });
     component.formatExtraCostInput({ target: extraCostInput });
 
     expect(extraCostInput.value).toBe(priceInput.value);
