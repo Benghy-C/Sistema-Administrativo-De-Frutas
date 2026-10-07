@@ -11,7 +11,7 @@ const chartOptions = {
   animation: false as const,
   plugins: {
     legend: { display: false }, title: { display: false },
-    tooltip: { backgroundColor: palette.ink, padding: 12, cornerRadius: 8, displayColors: true },
+    tooltip: { backgroundColor: palette.ink, padding: 12, cornerRadius: 8, displayColors: true, boxPadding: 6 },
   },
 };
 const axes = {

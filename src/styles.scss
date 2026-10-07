@@ -1196,7 +1196,47 @@ app-orders-page .order-detail-items__table table{table-layout:fixed;width:100%;m
 app-orders-page .order-detail-items__table .order-detail-column--fruit{width:24%}
 app-orders-page .order-detail-items__table .order-detail-column--boxes{width:12%}
 app-orders-page .order-detail-items__table .order-detail-column--price{width:20%}
-app-orders-page .order-detail-items__table .order-detail-column--quality{width:14.666%}
+app-orders-page .order-detail-items__table .order-detail-column--quality{width:21.333%}
+
+app-orders-page .order-detail-dialog .quality-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  padding: .55rem .75rem;
+  border-radius: .5rem;
+  line-height: 1.35;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+app-orders-page .order-detail-dialog .quality-chip span,
+app-orders-page .order-detail-dialog .quality-chip small {
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+app-orders-page .order-detail-dialog .quality-chip span:empty,
+app-orders-page .order-detail-dialog .quality-chip small:empty {
+  display: none;
+}
+
+app-new-order-page .quality-field--price > span {
+  font-size: .84rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  white-space: nowrap;
+}
+
+app-new-order-page .quality-field--price input {
+  min-width: 0;
+}
+
+@media (max-width: 42rem) {
+  app-new-order-page .quality-field--price {
+    grid-template-columns: minmax(0, 1fr) 5.25rem;
+  }
+}
 app-orders-page .order-detail-items__table th,
 app-orders-page .order-detail-items__table td{box-sizing:border-box;text-align:center;vertical-align:middle}
 app-orders-page .order-detail-items__table thead th:first-child,
