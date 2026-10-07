@@ -6,6 +6,7 @@ import { DOCUMENT } from '@angular/common';
 import { InitialOrders, InitialOrdersService } from './initial-orders.service';
 import { InitialEditorService } from './initial-editor.service';
 import { ReadRequestCache } from './read-request-cache.service';
+import { loadingGeometryKey } from '../loading-geometry';
 
 interface AuthSession {
   token: string;
@@ -132,6 +133,7 @@ export class AuthService {
   }
 
   clearSession(): void {
+    sessionStorage.removeItem(loadingGeometryKey);
     this.readCache.setSession(null);
     this.initialOrders.clear();
     this.initialEditor.clear();

@@ -2815,6 +2815,7 @@
   box-sizing: border-box;
   padding-left: 2.35rem;
 }
+html[data-startup-pending] #app-startup { visibility: hidden; }
 .loading-surface { pointer-events: none; }
 .loading-surface *, .loading-surface *::before, .loading-surface *::after { box-sizing: border-box; }
 .loading-surface .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }

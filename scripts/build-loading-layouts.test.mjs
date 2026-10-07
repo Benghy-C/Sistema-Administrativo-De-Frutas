@@ -53,3 +53,60 @@ test('Cámara, proveedores y stock mantienen sus columnas y cinco filas de refer
     assert.equal(table.querySelectorAll('tbody tr').length, 5, route);
   }
 });
+
+test('una descarga parcial nunca muestra la carga genérica antes de montar el módulo', () => {
+  const mountOffset = index.indexOf('<!-- loading-layouts:mount:start -->');
+  assert.ok(index.indexOf('<!-- loading-layouts:script:start -->') < index.indexOf('</head>'));
+  for (const route of ['/camara-maduracion', '/dashboard', '/administracion', '/caja-chica', '/caja/pedidos/nuevo', '/caja/pedidos/12/editar', '/caja/envios/nuevo', '/caja/pedidos']) {
+    const partial = new JSDOM(index.slice(0, mountOffset), { url: `https://florencia.example${route}`, runScripts: 'dangerously' }).window.document;
+    assert.ok(partial.documentElement.hasAttribute('data-startup-pending'), route);
+    assert.ok(partial.querySelector('#startup-default'), route);
+    assert.equal(partial.querySelectorAll('.startup-page .startup-summary, .startup-page .startup-table').length, 0, route);
+    const complete = startup(route);
+    assert.equal(complete.documentElement.hasAttribute('data-startup-pending'), false, route);
+    assert.equal(complete.querySelector('#startup-default'), null, route);
+  }
+});
+
+test('la recarga y la carga de datos conservan las filas y columnas de la última vista', () => {
+  const geometry = { '/camara-maduracion:table:7': { rows: 2, columns: [15, 15, 20, 15, 10, 15, 10], viewport: 1024, savedAt: Date.now() } };
+  const dom = new JSDOM(index, {
+    url: 'https://florencia.example/camara-maduracion', runScripts: 'dangerously',
+    beforeParse(window) { window.sessionStorage.setItem('florencia.loading.geometry.v1', JSON.stringify(geometry)); },
+  });
+  const table = dom.window.document.querySelector('.loading-surface table');
+  assert.equal(table.querySelectorAll('tbody tr').length, 2);
+  assert.equal(table.querySelectorAll('colgroup col').length, 7);
+  assert.equal(table.querySelector('col').style.width, '15%');
+  const repeated = dom.window.FlorenciaLoadingGeometry.restoreLoadingGeometry(table.outerHTML, '/camara-maduracion');
+  const preview = new JSDOM(repeated).window.document;
+  assert.equal(preview.querySelectorAll('tbody tr').length, 2);
+});
+
+test('una memoria dañada o caducada no impide abrir el módulo', () => {
+  for (const value of ['null', 'invalid', JSON.stringify({ '/camara-maduracion:table:7': { rows: 9999999, columns: [], savedAt: 0 } })]) {
+    const dom = new JSDOM(index, {
+      url: 'https://florencia.example/camara-maduracion', runScripts: 'dangerously',
+      beforeParse(window) { window.sessionStorage.setItem('florencia.loading.geometry.v1', value); },
+    });
+    assert.equal(dom.window.document.querySelectorAll('.loading-surface tbody tr').length, 5);
+    assert.equal(dom.window.document.documentElement.hasAttribute('data-startup-pending'), false);
+  }
+});
+
+test('la memoria guarda solamente geometría y excluye las tablas de carga', () => {
+  const dom = new JSDOM(index, { url: 'https://florencia.example/camara-maduracion', runScripts: 'dangerously' });
+  const document = dom.window.document;
+  const app = document.querySelector('app-root');
+  app.innerHTML = '<table><thead><tr><th>Proveedor</th><th>Fruta</th></tr></thead><tbody><tr><td>Texto privado de prueba</td><td>Plátano</td></tr><tr><td>Otro registro</td><td>Plátano</td></tr></tbody></table><div class="loading-surface"><table><thead><tr><th>Carga</th></tr></thead><tbody><tr><td>000</td></tr></tbody></table></div>';
+  app.querySelector('table').getBoundingClientRect = () => ({ width: 200 });
+  app.querySelectorAll('thead th').forEach(cell => { cell.getBoundingClientRect = () => ({ width: 100 }); });
+  dom.window.FlorenciaLoadingGeometry.rememberLoadingGeometry();
+  const serialized = dom.window.sessionStorage.getItem('florencia.loading.geometry.v1');
+  const saved = JSON.parse(serialized);
+  assert.deepEqual(saved['/camara-maduracion:table:2'].columns, [50, 50]);
+  assert.equal(saved['/camara-maduracion:table:2'].rows, 2);
+  assert.equal(saved['/camara-maduracion:table:1'], undefined);
+  assert.ok(!serialized.includes('Texto privado'));
+  assert.ok(!serialized.includes('Plátano'));
+});

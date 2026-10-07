@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { loadingParts } from '../../loading-layouts.generated';
+import { restoreLoadingGeometry } from '../../loading-geometry';
 
 @Component({
   selector: 'app-loading-layout',
@@ -21,6 +22,6 @@ export class LoadingLayout {
     const fragments: Readonly<Record<string, string>> = loadingParts[this.variant()];
     // These strings are generated exclusively from local, committed templates.
     // Never pass API responses or user content into this rendering path.
-    return this.sanitizer.bypassSecurityTrustHtml(fragments[this.part()] ?? '');
+    return this.sanitizer.bypassSecurityTrustHtml(restoreLoadingGeometry(fragments[this.part()] ?? '', location.pathname));
   });
 }
