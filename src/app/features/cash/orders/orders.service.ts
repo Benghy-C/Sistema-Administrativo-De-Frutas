@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { forkJoin, map, Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 import { Order, OrderDetail, OrderDetailItem, OrderStatus } from './order.models';
 
@@ -72,12 +72,11 @@ export class OrdersService {
   }
 
   getOrderDetail(orderId: number): Observable<OrderDetail> {
-    return forkJoin({
-      order: this.http.post<BackendOrderDetail[][]>('/api/compra/show', { s_id_compra: orderId }),
-      items: this.http.post<BackendOrderDetailItem[][]>('/api/compra/one-frutas', { s_id_compra: orderId }),
-    }).pipe(
+    return this.http.post<{ order: BackendOrderDetail[]; items: BackendOrderDetailItem[] }>(
+      '/api/compra/detalle', { s_id_compra: orderId },
+    ).pipe(
       map(({ order, items }) => {
-        const header = order[0]?.[0];
+        const header = order[0];
         if (!header) {
           throw new Error('El servicio no devolvió el detalle del pedido.');
         }
@@ -86,7 +85,7 @@ export class OrdersService {
           ...this.toOrder(header),
           extraCost: this.toNumber(header.costo_adicional),
           observations: String(header.observacion ?? '').trim(),
-          items: (items[0] ?? []).map((item) => this.toOrderDetailItem(item)),
+          items: items.map((item) => this.toOrderDetailItem(item)),
         };
       }),
     );

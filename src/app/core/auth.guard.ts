@@ -6,7 +6,7 @@ import { AuthService } from './services/auth.service';
 export const authGuard: CanActivateChildFn = (route) => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  return auth.validateSession().pipe(
+  return auth.ensureSession().pipe(
     map((valid) => {
       if (!valid) return router.createUrlTree(['/login']);
       const permission = route.data['permission'] as string | undefined;

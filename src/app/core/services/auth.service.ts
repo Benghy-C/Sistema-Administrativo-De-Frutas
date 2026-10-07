@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { catchError, map, Observable, of, tap, throwError } from 'rxjs';
+import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
 import { AuthenticatedUser, AuthError, LoginCredentials } from '../models/auth.models';
 
 interface AuthSession {
@@ -22,6 +22,8 @@ export class AuthService {
   private readonly session = signal<AuthSession | null>(this.restoreSession());
   private readonly user = signal<AuthenticatedUser | null>(this.session()?.user ?? null);
   readonly currentUser = this.user.asReadonly();
+  private validatedToken: string | null = null;
+  private sessionCheck: Observable<boolean> | null = null;
 
   get accessToken(): string | null {
     const session = this.session();
@@ -54,6 +56,7 @@ export class AuthService {
           roles: response.cliente.roles ?? [], permissions: response.cliente.permissions ?? [],
         };
         this.saveSession({ token: response.token, expiresAt: response.expires_at, user });
+        this.validatedToken = response.token;
         return user;
       }),
       catchError((error: unknown) => {
@@ -69,14 +72,31 @@ export class AuthService {
   }
 
   validateSession(): Observable<boolean> {
-    if (!this.accessToken) return of(false);
+    const token = this.accessToken;
+    if (!token) return of(false);
     return this.http.get<AuthenticatedUser>('/api/user').pipe(
       tap((user) => {
         const session = this.session();
-        if (session) this.saveSession({ ...session, user });
+        if (session?.token === token) {
+          this.saveSession({ ...session, user });
+          this.validatedToken = token;
+        }
       }),
-      map(() => true),
+      map(() => this.accessToken === token),
     );
+  }
+
+  ensureSession(): Observable<boolean> {
+    const token = this.accessToken;
+    if (!token) return of(false);
+    if (this.validatedToken === token) return of(true);
+    if (!this.sessionCheck) {
+      this.sessionCheck = this.validateSession().pipe(
+        finalize(() => { this.sessionCheck = null; }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    }
+    return this.sessionCheck;
   }
 
   logout(): void {
@@ -91,6 +111,7 @@ export class AuthService {
 
   clearSession(): void {
     this.session.set(null);
+    this.validatedToken = null;
     this.user.set(null);
     sessionStorage.removeItem(this.storageKey);
     for (const field of ['name', 'id', 'email']) {

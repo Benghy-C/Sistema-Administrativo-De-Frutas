@@ -90,4 +90,23 @@ describe('Sesión de API', () => {
     expect(service.accessToken).toBe(token);
     expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
   });
+
+  it('no consulta al servidor en cada navegación después del login', () => {
+    login();
+    service.ensureSession().subscribe((valid) => expect(valid).toBe(true));
+    service.ensureSession().subscribe((valid) => expect(valid).toBe(true));
+    http.expectNone('/api/user');
+  });
+
+  it('valida una vez la sesión restaurada y comparte peticiones simultáneas', () => {
+    login();
+    const restored = TestBed.runInInjectionContext(() => new AuthService());
+    let validations = 0;
+    restored.ensureSession().subscribe((valid) => { if (valid) validations++; });
+    restored.ensureSession().subscribe((valid) => { if (valid) validations++; });
+    http.expectOne('/api/user').flush({ id: 1, name: 'Prueba', roles: ['viewer'], permissions: ['read-compra'] });
+    expect(validations).toBe(2);
+    restored.ensureSession().subscribe((valid) => expect(valid).toBe(true));
+    http.expectNone('/api/user');
+  });
 });
