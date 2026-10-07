@@ -1,6 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { map, Observable, of } from 'rxjs';
+import { AuthService } from '../../../core/services/auth.service';
+import { InitialOrdersService } from '../../../core/services/initial-orders.service';
 
 import { Order, OrderDetail, OrderDetailItem, OrderStatus } from './order.models';
 
@@ -55,8 +57,13 @@ export interface OrderListFilters {
 @Injectable({ providedIn: 'root' })
 export class OrdersService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly initialOrders = inject(InitialOrdersService);
 
   listOrders(filters: OrderListFilters): Observable<Order[]> {
+    const initial = this.initialOrders.take(this.auth.accessToken, filters.s_estado,
+      filters.s_fechaDesde, filters.s_fechaHasta);
+    if (initial) return of((initial as BackendOrder[]).map((order) => this.toOrder(order)));
     return this.http.post<BackendOrder[][]>('/api/compra/index', filters).pipe(
       map((response) => (response[0] ?? []).map((order) => this.toOrder(order))),
     );

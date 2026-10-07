@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { authInterceptor } from '../auth.interceptor';
 import { AuthService } from './auth.service';
+import { DOCUMENT } from '@angular/common';
+import { InitialOrdersService } from './initial-orders.service';
 
 describe('Sesión de API', () => {
   let service: AuthService;
@@ -108,5 +110,20 @@ describe('Sesión de API', () => {
     expect(validations).toBe(2);
     restored.ensureSession().subscribe((valid) => expect(valid).toBe(true));
     http.expectNone('/api/user');
+  });
+
+  it('recupera pedidos junto con la sesión sin guardarlos en sessionStorage', () => {
+    login();
+    TestBed.inject(DOCUMENT).defaultView!.history.replaceState({}, '', '/caja/pedidos');
+    const restored = TestBed.runInInjectionContext(() => new AuthService());
+    restored.ensureSession().subscribe();
+    const request = http.expectOne((r) => r.url === '/api/user');
+    expect(request.request.params.get('include')).toBe('orders');
+    const date = request.request.params.get('date')!;
+    request.flush({ id: 1, name: 'Prueba', permissions: ['read-compra'],
+      initial_orders: { date, rows: [{ id: 23 }] } });
+    expect(TestBed.inject(InitialOrdersService).take(token, 0, date, date)).toEqual([{ id: 23 }]);
+    expect(sessionStorage.getItem('sistema-frutas.auth-session')).not.toContain('initial_orders');
+    TestBed.inject(DOCUMENT).defaultView!.history.replaceState({}, '', '/');
   });
 });

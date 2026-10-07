@@ -2,6 +2,8 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
 import { AuthenticatedUser, AuthError, LoginCredentials } from '../models/auth.models';
+import { DOCUMENT } from '@angular/common';
+import { InitialOrders, InitialOrdersService } from './initial-orders.service';
 
 interface AuthSession {
   token: string;
@@ -18,6 +20,8 @@ interface BackendLoginResponse {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly document = inject(DOCUMENT);
+  private readonly initialOrders = inject(InitialOrdersService);
   private readonly storageKey = 'sistema-frutas.auth-session';
   private readonly session = signal<AuthSession | null>(this.restoreSession());
   private readonly user = signal<AuthenticatedUser | null>(this.session()?.user ?? null);
@@ -74,12 +78,21 @@ export class AuthService {
   validateSession(): Observable<boolean> {
     const token = this.accessToken;
     if (!token) return of(false);
-    return this.http.get<AuthenticatedUser>('/api/user').pipe(
-      tap((user) => {
+    const date = new Date();
+    const localDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const ordersPage = ['/caja', '/caja/pedidos'].includes(this.document.location?.pathname ?? '');
+    return this.http.get<AuthenticatedUser & { initial_orders?: InitialOrders }>('/api/user', {
+      params: ordersPage ? { include: 'orders', date: localDate } : {},
+    }).pipe(
+      tap((response) => {
+        const { initial_orders, ...user } = response;
         const session = this.session();
         if (session?.token === token) {
           this.saveSession({ ...session, user });
           this.validatedToken = token;
+          if (initial_orders && Array.isArray(initial_orders.rows)) {
+            this.initialOrders.save(token, initial_orders);
+          }
         }
       }),
       map(() => this.accessToken === token),
@@ -110,6 +123,7 @@ export class AuthService {
   }
 
   clearSession(): void {
+    this.initialOrders.clear();
     this.session.set(null);
     this.validatedToken = null;
     this.user.set(null);
