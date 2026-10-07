@@ -6,6 +6,7 @@ import { authInterceptor } from '../auth.interceptor';
 import { AuthService } from './auth.service';
 import { DOCUMENT } from '@angular/common';
 import { InitialOrdersService } from './initial-orders.service';
+import { InitialEditorService } from './initial-editor.service';
 
 describe('Sesión de API', () => {
   let service: AuthService;
@@ -124,6 +125,22 @@ describe('Sesión de API', () => {
       initial_orders: { date, rows: [{ id: 23 }] } });
     expect(TestBed.inject(InitialOrdersService).take(token, 0, date, date)).toEqual([{ id: 23 }]);
     expect(sessionStorage.getItem('sistema-frutas.auth-session')).not.toContain('initial_orders');
+    TestBed.inject(DOCUMENT).defaultView!.history.replaceState({}, '', '/');
+  });
+
+  it('valida la sesión y recupera el editor al recargar su URL', () => {
+    login();
+    TestBed.inject(DOCUMENT).defaultView!.history.replaceState({}, '', '/caja/pedidos/23/editar');
+    const restored = TestBed.runInInjectionContext(() => new AuthService());
+    restored.ensureSession().subscribe();
+    const request = http.expectOne((r) => r.url === '/api/user');
+    expect(request.request.params.get('include')).toBe('editor');
+    expect(request.request.params.get('id')).toBe('23');
+    request.flush({ id: 1, name: 'Prueba', permissions: ['update-compra'],
+      initial_editor: { id: 23, data: { order: [{ id: 23 }] } } });
+    expect(TestBed.inject(InitialEditorService).take(token, 23)).toEqual({ order: [{ id: 23 }] });
+    expect(TestBed.inject(InitialEditorService).take(token, 23)).toBeNull();
+    expect(sessionStorage.getItem('sistema-frutas.auth-session')).not.toContain('initial_editor');
     TestBed.inject(DOCUMENT).defaultView!.history.replaceState({}, '', '/');
   });
 });

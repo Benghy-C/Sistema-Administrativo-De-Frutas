@@ -1,6 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { map, Observable, of } from 'rxjs';
+import { AuthService } from '../../../core/services/auth.service';
+import { InitialEditorService } from '../../../core/services/initial-editor.service';
 import { BackendOrderDetail, BackendOrderDetailItem, OrdersService } from '../orders/orders.service';
 
 export interface OrderProvider {
@@ -12,6 +14,11 @@ export interface OrderProvider {
 export interface OrderFruit {
   id: number;
   descripcion: string;
+}
+
+interface EditorResponse {
+  providers: OrderProvider[]; fruits: OrderFruit[];
+  order: BackendOrderDetail[]; items: BackendOrderDetailItem[];
 }
 
 export interface CreateOrderRequest {
@@ -47,10 +54,13 @@ export interface CreateOrderResponse {
 export class NewOrderService {
   private readonly http = inject(HttpClient);
   private readonly orders = inject(OrdersService);
+  private readonly auth = inject(AuthService);
+  private readonly initialEditor = inject(InitialEditorService);
 
   loadEditor(id: number) {
-    return this.http.get<{ providers: OrderProvider[]; fruits: OrderFruit[];
-      order: BackendOrderDetail[]; items: BackendOrderDetailItem[] }>(`/api/compra/${id}/edicion`).pipe(
+    const initial = this.initialEditor.take(this.auth.accessToken, id) as EditorResponse | null;
+    const response = initial ? of(initial) : this.http.get<EditorResponse>(`/api/compra/${id}/edicion`);
+    return response.pipe(
       map((response) => ({
         providers: response.providers.filter((provider) => provider.estado === 1),
         fruits: response.fruits.filter((fruit) => this.normalizeFruitName(fruit.descripcion) === 'platano'),

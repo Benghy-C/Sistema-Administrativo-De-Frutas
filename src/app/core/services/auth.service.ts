@@ -4,6 +4,7 @@ import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError
 import { AuthenticatedUser, AuthError, LoginCredentials } from '../models/auth.models';
 import { DOCUMENT } from '@angular/common';
 import { InitialOrders, InitialOrdersService } from './initial-orders.service';
+import { InitialEditorService } from './initial-editor.service';
 
 interface AuthSession {
   token: string;
@@ -22,6 +23,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly document = inject(DOCUMENT);
   private readonly initialOrders = inject(InitialOrdersService);
+  private readonly initialEditor = inject(InitialEditorService);
   private readonly storageKey = 'sistema-frutas.auth-session';
   private readonly session = signal<AuthSession | null>(this.restoreSession());
   private readonly user = signal<AuthenticatedUser | null>(this.session()?.user ?? null);
@@ -81,11 +83,15 @@ export class AuthService {
     const date = new Date();
     const localDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     const ordersPage = ['/caja', '/caja/pedidos'].includes(this.document.location?.pathname ?? '');
-    return this.http.get<AuthenticatedUser & { initial_orders?: InitialOrders }>('/api/user', {
-      params: ordersPage ? { include: 'orders', date: localDate } : {},
+    const editor = this.document.location?.pathname.match(/^\/caja\/pedidos\/([1-9]\d*)\/editar\/?$/);
+    const params: Record<string, string> = editor ? { include: 'editor', id: editor[1] }
+      : ordersPage ? { include: 'orders', date: localDate } : {};
+    return this.http.get<AuthenticatedUser & { initial_orders?: InitialOrders;
+      initial_editor?: { id: number; data: unknown } }>('/api/user', {
+      params,
     }).pipe(
       tap((response) => {
-        const { initial_orders, ...user } = response;
+        const { initial_orders, initial_editor, ...user } = response;
         const session = this.session();
         if (session?.token === token) {
           this.saveSession({ ...session, user });
@@ -93,6 +99,7 @@ export class AuthService {
           if (initial_orders && Array.isArray(initial_orders.rows)) {
             this.initialOrders.save(token, initial_orders);
           }
+          if (initial_editor) this.initialEditor.save(token, initial_editor.id, initial_editor.data);
         }
       }),
       map(() => this.accessToken === token),
@@ -124,6 +131,7 @@ export class AuthService {
 
   clearSession(): void {
     this.initialOrders.clear();
+    this.initialEditor.clear();
     this.session.set(null);
     this.validatedToken = null;
     this.user.set(null);
