@@ -17,7 +17,8 @@
     </div>
 
     <nav #navigation id="main-navigation" class="navigation">
-      @if (authService.hasPermission('read-compra')) {\n<a
+      @if (authService.hasPermission('read-compra')) {
+      <a
         class="nav-item"
         routerLink="/caja"
         routerLinkActive="nav-item--active"
@@ -30,9 +31,11 @@
           <circle cx="16.5" cy="13.5" r="2.25" />
         </svg>
         <span>Caja</span>
-      </a>\n}
+      </a>
+      }
 
-      @if (authService.hasPermission('read-camara')) {\n<a
+      @if (authService.hasPermission('read-camara')) {
+      <a
         class="nav-item"
         routerLink="/camara-maduracion"
         routerLinkActive="nav-item--active"
@@ -44,9 +47,11 @@
           <path d="M8 12h8M9 15h6" />
         </svg>
         <span>Cámara de Maduración</span>
-      </a>\n}
+      </a>
+      }
 
-      @if (authService.hasPermission('read-caja')) {\n<a
+      @if (authService.hasPermission('read-caja')) {
+      <a
         class="nav-item"
         routerLink="/caja-chica"
         routerLinkActive="nav-item--active"
@@ -60,9 +65,11 @@
           />
         </svg>
         <span>Caja Chica</span>
-      </a>\n}
+      </a>
+      }
 
-      @if (authService.hasPermission('read-dashboard')) {\n<a
+      @if (authService.hasPermission('read-dashboard')) {
+      <a
         class="nav-item"
         routerLink="/dashboard"
         routerLinkActive="nav-item--active"
@@ -73,9 +80,11 @@
           <path d="m4 6 5-3 5 3 6-4" />
         </svg>
         <span>Dashboard</span>
-      </a>\n}
+      </a>
+      }
 
-      @if (authService.isAdmin()) {\n<a
+      @if (authService.isAdmin()) {
+      <a
         class="nav-item"
         routerLink="/administracion"
         routerLinkActive="nav-item--active"
@@ -89,7 +98,8 @@
           />
         </svg>
         <span>Administración</span>
-      </a>\n}
+      </a>
+      }
     </nav>
   </aside>
 
