@@ -61,6 +61,54 @@ describe('AdministrationPage', () => {
     expect(fixture.nativeElement.querySelector('[role="tabpanel"]')?.id).toBe('administration-providers-panel');
   });
 
+  it('muestra Administrador aunque Consulta sea el primer rol recibido', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.openUserDialog({ id: 1, name: 'Prueba', email: 'test@example.invalid', identificador: '12345678', estado: 1,
+      roles: [{ id: 2, name: 'viewer' }, { id: 1, name: 'admin' }] });
+    http.expectOne('/api/auth/roles').flush([{ id: 1, name: 'admin' }, { id: 2, name: 'viewer' }]);
+    fixture.detectChanges();
+    expect(page.userForm.controls.rol.value).toBe(1);
+    expect(fixture.nativeElement.querySelector('select[formControlName="rol"]').selectedOptions[0].textContent).toContain('Administrador');
+    expect(fixture.nativeElement.textContent).toContain('Esta cuenta tiene varios roles');
+    expect(page.userSubmitDisabled()).toBe(true);
+  });
+
+  it('cierra la edición al guardar y evita solicitudes repetidas mientras espera', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.openUserDialog({ id: 4, name: 'Anterior', email: 'test@example.invalid', identificador: '12345678', estado: 1,
+      roles: [{ id: 2, name: 'viewer' }] });
+    http.expectOne('/api/auth/roles').flush([{ id: 2, name: 'viewer' }]);
+    page.userForm.controls.nombre.setValue('Actualizado');
+    page.userForm.markAsDirty();
+    page.submitUser();
+    page.submitUser();
+    const request = http.expectOne('/api/auth/update/user');
+    expect(request.request.body.s_id_rol).toBe(2);
+    request.flush([[{ mensaje: 'Usuario actualizado correctamente', error: 0 }]]);
+    http.expectOne('/api/auth/listar-usuarios').flush([[]]);
+    fixture.detectChanges();
+    expect(page.userDialogOpen()).toBe(false);
+    expect(page.editingUserId()).toBeNull();
+  });
+
+  it('mantiene los datos y el formulario abierto si falla el guardado', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.openUserDialog({ id: 4, name: 'Anterior', email: 'test@example.invalid', identificador: '12345678', estado: 1,
+      roles: [{ id: 2, name: 'viewer' }] });
+    http.expectOne('/api/auth/roles').flush([{ id: 2, name: 'viewer' }]);
+    page.userForm.controls.nombre.setValue('Actualizado');
+    page.userForm.markAsDirty();
+    page.submitUser();
+    http.expectOne('/api/auth/update/user').flush({ message: 'No se pudo guardar.' }, { status: 500, statusText: 'Error' });
+    expect(page.userDialogOpen()).toBe(true);
+    expect(page.userForm.controls.nombre.value).toBe('Actualizado');
+    expect(page.loading()).toBe(false);
+    expect(page.responseError()).toBe(true);
+  });
+
   it('cambia de pestaña con flecha y carga sus clientes', () => {
     const fixture = createPage();
     const tabList = fixture.nativeElement.querySelector('[role="tablist"]') as HTMLElement;

@@ -142,6 +142,7 @@ export class AdministrationPage implements OnInit {
   protected readonly roles = signal<RoleRecord[]>([]);
   protected readonly rolesLoading = signal(false);
   protected readonly rolesError = signal(false);
+  protected readonly editingUserRoles = signal<RoleRecord[]>([]);
 
   protected loadRoles(): void {
     this.rolesLoading.set(true);
@@ -358,6 +359,10 @@ export class AdministrationPage implements OnInit {
   }
 
   protected openUserDialog(user?: UserRecord, trigger?: EventTarget | null): void {
+    const assignedRoles = user?.roles ?? [];
+    this.editingUserRoles.set(assignedRoles);
+    const selectedRole = assignedRoles.find(role => role.name === 'admin')
+      ?? assignedRoles.find(role => role.name === 'colaborador-1') ?? assignedRoles[0];
     this.userDialogTrigger = this.triggerFrom(trigger);
     this.responseMessage.set('');
     this.responseError.set(false);
@@ -369,7 +374,7 @@ export class AdministrationPage implements OnInit {
     this.passwordChangeMessage.set('');
     this.passwordChangeError.set(false);
     this.userForm.reset({
-      rol: user?.roles?.[0]?.id ?? 0,
+      rol: selectedRole?.id ?? 0,
       nombre: user?.name ?? '',
       correo: user?.email ?? '',
       identificador: user?.identificador ?? '',
@@ -1009,10 +1014,13 @@ export class AdministrationPage implements OnInit {
   }
 
   protected userSubmitDisabled(): boolean {
-    return this.loading() || this.rolesLoading() || this.rolesError() || this.userForm.invalid || (!this.editingUserId() && !this.userForm.controls.password.value.trim());
+    return this.loading() || this.rolesLoading() || this.rolesError() || this.userForm.invalid
+      || (!!this.editingUserId() && this.userForm.pristine)
+      || (!this.editingUserId() && !this.userForm.controls.password.value.trim());
   }
 
   protected submitUser(): void {
+    if (this.loading() || (this.editingUserId() && this.userForm.pristine)) return;
     if (this.rolesLoading() || this.rolesError() || !this.roles().some(role => role.id === this.userForm.controls.rol.value)) return;
     if (this.userForm.invalid || (!this.editingUserId() && !this.userForm.controls.password.value.trim())) {
       this.userForm.markAllAsTouched();
@@ -1051,6 +1059,13 @@ export class AdministrationPage implements OnInit {
             this.userDialogOpen.set(false);
             this.responseMessage.set('');
             this.showRegistrationSuccess('user');
+          } else {
+            this.userDialogOpen.set(false);
+            this.editingUserId.set(null);
+            this.userForm.reset();
+            this.responseMessage.set('');
+            this.toastService.success('Usuario actualizado correctamente.');
+            setTimeout(() => this.userDialogTrigger?.focus());
           }
           this.loadUsers();
         }
