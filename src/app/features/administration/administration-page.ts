@@ -102,6 +102,8 @@ export class AdministrationPage implements OnInit {
   protected readonly userStatusMessage = signal('');
   protected readonly userStatusError = signal(false);
   protected readonly registrationSuccess = signal<CreatedRecord | null>(null);
+  protected readonly userEditSuccess = signal('');
+  private originalUserValues: { nombre: string; correo: string; identificador: string; rol: number } | null = null;
   private readonly editingUserEmail = signal('');
   private readonly providerPageSize = 5;
   private readonly clientPageSize = 8;
@@ -325,6 +327,7 @@ export class AdministrationPage implements OnInit {
   }
 
   protected closeRegistrationSuccess(): void {
+    this.userEditSuccess.set('');
     this.registrationSuccess.set(null);
     setTimeout(() => this.focusActiveTabAction());
   }
@@ -359,6 +362,7 @@ export class AdministrationPage implements OnInit {
   }
 
   protected openUserDialog(user?: UserRecord, trigger?: EventTarget | null): void {
+    this.userEditSuccess.set('');
     const assignedRoles = user?.roles ?? [];
     this.editingUserRoles.set(assignedRoles);
     const selectedRole = assignedRoles.find(role => role.name === 'admin')
@@ -382,6 +386,7 @@ export class AdministrationPage implements OnInit {
       passwordConfirmation: '',
     });
     this.userDialogOpen.set(true);
+    this.originalUserValues = this.userForm.getRawValue();
     this.loadRoles();
     setTimeout(() => this.focusDialog(this.userDialog));
   }
@@ -1060,12 +1065,22 @@ export class AdministrationPage implements OnInit {
             this.responseMessage.set('');
             this.showRegistrationSuccess('user');
           } else {
+            const original = this.originalUserValues;
+            const changes: string[] = [];
+            if (original?.nombre.trim() !== value.nombre.trim()) changes.push('el nombre');
+            if (original?.correo.trim() !== value.correo.trim()) changes.push('el correo electrónico');
+            if (original?.identificador.trim() !== value.identificador.trim()) changes.push('el DNI');
+            if (original?.rol !== value.rol) changes.push('el rol');
+            const changedText = changes.length > 1
+              ? `${changes.slice(0, -1).join(', ')} y ${changes[changes.length - 1]}` : changes[0];
+            this.userEditSuccess.set(changedText
+              ? `${changes.length > 1 ? 'Se actualizaron' : 'Se actualizó'} ${changedText} de ${value.nombre.trim()}.`
+              : `Los datos de ${value.nombre.trim()} se guardaron correctamente.`);
             this.userDialogOpen.set(false);
             this.editingUserId.set(null);
             this.userForm.reset();
             this.responseMessage.set('');
-            this.toastService.success('Usuario actualizado correctamente.');
-            setTimeout(() => this.userDialogTrigger?.focus());
+            this.showRegistrationSuccess('user');
           }
           this.loadUsers();
         }
@@ -1125,6 +1140,7 @@ export class AdministrationPage implements OnInit {
   }
 
   private showRegistrationSuccess(record: CreatedRecord): void {
+    if (record !== 'user' || this.editingUserId() !== null) this.userEditSuccess.set('');
     this.registrationSuccess.set(record);
     setTimeout(() => this.focusDialog(this.registrationSuccessDialog, 'button'));
   }

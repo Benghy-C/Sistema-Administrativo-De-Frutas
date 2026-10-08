@@ -91,6 +91,11 @@ describe('AdministrationPage', () => {
     fixture.detectChanges();
     expect(page.userDialogOpen()).toBe(false);
     expect(page.editingUserId()).toBeNull();
+    expect(page.registrationSuccess()).toBe('user');
+    expect(fixture.nativeElement.querySelector('#registration-success-title').textContent).toContain('Cambios guardados correctamente');
+    expect(fixture.nativeElement.querySelector('#registration-success-description').textContent).toContain('Se actualizó el nombre de Actualizado.');
+    page.closeRegistrationSuccess();
+    expect(page.userEditSuccess()).toBe('');
   });
 
   it('mantiene los datos y el formulario abierto si falla el guardado', () => {

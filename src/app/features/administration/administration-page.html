@@ -199,9 +199,9 @@
         <svg viewBox="0 0 24 24"><path d="m7.5 12.5 3 3 6-7" /></svg>
       </div>
       <div>
-        <p class="registration-success-dialog__eyebrow">{{ record === 'provider' ? 'Proveedor registrado' : (record === 'client' ? 'Cliente registrado' : 'Usuario registrado') }}</p>
-        <h2 id="registration-success-title">Registro completado correctamente</h2>
-        <p id="registration-success-description">{{ record === 'provider' ? 'El proveedor ya está disponible en la lista de Proveedores.' : (record === 'client' ? 'El cliente ya está disponible en la lista de Clientes.' : 'El usuario ya está disponible en la lista de Usuarios.') }}</p>
+        <p class="registration-success-dialog__eyebrow">{{ userEditSuccess() ? 'Usuario actualizado' : (record === 'provider' ? 'Proveedor registrado' : (record === 'client' ? 'Cliente registrado' : 'Usuario registrado')) }}</p>
+        <h2 id="registration-success-title">{{ userEditSuccess() ? 'Cambios guardados correctamente' : 'Registro completado correctamente' }}</h2>
+        <p id="registration-success-description">{{ userEditSuccess() || (record === 'provider' ? 'El proveedor ya está disponible en la lista de Proveedores.' : (record === 'client' ? 'El cliente ya está disponible en la lista de Clientes.' : 'El usuario ya está disponible en la lista de Usuarios.')) }}</p>
       </div>
       <footer>
         <button class="registration-success-dialog__confirm" type="button" (click)="closeRegistrationSuccess()">Entendido</button>
