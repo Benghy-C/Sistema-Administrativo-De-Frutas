@@ -69,10 +69,10 @@ export class OrdersService {
     );
   }
 
-  changeOrderStatus(orderId: number, userId: number): Observable<ChangeOrderStatusResponse> {
+  changeOrderStatus(orderId: number, state: 0 | 1): Observable<ChangeOrderStatusResponse> {
     return this.http.post<ChangeOrderStatusResponse[][]>('/api/compra/editar-estado', {
       s_id_compra: orderId,
-      s_id_user: userId,
+      s_estado: state,
     }).pipe(
       map((response) => response[0]?.[0] ?? {}),
     );

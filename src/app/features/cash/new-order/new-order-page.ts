@@ -54,6 +54,7 @@ export class NewOrderPage {
   private readonly editorId = inject(ActivatedRoute).snapshot.paramMap.get('id');
   private readonly newOrderService = inject(NewOrderService);
   private readonly toastService = inject(ToastService);
+  private purchaseCode: string | null = null;
   private readonly currencyFormatter = new Intl.NumberFormat('es-PE', {
     style: 'currency',
     currency: 'PEN',
@@ -540,8 +541,10 @@ export class NewOrderPage {
           this.orderSuccessDialogOpen.set(true);
           setTimeout(() => this.focusDialog(this.orderSuccessDialog, '.order-success-dialog__confirm'));
         },
-        error: () => {
-          const errorMessage = `No se pudo ${order ? 'actualizar' : 'registrar'} el pedido. Verifica la información e inténtalo nuevamente.`;
+        error: (error) => {
+          const errors = error.error?.errors as Record<string, string[]> | undefined;
+          const errorMessage = (errors ? Object.values(errors)[0]?.[0] : undefined)
+            ?? `No se pudo ${order ? 'actualizar' : 'registrar'} el pedido. Verifica la información e inténtalo nuevamente.`;
           this.message.set(errorMessage);
           this.toastService.error(errorMessage);
         },
@@ -589,6 +592,7 @@ export class NewOrderPage {
   }
 
   private resetOrder(): void {
+    this.purchaseCode = null;
     this.orderForm.reset({
       provider: '',
       date: this.today,
@@ -635,7 +639,7 @@ export class NewOrderPage {
     const product = this.orderProducts()[0];
     const date = this.orderForm.controls.date.value;
     return {
-      s_codigo: this.buildPurchaseCode(date),
+      s_codigo: this.purchaseCode ??= this.buildPurchaseCode(date),
       s_id_provedor: Number(this.orderForm.controls.provider.value),
       s_fecha: this.orderForm.controls.date.value,
       s_observacion: this.orderForm.controls.observations.value.trim() || 'Sin observaciones',
@@ -643,7 +647,7 @@ export class NewOrderPage {
       s_cost_adi: this.extraCostAmount(),
       s_id_fru: product.id,
       s_cantidad: product.quantity,
-      s_subtotal: product.price,
+      s_subtotal: this.productSubtotal(product),
       s_cantA: product.qualityA!,
       s_cantB: product.qualityB!,
       s_cantC: product.qualityC!,
@@ -657,7 +661,7 @@ export class NewOrderPage {
     return {
       ...this.buildPurchaseRequest(),
       s_id_compra: order.id,
-      s_estado: order.status === 'Completado' ? 1 : 2,
+      s_estado: order.status === 'Completado' ? 1 : 0,
       s_codigo: order.code,
     };
   }
@@ -720,6 +724,6 @@ export class NewOrderPage {
       .map((value) => String(value).padStart(2, '0'))
       .join('');
 
-    return `C-${compactDate}-${time}`;
+    return `C-${compactDate}-${time}-${crypto.randomUUID().slice(0, 8)}`;
   }
 }

@@ -26,7 +26,9 @@ describe('OrdersPage', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { currentUser: signal({ id: 7, name: 'Ana' }) } },
+        { provide: AuthService, useValue: {
+          currentUser: signal({ id: 7, name: 'Ana' }), hasPermission: () => true,
+        } },
         { provide: ToastService, useValue: toast },
       ],
     }).compileComponents();
@@ -46,6 +48,9 @@ describe('OrdersPage', () => {
       s_fechaHasta: (fixture.componentInstance as any).today,
     });
     request.flush([BACKEND_ORDERS]);
+    (fixture.componentInstance as any).appliedFilters.set({
+      startDate: '', endDate: '', status: 'Todos',
+    });
     fixture.detectChanges();
     return fixture;
   }
@@ -59,6 +64,9 @@ describe('OrdersPage', () => {
     const request = httpMock.expectOne('/api/compra/index');
     expect(request.request.method).toBe('POST');
     request.flush([BACKEND_ORDERS]);
+    (fixture.componentInstance as any).appliedFilters.set({
+      startDate: '', endDate: '', status: 'Todos',
+    });
     fixture.detectChanges();
 
     const rows = fixture.nativeElement.querySelectorAll('tbody tr');
@@ -70,7 +78,7 @@ describe('OrdersPage', () => {
 
   it('anula una compra usando el usuario autenticado y actualiza la fila', () => {
     const fixture = createPage();
-    const action = fixture.nativeElement.querySelector('.table-container .order-action:not(:disabled)') as HTMLButtonElement;
+    const action = fixture.nativeElement.querySelector('.table-container .order-action--danger') as HTMLButtonElement;
     action.click();
     fixture.detectChanges();
 
@@ -79,7 +87,7 @@ describe('OrdersPage', () => {
 
     const request = httpMock.expectOne('/api/compra/editar-estado');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ s_id_compra: 11, s_id_user: 7 });
+    expect(request.request.body).toEqual({ s_id_compra: 11, s_estado: 0 });
     request.flush([[{ error: 0, mensa: 'Compra anulada.' }]]);
     fixture.detectChanges();
 
@@ -89,13 +97,15 @@ describe('OrdersPage', () => {
 
   it('reactiva una compra anulada con la misma operación de estado', () => {
     const fixture = createPage();
-    const actions = fixture.nativeElement.querySelectorAll('.table-container .order-action:not(:disabled)') as NodeListOf<HTMLButtonElement>;
-    actions[1].click();
+    const action = fixture.nativeElement.querySelector('.table-container .order-action--reactivate') as HTMLButtonElement;
+    action.click();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.order-status-dialog')?.textContent).toContain('Reactivar compra');
     (fixture.nativeElement.querySelector('.order-status-dialog__confirm') as HTMLButtonElement).click();
-    httpMock.expectOne('/api/compra/editar-estado').flush([[{ error: 0 }]]);
+    const request = httpMock.expectOne('/api/compra/editar-estado');
+    expect(request.request.body.s_estado).toBe(1);
+    request.flush([[{ error: 0 }]]);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelectorAll('.status')[1].textContent.trim()).toBe('Completado');
@@ -113,7 +123,7 @@ describe('OrdersPage', () => {
     expect(fixture.nativeElement.querySelector('.empty-state__action')?.textContent).toContain('Reintentar');
   });
 
-  it('filtra por una fecha válida, vuelve a mostrar todo al borrarla y limita el calendario hasta hoy', () => {
+  it('aplica un período válido y limita el calendario hasta hoy', () => {
     const fixture = createPage();
     const dateInput = fixture.nativeElement.querySelector('input[type="date"]') as HTMLInputElement;
 
@@ -121,12 +131,19 @@ describe('OrdersPage', () => {
 
     dateInput.value = '2026-07-31';
     dateInput.dispatchEvent(new Event('input'));
+    const component = fixture.componentInstance as any;
+    component.filterForm.controls.endDate.setValue('2026-07-31');
+    component.applyFilters();
+    httpMock.expectOne('/api/compra/index').flush([[BACKEND_ORDERS[1]]]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
     expect(fixture.nativeElement.textContent).toContain('Agrícola San José');
 
     dateInput.value = '';
     dateInput.dispatchEvent(new Event('input'));
+    component.filterForm.controls.endDate.setValue('');
+    component.applyFilters();
+    httpMock.expectOne('/api/compra/index').flush([BACKEND_ORDERS]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
   });

@@ -466,8 +466,9 @@ export class OrdersPage {
     if (!order || !Number.isFinite(userId) || this.statusChanging()) return;
 
     this.statusChanging.set(true);
+    const nextStatus: OrderStatus = order.status === 'Completado' ? 'Anulado' : 'Completado';
     this.ordersService
-      .changeOrderStatus(order.id, userId!)
+      .changeOrderStatus(order.id, nextStatus === 'Anulado' ? 0 : 1)
       .pipe(finalize(() => this.statusChanging.set(false)))
       .subscribe({
         next: (response) => {
@@ -476,13 +477,15 @@ export class OrdersPage {
             return;
           }
 
-          const nextStatus: OrderStatus = order.status === 'Completado' ? 'Anulado' : 'Completado';
           this.orders.update((orders) => orders.map((item) => item.id === order.id ? { ...item, status: nextStatus } : item));
           this.selectedOrder.set(null);
           setTimeout(() => this.statusDialogTrigger?.focus());
           this.toastService.success(String(response.mensa ?? `Compra ${order.code} ${nextStatus === 'Anulado' ? 'anulada' : 'reactivada'} correctamente.`));
         },
-        error: () => this.toastService.error('No se pudo actualizar el estado de la compra. Inténtalo nuevamente.'),
+        error: (error) => this.toastService.error(
+          error.error?.errors?.compra?.[0]
+            ?? 'No se pudo actualizar el estado de la compra. Inténtalo nuevamente.',
+        ),
       });
   }
 

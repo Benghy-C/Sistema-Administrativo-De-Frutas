@@ -6,6 +6,35 @@ import { TestBed } from '@angular/core/testing';
 import { NewOrderPage } from './new-order-page';
 
 describe('NewOrderPage', () => {
+  it('conserva el código tras un fallo y genera otro después de guardar', async () => {
+    const { fixture, http } = await createPage();
+    const component = fixture.componentInstance as any;
+    const prepare = () => {
+      component.orderForm.controls.provider.setValue('1');
+      component.orderForm.controls.fruit.setValue('1');
+      component.orderProducts.set([{
+        id: 1, name: 'Plátano', price: 0, quantity: 1,
+        qualityA: 1, qualityB: 0, qualityC: 0,
+        priceA: 12, priceB: 0, priceC: 0,
+      }]);
+    };
+    prepare();
+    component.saveOrder();
+    const first = http.expectOne('/api/compra/store');
+    const code = first.request.body.s_codigo;
+    expect(first.request.body.s_subtotal).toBe(12);
+    first.flush({}, { status: 500, statusText: 'Server Error' });
+    component.saveOrder();
+    const retry = http.expectOne('/api/compra/store');
+    expect(retry.request.body.s_codigo).toBe(code);
+    retry.flush([[{ error: 0, numid: 1 }]]);
+    prepare();
+    component.saveOrder();
+    const next = http.expectOne('/api/compra/store');
+    expect(next.request.body.s_codigo).not.toBe(code);
+    next.flush([[{ error: 0, numid: 2 }]]);
+    http.verify();
+  });
   async function createPage() {
     await TestBed.configureTestingModule({
       imports: [NewOrderPage],
