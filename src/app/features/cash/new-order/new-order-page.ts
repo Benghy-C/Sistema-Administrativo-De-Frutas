@@ -425,11 +425,24 @@ export class NewOrderPage {
     }
   }
 
+  protected selectQualityInput(event: FocusEvent): void {
+    (event.target as HTMLInputElement).select();
+  }
+
   protected changeQualityInput(quality: QualityKey, event: Event): void {
     const input = event.target as HTMLInputElement;
-    const value = input.value.replace(/\D/g, '').slice(0, 6);
+    const value = input.value
+      .replace(/\D/g, '')
+      .replace(/^0+(?=\d)/, '')
+      .slice(0, 6);
     input.value = value;
     this.qualityInputs.update((values) => ({ ...values, [quality]: value }));
+  }
+
+  protected blurQualityInput(quality: QualityKey, event: FocusEvent): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.value) input.value = '0';
+    this.changeQualityInput(quality, event);
   }
 
   protected changeQualityPriceInput(qualityPriceKey: keyof QualityInputs, event: Event): void {

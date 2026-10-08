@@ -3384,6 +3384,14 @@
   }
 }
 
+.loading-page--shipment .shipment-products h2 {
+  margin-bottom: 0.75rem;
+}
+@media (max-width: 80rem) {
+  .loading-page--shipment .shipment-content-grid {
+    grid-template-columns: 1fr;
+  }
+}
 .loading-page--shipment .new-shipment-page .shipment-selection-note {
   margin: 0.4rem 0 1rem;
   color: var(--text-muted);

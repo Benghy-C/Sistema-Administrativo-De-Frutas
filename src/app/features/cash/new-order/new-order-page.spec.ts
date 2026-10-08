@@ -59,6 +59,32 @@ describe('NewOrderPage', () => {
     http.verify();
   });
 
+  it('permite reemplazar el cero y recupera la calidad vacía sin cambiar las otras cantidades', async () => {
+    const { fixture, http } = await createPage();
+    const component = fixture.componentInstance as any;
+    component.orderProducts.set([{ id: 1, name: 'Plátano', price: 12, quantity: 3 }]);
+    component.openQualityDialog(component.orderProducts()[0]);
+    fixture.detectChanges();
+
+    const inputs = fixture.nativeElement.querySelectorAll('.quality-field:not(.quality-field--price) input') as NodeListOf<HTMLInputElement>;
+    inputs[0].dispatchEvent(new FocusEvent('focus'));
+    expect(inputs[0].selectionStart).toBe(0);
+    expect(inputs[0].selectionEnd).toBe(1);
+
+    setInputValue(inputs[0], '02');
+    setInputValue(inputs[1], '1');
+    expect(inputs[0].value).toBe('2');
+    expect(component.distributedQuantity()).toBe(3);
+    expect(component.qualityDistributionValid()).toBe(true);
+
+    setInputValue(inputs[0], '');
+    inputs[0].dispatchEvent(new FocusEvent('blur'));
+    expect(inputs[0].value).toBe('0');
+    expect(component.qualityInputs()).toMatchObject({ a: '0', b: '1', c: '0' });
+    expect(component.qualityDistributionValid()).toBe(false);
+    http.verify();
+  });
+
   it('bloquea la confirmación cuando la distribución no coincide con el total', async () => {
     const { fixture, http } = await createPage();
     const component = fixture.componentInstance as any;

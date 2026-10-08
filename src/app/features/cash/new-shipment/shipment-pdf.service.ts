@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { createShipmentPdf, ShipmentReceipt } from './shipment-pdf';
+import { shipmentPdfLoadingContent, shipmentPdfLoadingStyles } from './shipment-pdf-loading';
 
 @Injectable({ providedIn: 'root' })
 export class ShipmentPdfService {
@@ -8,12 +9,17 @@ export class ShipmentPdfService {
       const tab = window.open('about:blank', '_blank');
       if (tab) {
         tab.opener = null;
-        tab.document.title = 'Preparando resumen de envío | Florencia';
-        const message = tab.document.createElement('p');
-        message.textContent =
-          'Florencia · Preparando el resumen de envío. Se abrirá cuando el registro sea confirmado.';
-        message.style.cssText = 'font:16px/1.6 system-ui;color:#52634a;margin:48px;max-width:600px';
-        tab.document.body.append(message);
+        tab.document.title = 'Preparando PDF | Florencia';
+        tab.document.documentElement.lang = 'es';
+        const viewport = tab.document.createElement('meta');
+        viewport.name = 'viewport';
+        viewport.content = 'width=device-width, initial-scale=1';
+        const styles = tab.document.createElement('style');
+        styles.textContent = shipmentPdfLoadingStyles;
+        tab.document.head.append(viewport, styles);
+        tab.document.body.innerHTML = shipmentPdfLoadingContent;
+        const logo = tab.document.querySelector('img');
+        if (logo) logo.src = new URL('logo-frutas.png', document.baseURI).href;
       }
       return tab;
     } catch {
