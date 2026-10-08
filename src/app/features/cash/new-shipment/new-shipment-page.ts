@@ -1,12 +1,13 @@
 import { LoadingLayout } from '../../../core/components/loading-layout/loading-layout';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Subject, catchError, finalize, from, map, mergeMap, of, switchMap, takeUntil, tap } from 'rxjs';
 
 import { NewOrderService, OrderFruit } from '../new-order/new-order.service';
 import { AdministrationService, ClientRecord } from '../../administration/administration.service';
-import { MaturationChamberService, MaturationLot } from '../../maturation-chamber/maturation-chamber';
+import { MaturationChamberService, MaturationLot, MaturationLotDetail, MaturationStats } from '../../maturation-chamber/maturation-chamber';
 import { ToastService } from '../../../core/services/toast.service';
 import { NewShipmentService, ShipmentPayload } from './new-shipment.service';
 
@@ -17,6 +18,12 @@ type ShipmentField = 'client'|'date'|'freight'|'stowage'|'fruit'|'price'|'items'
 export class NewShipmentPage {
   private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router); private readonly newOrderService=inject(NewOrderService); private readonly administrationService=inject(AdministrationService); private readonly maturationChamberService=inject(MaturationChamberService); private readonly newShipmentService=inject(NewShipmentService); private readonly toastService=inject(ToastService);
   private nextItemId=0;
+  private readonly destroyRef=inject(DestroyRef);
+  private readonly stockReload=new Subject<void>();
+  protected readonly stockQualities=signal<Record<number,MaturationLotDetail|'error'|undefined>>({});
+  protected readonly stockStats=signal<MaturationStats|null>(null);
+  protected readonly stockStatsLoading=signal(true);
+  protected readonly stockStatsError=signal(false);
   protected readonly fruits=signal<OrderFruit[]>([]); protected readonly fruitsLoading=signal(true); protected readonly fruitsLoadError=signal(false);
   protected readonly clients=signal<ClientRecord[]>([]); protected readonly clientsLoading=signal(true); protected readonly clientsLoadError=signal(false);
   protected readonly stockLots=signal<MaturationLot[]>([]); protected readonly stockLoading=signal(true); protected readonly stockLoadError=signal(false);
@@ -30,10 +37,43 @@ export class NewShipmentPage {
   protected readonly totalBoxes=computed(()=>this.items().reduce((total,item)=>total+item.quantity,0));
   protected readonly subtotal=computed(()=>this.items().reduce((total,item)=>total+item.quantity*item.unitPrice,0));
   protected readonly total=computed(()=>this.subtotal()+this.freightAmount()+this.stowageAmount());
-  constructor() { this.loadFruits(); this.loadClients(); this.loadStock(); }
+  constructor() { this.loadFruits(); this.loadClients(); this.loadStock(); this.loadStockStats(); }
+  protected loadStockStats():void {
+    this.stockStatsLoading.set(true);
+    this.stockStatsError.set(false);
+    this.maturationChamberService.getStats().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next:stats=>{ this.stockStats.set(stats); this.stockStatsLoading.set(false); },
+      error:()=>{ this.stockStats.set(null); this.stockStatsError.set(true); this.stockStatsLoading.set(false); },
+    });
+  }
   protected loadFruits():void { this.fruitsLoading.set(true); this.fruitsLoadError.set(false); this.newOrderService.listOrderFruits().pipe(finalize(()=>this.fruitsLoading.set(false))).subscribe({next:(fruits)=>this.fruits.set(fruits),error:()=>{this.fruits.set([]); this.fruitsLoadError.set(true);}}); }
   protected loadClients():void { this.clientsLoading.set(true); this.clientsLoadError.set(false); this.administrationService.listClients().pipe(finalize(()=>this.clientsLoading.set(false))).subscribe({next:(response)=>this.clients.set(response?.[0]??[]),error:()=>{this.clients.set([]);this.clientsLoadError.set(true);}}); }
-  protected loadStock():void { this.stockLoading.set(true); this.stockLoadError.set(false); this.maturationChamberService.getLots().pipe(finalize(()=>this.stockLoading.set(false))).subscribe({next:(lots)=>this.stockLots.set(lots),error:()=>{this.stockLots.set([]);this.stockLoadError.set(true);}}); }
+  protected loadStock():void {
+    this.stockReload.next();
+    this.stockLoading.set(true);
+    this.stockLoadError.set(false);
+    this.stockQualities.set({});
+    this.maturationChamberService.getLots().pipe(
+      tap(lots=>{ this.stockLots.set(lots); this.stockLoading.set(false); }),
+      switchMap(lots=>from(lots).pipe(mergeMap(lot=>this.stockQualityRequest(lot.id),4))),
+      takeUntil(this.stockReload),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next:({id,quality})=>this.stockQualities.update(current=>({...current,[id]:quality})),
+      error:()=>{ this.stockLots.set([]); this.stockLoading.set(false); this.stockLoadError.set(true); },
+    });
+  }
+  protected retryStockQuality(id:number):void {
+    this.stockQualities.update(current=>({...current,[id]:undefined}));
+    this.stockQualityRequest(id).pipe(takeUntil(this.stockReload),takeUntilDestroyed(this.destroyRef))
+      .subscribe(({quality})=>this.stockQualities.update(current=>({...current,[id]:quality})));
+  }
+  private stockQualityRequest(id:number) {
+    return this.maturationChamberService.getLotDetail(id).pipe(
+      map(quality=>({id,quality:quality as MaturationLotDetail|'error'})),
+      catchError(()=>of({id,quality:'error' as const})),
+    );
+  }
   protected add():void {
     const v=this.form.getRawValue(); const selectedFruit=this.fruits().find(fruit=>String(fruit.id)===v.fruit||fruit.descripcion===v.fruit); const unitPrice=Number(v.price);
     const nextErrors:Partial<Record<ShipmentField,string>>={};

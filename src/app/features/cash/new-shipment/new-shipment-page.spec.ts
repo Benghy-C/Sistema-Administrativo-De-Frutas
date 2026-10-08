@@ -7,7 +7,7 @@ import { vi } from 'vitest';
 import { NewShipmentPage } from './new-shipment-page';
 
 describe('NewShipmentPage', () => {
-  async function createPage() {
+  async function createPage(loadQualities=true,loadStats=true) {
     await TestBed.configureTestingModule({
       imports: [NewShipmentPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -18,9 +18,41 @@ describe('NewShipmentPage', () => {
     TestBed.inject(HttpTestingController).expectOne('/api/fruta/listar').flush([[{ id: 1, descripcion: 'Plátano' }]]);
     TestBed.inject(HttpTestingController).expectOne('/api/cliente/listar').flush([[{ id_clie: 1, nombre_clie: 'Cliente de prueba' }]]);
     TestBed.inject(HttpTestingController).expectOne('/api/camara/index').flush([[{ id: 1, codigo: 'C-001', provedor: 'Proveedor de prueba', fruta: 'Plátano', cantidad: 20, fecha: '2026-09-07', estado: 1 }]]);
+    if (loadQualities) {
+      TestBed.inject(HttpTestingController).expectOne('/api/camara/one-lote').flush([[{id:1,codigo:'C-001',fruta:'Plátano',cantidad:20,tipoa:8,tipob:12,tipoc:0}]]);
+    }
     fixture.detectChanges();
+    if (loadStats) {
+      TestBed.inject(HttpTestingController).expectOne('/api/camara/cantidades').flush([[{cantidada:29,cantidadb:62,cantidadc:57,totallotes:3}]]);
+    }
     return fixture;
   }
+
+  it('muestra los totales generales del servidor sin limitarlos a los lotes de la tabla', async () => {
+    const fixture=await createPage();
+    fixture.detectChanges();
+    const summary=fixture.nativeElement.querySelector('.stock-totals');
+    expect(summary.textContent).toContain('Todos los lotes y proveedores');
+    expect(summary.querySelector('.stock-totals__item--a strong').textContent).toBe('29');
+    expect(summary.querySelector('.stock-totals__item--b strong').textContent).toBe('62');
+    expect(summary.querySelector('.stock-totals__item--c strong').textContent).toBe('57');
+    TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('no muestra ceros durante la carga y permite recuperar los totales tras un error', async () => {
+    const fixture=await createPage(true,false);
+    const http=TestBed.inject(HttpTestingController);
+    expect(fixture.nativeElement.querySelector('.stock-totals').getAttribute('aria-busy')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.stock-totals__item strong').textContent).toBe('—');
+    http.expectOne('/api/camara/cantidades').flush({}, {status:500,statusText:'Error'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.stock-totals__grid')).toBeNull();
+    fixture.nativeElement.querySelector('.stock-totals__error button').click();
+    http.expectOne('/api/camara/cantidades').flush([[{cantidada:0,cantidadb:0,cantidadc:0,totallotes:0}]]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.stock-totals__item strong').textContent).toBe('0');
+    http.verify();
+  });
 
   it('inicializa la fecha local en formato ISO para el formulario', async () => {
     const fixture = await createPage();
@@ -38,6 +70,45 @@ describe('NewShipmentPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Stock de frutas en Cámara');
     expect(fixture.nativeElement.querySelector('.stock-table')?.textContent).toContain('C-001');
     expect(fixture.nativeElement.querySelector('.stock-table')?.textContent).toContain('20');
+    const qualities=fixture.nativeElement.querySelector('.stock-qualities');
+    expect(qualities.querySelector('.stock-quality--a').getAttribute('aria-label')).toBe('Calidad A: 8 cajas');
+    expect(qualities.querySelector('.stock-quality--b').getAttribute('aria-label')).toBe('Calidad B: 12 cajas');
+    expect(qualities.querySelector('.stock-quality--c').getAttribute('aria-label')).toBe('Calidad C: 0 cajas');
+  });
+
+  it('muestra el lote mientras consulta sus calidades y permite reintentar sin inventar cantidades', async () => {
+    const fixture=await createPage(false);
+    const http=TestBed.inject(HttpTestingController);
+    expect(fixture.nativeElement.querySelector('.stock-table').textContent).toContain('C-001');
+    expect(fixture.nativeElement.querySelector('.stock-quality-cell').textContent).toContain('Cargando calidades');
+    expect(fixture.nativeElement.querySelector('.stock-qualities')).toBeNull();
+    const request=http.expectOne('/api/camara/one-lote');
+    expect(request.request.body).toEqual({p_id_lote:1});
+    request.flush({}, {status:500,statusText:'Error'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.stock-quality-cell').textContent).toContain('No disponible');
+    fixture.nativeElement.querySelector('.stock-quality-status button').click();
+    http.expectNone('/api/camara/index');
+    http.expectOne('/api/camara/one-lote').flush([[{id:1,codigo:'C-001',cantidad:20,tipoa:5,tipob:5,tipoc:10}]]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.stock-quality--c').getAttribute('aria-label')).toBe('Calidad C: 10 cajas');
+    http.verify();
+  });
+
+  it('asocia las calidades a su lote aunque las respuestas lleguen en otro orden', async () => {
+    const fixture=await createPage();
+    const http=TestBed.inject(HttpTestingController);
+    (fixture.componentInstance as any).loadStock();
+    http.expectOne('/api/camara/index').flush([[
+      {id:1,codigo:'C-001',cantidad:20}, {id:2,codigo:'C-002',cantidad:30},
+    ]]);
+    http.expectOne(req=>req.url==='/api/camara/one-lote'&&req.body.p_id_lote===2).flush([[{id:2,tipoa:30,tipob:0,tipoc:0}]]);
+    http.expectOne(req=>req.url==='/api/camara/one-lote'&&req.body.p_id_lote===1).flush([[{id:1,tipoa:0,tipob:20,tipoc:0}]]);
+    fixture.detectChanges();
+    const rows=fixture.nativeElement.querySelectorAll('.stock-table tbody tr');
+    expect(rows[0].querySelector('.stock-quality--b').getAttribute('aria-label')).toBe('Calidad B: 20 cajas');
+    expect(rows[1].querySelector('.stock-quality--a').getAttribute('aria-label')).toBe('Calidad A: 30 cajas');
+    http.verify();
   });
 
   it('mantiene la cantidad fuera de la cabecera y crea cada detalle con una caja', async () => {

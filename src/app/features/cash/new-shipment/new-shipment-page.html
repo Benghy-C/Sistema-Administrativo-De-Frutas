@@ -47,15 +47,49 @@
     </div>
     <section class="stock-panel form-card" aria-labelledby="stock-panel-title">
       <header class="stock-panel__heading"><div><h2 id="stock-panel-title">Stock de frutas en Cámara</h2><p>Consulta las cajas registradas antes de preparar el envío.</p></div><span>{{ stockLots().length }} {{ stockLots().length === 1 ? 'lote' : 'lotes' }}</span></header>
+      <section class="stock-totals" aria-labelledby="stock-totals-title" [attr.aria-busy]="stockStatsLoading()">
+        <div class="stock-totals__heading"><h3 id="stock-totals-title">Total de cajas por calidad</h3><p>Todos los lotes y proveedores</p></div>
+        @if (stockStatsError()) {
+          <div class="stock-totals__error" role="alert"><p>No se pudieron cargar los totales por calidad.</p><button class="text-button" type="button" (click)="loadStockStats()">Reintentar</button></div>
+        } @else {
+          @if (stockStatsLoading()) { <span class="visually-hidden" role="status">Cargando totales por calidad…</span> }
+          <dl class="stock-totals__grid">
+            <div class="stock-totals__item stock-totals__item--a"><dt><span aria-hidden="true">A</span>Calidad A</dt><dd><strong>{{ stockStatsLoading() ? '—' : quantity(stockStats()!.categoriaA) }}</strong><span>cajas</span></dd></div>
+            <div class="stock-totals__item stock-totals__item--b"><dt><span aria-hidden="true">B</span>Calidad B</dt><dd><strong>{{ stockStatsLoading() ? '—' : quantity(stockStats()!.categoriaB) }}</strong><span>cajas</span></dd></div>
+            <div class="stock-totals__item stock-totals__item--c"><dt><span aria-hidden="true">C</span>Calidad C</dt><dd><strong>{{ stockStatsLoading() ? '—' : quantity(stockStats()!.categoriaC) }}</strong><span>cajas</span></dd></div>
+          </dl>
+        }
+      </section>
+      <div class="stock-detail-heading"><h3>Detalle por lote</h3><p>Cada fila muestra el total de cajas de un lote y su distribución por calidad.</p></div>
       @if (stockLoading()) {
         <app-loading-layout variant="shipment" part="stock" label="Cargando stock de cámara" />
       } @else if (stockLoadError()) {
         <div class="stock-panel__state stock-panel__state--error" role="alert"><p>No se pudo cargar el stock de Cámara.</p><button class="text-button" type="button" (click)="loadStock()">Reintentar</button></div>
       } @else if (stockLots().length) {
-        <div class="stock-table-container"><table class="stock-table"><caption class="visually-hidden">Stock de frutas registrado en Cámara</caption><thead><tr><th scope="col">Lote</th><th scope="col">Fruta</th><th scope="col">Proveedor</th><th scope="col" class="stock-table__quantity">Cajas registradas</th></tr></thead><tbody>@for (lot of stockLots(); track lot.id) {<tr><th scope="row">{{ lot.codigo }}</th><td>{{ lot.fruta }}</td><td>{{ lot.proveedor }}</td><td class="stock-table__quantity">{{ quantity(lot.cantidad) }}</td></tr>}</tbody></table></div>
+        <div class="stock-table-container"><table class="stock-table"><caption class="visually-hidden">Cajas registradas en Cámara y distribución por calidad de cada lote</caption>
+          <colgroup><col class="stock-table__lot-column"><col class="stock-table__fruit-column"><col class="stock-table__provider-column"><col class="stock-table__quality-column"><col class="stock-table__total-column"></colgroup>
+          <thead><tr><th scope="col">Lote</th><th scope="col">Fruta</th><th scope="col">Proveedor</th><th scope="col">Cajas por calidad</th><th scope="col" class="stock-table__quantity">Total del lote</th></tr></thead>
+          <tbody>@for (lot of stockLots(); track lot.id) {
+            <tr><th scope="row">{{ lot.codigo }}</th><td>{{ lot.fruta }}</td><td>{{ lot.proveedor }}</td>
+              <td class="stock-quality-cell">
+                @let quality = stockQualities()[lot.id];
+                @if (quality === 'error') {
+                  <div class="stock-quality-status"><span>No disponible</span><button type="button" (click)="retryStockQuality(lot.id)" [attr.aria-label]="'Reintentar calidades del lote ' + lot.codigo">Reintentar</button></div>
+                } @else if (quality) {
+                  <div class="stock-qualities">
+                    <span class="stock-quality stock-quality--a" [attr.aria-label]="'Calidad A: ' + quantity(quality.tipoA) + ' cajas'"><span>A</span><strong>{{ quantity(quality.tipoA) }}</strong></span>
+                    <span class="stock-quality stock-quality--b" [attr.aria-label]="'Calidad B: ' + quantity(quality.tipoB) + ' cajas'"><span>B</span><strong>{{ quantity(quality.tipoB) }}</strong></span>
+                    <span class="stock-quality stock-quality--c" [attr.aria-label]="'Calidad C: ' + quantity(quality.tipoC) + ' cajas'"><span>C</span><strong>{{ quantity(quality.tipoC) }}</strong></span>
+                  </div>
+                } @else { <span class="stock-quality-status" role="status">Cargando calidades…</span> }
+              </td>
+              <td class="stock-table__quantity">{{ quantity(lot.cantidad) }}</td></tr>
+          }</tbody>
+        </table></div>
       } @else {
         <p class="stock-panel__state">No hay stock registrado en Cámara.</p>
       }
+
     </section>
     @if (hasValidationErrors()) {
       <div class="form-message" role="alert">
