@@ -25,6 +25,31 @@ describe('AdministrationPage', () => {
     return fixture;
   }
 
+  it('carga los roles reales y exige seleccionarlos al crear una cuenta', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.openUserDialog();
+    http.expectOne('/api/auth/roles').flush([{ id: 2, name: 'viewer' }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('select[formControlName="rol"]').textContent).toContain('Consulta');
+    page.userForm.patchValue({ nombre: 'Prueba', correo: 'test@example.invalid', identificador: '12345678', password: 'Password-123' });
+    expect(page.userSubmitDisabled()).toBe(true);
+    page.userForm.controls.rol.setValue(2);
+    expect(page.userSubmitDisabled()).toBe(false);
+  });
+
+  it('precarga el rol de una cuenta existente y permite corregir cuentas sin rol', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.openUserDialog({ id: 4, name: 'Prueba', email: 'test@example.invalid', identificador: '12345678', estado: 1, roles: [{ id: 2, name: 'viewer' }] });
+    http.expectOne('/api/auth/roles').flush([{ id: 2, name: 'viewer' }]);
+    expect(page.userForm.controls.rol.value).toBe(2);
+    page.openUserDialog({ id: 5, name: 'Otra', email: 'other@example.invalid', identificador: '12345678', estado: 1, roles: [] });
+    http.expectOne('/api/auth/roles').flush([{ id: 2, name: 'viewer' }]);
+    expect(page.userForm.controls.rol.value).toBe(0);
+    expect(page.userSubmitDisabled()).toBe(true);
+  });
+
   it('expone las secciones como pestañas accesibles', () => {
     const fixture = createPage();
     const tabs = fixture.nativeElement.querySelectorAll('[role="tab"]') as NodeListOf<HTMLButtonElement>;

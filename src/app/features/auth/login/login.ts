@@ -6,6 +6,7 @@ import { finalize } from 'rxjs';
 
 import { AuthError } from '../../../core/models/auth.models';
 import { AuthService } from '../../../core/services/auth.service';
+import { authorizedDestination } from '../../../core/authorized-destination';
 
 type LoginControl = 'email' | 'password';
 type MessageTone = 'success' | 'error' | null;
@@ -80,10 +81,15 @@ export class Login {
       )
       .subscribe({
         next: (user) => {
-
+          const destination = authorizedDestination(user);
+          if (!destination) {
+            this.messageTone.set('error');
+            this.resultMessage.set('Tu cuenta todavía no tiene permisos asignados. Contacta al administrador para habilitar tu acceso.');
+            return;
+          }
           this.messageTone.set('success');
           this.resultMessage.set(`Inicio de sesión correcto. Bienvenido, ${user.name}.`);
-          void this.router.navigateByUrl('/caja/pedidos');
+          void this.router.navigateByUrl(destination);
         },
         error: (error: unknown) => {
 

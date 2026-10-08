@@ -19,7 +19,10 @@ export interface UserRecord {
   email: string;
   identificador: string;
   estado: number;
+  roles?: RoleRecord[];
 }
+
+export interface RoleRecord { id: number; name: string; }
 
 export interface ClientRecord {
   id_clie: number;
@@ -86,11 +89,15 @@ export class AdministrationService {
     return this.http.post<UserRecord[][]>('/api/auth/listar-usuarios', { s_nada: 'listar' });
   }
 
-  createUser(payload: { s_nombre: string; s_email: string; s_password: string; s_documento: string }): Observable<BackendMessage[][]> {
+  listRoles(): Observable<RoleRecord[]> {
+    return this.http.get<RoleRecord[]>('/api/auth/roles');
+  }
+
+  createUser(payload: { s_nombre: string; s_email: string; s_password: string; s_documento: string; s_id_rol: number }): Observable<BackendMessage[][]> {
     return this.http.post<BackendMessage[][]>('/api/auth/make/user', payload);
   }
 
-  updateUser(payload: { s_id: number; s_nombre: string; s_email: string; s_documento: string }): Observable<BackendMessage[][]> {
+  updateUser(payload: { s_id: number; s_nombre: string; s_email: string; s_documento: string; s_id_rol: number }): Observable<BackendMessage[][]> {
     return this.http.post<BackendMessage[][]>('/api/auth/update/user', payload);
   }
 

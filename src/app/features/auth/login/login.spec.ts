@@ -54,7 +54,7 @@ describe('Login', () => {
   });
 
   it('debe mostrar un mensaje de éxito después de un inicio de sesión válido', () => {
-    authService.login.mockReturnValue(of({ name: 'Test User' }));
+    authService.login.mockReturnValue(of({ name: 'Test User', permissions: ['read-compra'] }));
 
     const fixture = TestBed.createComponent(Login);
     fixture.detectChanges();
@@ -100,6 +100,26 @@ describe('Login', () => {
     (fixture.nativeElement.querySelector('input[type="checkbox"]') as HTMLInputElement).click();
     (fixture.nativeElement.querySelector('.submit-button') as HTMLButtonElement).click();
     expect(authService.login).toHaveBeenCalledWith({ email: 'test@example.com', password: 'password' }, true);
+  });
+
+  it('muestra un aviso claro sin redirigir a una cuenta sin accesos', () => {
+    authService.login.mockReturnValue(of({ name: 'Prueba', permissions: [], roles: [] }));
+    const fixture = TestBed.createComponent(Login);
+    fixture.detectChanges();
+    fillLoginForm(fixture.nativeElement);
+    (fixture.nativeElement.querySelector('.submit-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Tu cuenta todavía no tiene permisos asignados');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('abre el módulo permitido aunque no sea Pedidos', () => {
+    authService.login.mockReturnValue(of({ name: 'Prueba', permissions: ['read-camara'] }));
+    const fixture = TestBed.createComponent(Login);
+    fixture.detectChanges();
+    fillLoginForm(fixture.nativeElement);
+    (fixture.nativeElement.querySelector('.submit-button') as HTMLButtonElement).click();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/camara-maduracion');
   });
 });
 

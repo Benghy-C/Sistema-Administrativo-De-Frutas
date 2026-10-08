@@ -1232,6 +1232,23 @@ app-new-order-page .quality-field--price input {
   min-width: 0;
 }
 
+app-administration-page .user-role-field {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  margin-top: 1rem;
+}
+app-administration-page .user-role-field > span { font-size: .78rem; font-weight: 700; color: var(--text-strong); }
+app-administration-page .user-role-field b { color: var(--brand-terracotta); }
+app-administration-page .user-role-field select {
+  width: 100%; min-height: 2.75rem; border: 1px solid var(--border-default);
+  border-radius: .5rem; background: var(--surface-panel); color: var(--text-strong);
+  padding: .65rem .75rem; font: inherit; font-size: .875rem;
+}
+app-administration-page .user-role-field select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+app-administration-page .user-role-field small { font-size: .75rem; line-height: 1.45; color: var(--text-muted); }
+app-administration-page .user-role-field .form-field-error { color: var(--error); }
+
 @media (max-width: 42rem) {
   app-new-order-page .quality-field--price {
     grid-template-columns: minmax(0, 1fr) 5.25rem;

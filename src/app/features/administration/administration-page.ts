@@ -13,13 +13,14 @@ import {
   ClientRecord,
   ProviderRecord,
   UserRecord,
+  RoleRecord,
 } from './administration.service';
 
 type AdministrationTab = 'providers' | 'clients' | 'users';
 type ProviderField = 'nombre' | 'cel' | 'telefono' | 'correo' | 'descripcion';
 type ProviderRegistrationDateError = 'incomplete' | 'future' | null;
 type ClientField = 'nombre' | 'cel' | 'telefono' | 'correo' | 'descripcion';
-type UserField = 'nombre' | 'correo' | 'identificador';
+type UserField = 'nombre' | 'correo' | 'identificador' | 'rol';
 type CreatedRecord = 'provider' | 'client' | 'user';
 
 @Component({
@@ -129,6 +130,7 @@ export class AdministrationPage implements OnInit {
   });
 
   protected readonly userForm = this.formBuilder.nonNullable.group({
+    rol: [0, [Validators.required, Validators.min(1)]],
     nombre: ['', [Validators.required]],
     correo: ['', [Validators.required, Validators.email]],
     identificador: ['', [Validators.required, Validators.pattern(/^\d{8}$/)]],
@@ -137,6 +139,22 @@ export class AdministrationPage implements OnInit {
   });
 
   protected readonly providers = signal<ProviderRecord[]>([]);
+  protected readonly roles = signal<RoleRecord[]>([]);
+  protected readonly rolesLoading = signal(false);
+  protected readonly rolesError = signal(false);
+
+  protected loadRoles(): void {
+    this.rolesLoading.set(true);
+    this.rolesError.set(false);
+    this.administrationService.listRoles().pipe(finalize(() => this.rolesLoading.set(false))).subscribe({
+      next: (roles) => { this.roles.set(roles); this.rolesError.set(roles.length === 0); },
+      error: () => this.rolesError.set(true),
+    });
+  }
+
+  protected roleLabel(name: string): string {
+    return ({ admin: 'Administrador', viewer: 'Consulta', 'colaborador-1': 'Colaborador' } as Record<string, string>)[name] ?? name;
+  }
 
   protected readonly filteredClients = computed(() => {
     const search = this.clientSearch().trim().toLowerCase();
@@ -351,6 +369,7 @@ export class AdministrationPage implements OnInit {
     this.passwordChangeMessage.set('');
     this.passwordChangeError.set(false);
     this.userForm.reset({
+      rol: user?.roles?.[0]?.id ?? 0,
       nombre: user?.name ?? '',
       correo: user?.email ?? '',
       identificador: user?.identificador ?? '',
@@ -358,6 +377,7 @@ export class AdministrationPage implements OnInit {
       passwordConfirmation: '',
     });
     this.userDialogOpen.set(true);
+    this.loadRoles();
     setTimeout(() => this.focusDialog(this.userDialog));
   }
 
@@ -989,10 +1009,11 @@ export class AdministrationPage implements OnInit {
   }
 
   protected userSubmitDisabled(): boolean {
-    return this.loading() || this.userForm.invalid || (!this.editingUserId() && !this.userForm.controls.password.value.trim());
+    return this.loading() || this.rolesLoading() || this.rolesError() || this.userForm.invalid || (!this.editingUserId() && !this.userForm.controls.password.value.trim());
   }
 
   protected submitUser(): void {
+    if (this.rolesLoading() || this.rolesError() || !this.roles().some(role => role.id === this.userForm.controls.rol.value)) return;
     if (this.userForm.invalid || (!this.editingUserId() && !this.userForm.controls.password.value.trim())) {
       this.userForm.markAllAsTouched();
       return;
@@ -1008,8 +1029,9 @@ export class AdministrationPage implements OnInit {
         s_email: value.correo.trim(),
         s_password: value.password,
         s_documento: value.identificador.trim(),
+        s_id_rol: value.rol,
       })
-      : this.administrationService.updateUser({ s_id: this.editingUserId()!, s_nombre: value.nombre.trim(), s_email: value.correo.trim(), s_documento: value.identificador.trim() });
+      : this.administrationService.updateUser({ s_id: this.editingUserId()!, s_nombre: value.nombre.trim(), s_email: value.correo.trim(), s_documento: value.identificador.trim(), s_id_rol: value.rol });
     request.pipe(finalize(() => this.loading.set(false))).subscribe({
       next: (response) => {
         const result = this.firstResponse(response);

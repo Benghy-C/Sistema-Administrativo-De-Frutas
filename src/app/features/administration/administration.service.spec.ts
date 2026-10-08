@@ -19,6 +19,14 @@ describe('AdministrationService', () => {
 
   afterEach(() => httpTesting.verify());
 
+  it('envía el rol seleccionado junto con los datos de la nueva cuenta', () => {
+    const payload = { s_nombre: 'Prueba', s_email: 'test@example.invalid', s_password: 'Password-123', s_documento: '12345678', s_id_rol: 2 };
+    service.createUser(payload).subscribe();
+    const request = httpTesting.expectOne('/api/auth/make/user');
+    expect(request.request.body).toEqual(payload);
+    request.flush([[{ mensaje: 'Usuario registrado correctamente', error: 0 }]]);
+  });
+
   it('debe enviar el usuario al endpoint de cambio de estado', () => {
     service.changeUserStatus(2).subscribe();
 
