@@ -39,6 +39,27 @@ describe('MaturationChamberService', () => {
     }]);
   });
 
+  it('obtiene todos los lotes con sus calidades sin consultas individuales', () => {
+    let lots: unknown;
+    service.getStockLots().subscribe((response) => lots = response);
+    http.expectOne('/api/camara/index').flush([[
+      {id:8,codigo:'C-008',provedor:'Proveedor',fruta:'Plátano',cantidad:12,
+        fecha:'2026-10-08',estado:1,tipoa:'8',tipob:'3',tipoc:'1'},
+    ]]);
+    expect(lots).toEqual([{
+      id:8,codigo:'C-008',proveedor:'Proveedor',fruta:'Plátano',cantidad:12,
+      fecha:'2026-10-08',estado:1,tipoA:8,tipoB:3,tipoC:1,
+    }]);
+    http.expectNone('/api/camara/one-lote');
+  });
+
+  it('rechaza una respuesta sin calidades en lugar de asumir stock cero', () => {
+    let error: unknown;
+    service.getStockLots().subscribe({error: (value) => error = value});
+    http.expectOne('/api/camara/index').flush([[{id:8,cantidad:12}]]);
+    expect(error).toBeInstanceOf(Error);
+  });
+
   it('calcula el resumen desde las cantidades reales por calidad', () => {
     let stats: unknown;
     service.getStats().subscribe((response) => (stats = response));

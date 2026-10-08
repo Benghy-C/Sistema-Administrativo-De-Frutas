@@ -1,15 +1,17 @@
 import { LoadingLayout } from '../../../core/components/loading-layout/loading-layout';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subject, catchError, finalize, from, map, mergeMap, of, switchMap, takeUntil, tap } from 'rxjs';
+import { EMPTY, Subject, finalize, switchMap, takeUntil, tap } from 'rxjs';
 
 import { NewOrderService, OrderFruit } from '../new-order/new-order.service';
 import { AdministrationService, ClientRecord } from '../../administration/administration.service';
-import { MaturationChamberService, MaturationLot, MaturationLotDetail, MaturationStats } from '../../maturation-chamber/maturation-chamber';
+import { MaturationChamberService, MaturationLot, MaturationLotDetail, MaturationStockLot, MaturationStats } from '../../maturation-chamber/maturation-chamber';
 import { ToastService } from '../../../core/services/toast.service';
 import { NewShipmentService, ShipmentPayload } from './new-shipment.service';
+import { ShipmentPdfService } from './shipment-pdf.service';
+import { ShipmentReceipt } from './shipment-pdf';
 
 interface ShipmentItem { id: number; fruitId: number; fruit: string; category: string; quantity: number; unitPrice: number; }
 type ShipmentField = 'client'|'date'|'freight'|'stowage'|'fruit'|'price'|'items';
@@ -18,12 +20,19 @@ type ShipmentField = 'client'|'date'|'freight'|'stowage'|'fruit'|'price'|'items'
 export class NewShipmentPage {
   private readonly formBuilder=inject(FormBuilder); private readonly router=inject(Router); private readonly newOrderService=inject(NewOrderService); private readonly administrationService=inject(AdministrationService); private readonly maturationChamberService=inject(MaturationChamberService); private readonly newShipmentService=inject(NewShipmentService); private readonly toastService=inject(ToastService);
   private nextItemId=0;
+  private readonly shipmentPdf=inject(ShipmentPdfService);
+  private receipt:ShipmentReceipt|null=null;
+  private receiptUrl:string|null=null;
+  protected readonly pdfState=signal<'generating'|'ready'|'error'|null>(null);
+  @ViewChild('shipmentSuccessDialog',{static:true}) private successDialog?:ElementRef<HTMLDialogElement>;
+  protected readonly successDialogOpen=signal(false);
   private readonly destroyRef=inject(DestroyRef);
   private readonly stockReload=new Subject<void>();
   protected readonly stockQualities=signal<Record<number,MaturationLotDetail|'error'|undefined>>({});
   protected readonly stockStats=signal<MaturationStats|null>(null);
   protected readonly stockStatsLoading=signal(true);
   protected readonly stockStatsError=signal(false);
+  protected readonly quantityMessages=signal<Record<number,string>>({});
   protected readonly fruits=signal<OrderFruit[]>([]); protected readonly fruitsLoading=signal(true); protected readonly fruitsLoadError=signal(false);
   protected readonly clients=signal<ClientRecord[]>([]); protected readonly clientsLoading=signal(true); protected readonly clientsLoadError=signal(false);
   protected readonly stockLots=signal<MaturationLot[]>([]); protected readonly stockLoading=signal(true); protected readonly stockLoadError=signal(false);
@@ -31,13 +40,14 @@ export class NewShipmentPage {
   protected readonly rowPriceInputs=signal<Record<number,string>>({});
   protected readonly freightAmount=signal(0); protected readonly stowageAmount=signal(0);
   protected readonly saving=signal(false);
+  protected readonly verifyingStock=signal(false);
   protected readonly errors=signal<Partial<Record<ShipmentField,string>>>({});
   protected readonly hasValidationErrors=computed(()=>Object.keys(this.errors()).length>0);
-  protected readonly form=this.formBuilder.nonNullable.group({client:'',date:this.today,freight:'',stowage:'',fruit:'',category:'A',price:''});
+  protected readonly form=this.formBuilder.nonNullable.group({client:'',date:this.today,freight:'0.00',stowage:'0.00',fruit:'',category:'A',price:''});
   protected readonly totalBoxes=computed(()=>this.items().reduce((total,item)=>total+item.quantity,0));
   protected readonly subtotal=computed(()=>this.items().reduce((total,item)=>total+item.quantity*item.unitPrice,0));
   protected readonly total=computed(()=>this.subtotal()+this.freightAmount()+this.stowageAmount());
-  constructor() { this.loadFruits(); this.loadClients(); this.loadStock(); this.loadStockStats(); }
+  constructor() { this.loadFruits(); this.loadClients(); this.loadStock(); this.loadStockStats(); this.destroyRef.onDestroy(()=>{if(this.receiptUrl)this.shipmentPdf.release(this.receiptUrl);}); }
   protected loadStockStats():void {
     this.stockStatsLoading.set(true);
     this.stockStatsError.set(false);
@@ -53,43 +63,82 @@ export class NewShipmentPage {
     this.stockLoading.set(true);
     this.stockLoadError.set(false);
     this.stockQualities.set({});
-    this.maturationChamberService.getLots().pipe(
-      tap(lots=>{ this.stockLots.set(lots); this.stockLoading.set(false); }),
-      switchMap(lots=>from(lots).pipe(mergeMap(lot=>this.stockQualityRequest(lot.id),4))),
+    this.maturationChamberService.getStockLots().pipe(
       takeUntil(this.stockReload),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next:({id,quality})=>this.stockQualities.update(current=>({...current,[id]:quality})),
-      error:()=>{ this.stockLots.set([]); this.stockLoading.set(false); this.stockLoadError.set(true); },
+      next:lots=>this.setStock(lots),
+      error:()=>{
+        this.stockLots.set([]);
+        this.stockLoading.set(false);
+        this.stockLoadError.set(true);
+      },
     });
   }
-  protected retryStockQuality(id:number):void {
-    this.stockQualities.update(current=>({...current,[id]:undefined}));
-    this.stockQualityRequest(id).pipe(takeUntil(this.stockReload),takeUntilDestroyed(this.destroyRef))
-      .subscribe(({quality})=>this.stockQualities.update(current=>({...current,[id]:quality})));
+  private setStock(lots:MaturationStockLot[]):void {
+    this.stockQualities.set(Object.fromEntries(lots.map(lot=>[lot.id,lot])));
+    this.stockLots.set(lots);
+    this.stockLoadError.set(false);
+    this.stockLoading.set(false);
   }
-  private stockQualityRequest(id:number) {
-    return this.maturationChamberService.getLotDetail(id).pipe(
-      map(quality=>({id,quality:quality as MaturationLotDetail|'error'})),
-      catchError(()=>of({id,quality:'error' as const})),
-    );
+  protected retryStockQuality(_id:number):void {
+    if(!this.saving())this.loadStock();
   }
   protected add():void {
+    if (this.saving()) return;
     const v=this.form.getRawValue(); const selectedFruit=this.fruits().find(fruit=>String(fruit.id)===v.fruit||fruit.descripcion===v.fruit); const unitPrice=Number(v.price);
     const nextErrors:Partial<Record<ShipmentField,string>>={};
     if (!selectedFruit) nextErrors.fruit=this.fruitsLoadError()?'No se pudieron cargar las frutas. Reintenta la consulta.':this.fruits().length?'Selecciona una fruta.':'No hay frutas disponibles para agregar.';
-    if (!(unitPrice>0)) nextErrors.price='Ingresa un precio mayor que cero.';
+    if (!Number.isFinite(unitPrice)||!(unitPrice>0)) nextErrors.price='Ingresa un precio mayor que cero.';
+    if (selectedFruit) {
+      const available=this.availableStock(selectedFruit.descripcion,v.category);
+      const selected=this.items().filter(item=>item.fruitId===selectedFruit.id&&item.category===v.category).reduce((sum,item)=>sum+item.quantity,0);
+      if (this.items().some(item=>item.fruitId!==selectedFruit.id)) nextErrors.fruit='Registra una sola fruta por envío. Puedes incluir sus calidades A, B y C.';
+      else if (available===null) nextErrors.fruit='Espera a que se verifique el stock de esta fruta o reintenta la consulta de Cámara.';
+      else if (selected>=available) nextErrors.fruit=`No quedan cajas de ${selectedFruit.descripcion} de calidad ${v.category} para agregar a este envío.`;
+      else if (this.items().some(item=>item.fruitId===selectedFruit.id&&item.category===v.category&&item.unitPrice!==unitPrice)) nextErrors.price='Esta calidad ya está agregada. Modifica su precio en la fila existente.';
+    }
     if (Object.keys(nextErrors).length) { this.setErrors(nextErrors); this.focusFirstInvalid(['shipment-fruit','shipment-price']); return; }
-    const id=++this.nextItemId; this.items.update(items=>[...items,{id,fruitId:selectedFruit!.id,fruit:selectedFruit!.descripcion,category:v.category,quantity:1,unitPrice}]); this.rowPriceInputs.update(values=>({...values,[id]:this.formatAmount(unitPrice)})); this.form.patchValue({fruit:'',category:'A',price:''}); this.clearErrors('fruit','price','items');
+    const existing=this.items().find(item=>item.fruitId===selectedFruit!.id&&item.category===v.category);
+    if (existing) this.changeQuantity(existing.id,1);
+    else { const id=++this.nextItemId; this.items.update(items=>[...items,{id,fruitId:selectedFruit!.id,fruit:selectedFruit!.descripcion,category:v.category,quantity:1,unitPrice}]); this.rowPriceInputs.update(values=>({...values,[id]:this.formatAmount(unitPrice)})); }
+    this.form.patchValue({fruit:'',category:'A',price:''}); this.clearErrors('fruit','price','items');
   }
-  protected remove(id:number):void { this.items.update(items=>items.filter(item=>item.id!==id)); this.rowPriceInputs.update(values=>{const next={...values}; delete next[id]; return next;}); }
-  protected changeQuantity(id:number,delta:number):void { this.items.update(items=>items.map(item=>item.id===id?{...item,quantity:Math.max(1,item.quantity+delta)}:item)); }
-  protected changeQuantityInput(id:number,event:Event):void { const input=event.target as HTMLInputElement; const digits=input.value.replace(/\D/g,'').slice(0,6); input.value=digits; if(!digits)return; this.items.update(items=>items.map(item=>item.id===id?{...item,quantity:Math.max(1,Number(digits))}:item)); }
-  protected normalizeQuantityInput(id:number,event:Event):void { const input=event.target as HTMLInputElement; const item=this.items().find(current=>current.id===id); const quantity=Math.max(1,Math.min(999999,Number.parseInt(input.value,10)||item?.quantity||1)); input.value=String(quantity); this.items.update(items=>items.map(current=>current.id===id?{...current,quantity}:current)); }
-  protected changePrice(id:number,event:Event):void { const input=event.target as HTMLInputElement; const formattedValue=this.formatMoneyChange(input.value); input.value=formattedValue; input.setSelectionRange(formattedValue.length,formattedValue.length); this.rowPriceInputs.update(values=>({...values,[id]:formattedValue})); const unitPrice=Number(formattedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
-  protected formatRowPriceBlur(id:number,event:Event):void { const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.rowPriceInputs.update(values=>({...values,[id]:normalizedValue})); const unitPrice=Number(normalizedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
-  protected back():void { void this.router.navigate(['/caja/pedidos']); }
+  protected remove(id:number):void { if(this.saving())return; this.items.update(items=>items.filter(item=>item.id!==id)); this.rowPriceInputs.update(values=>{const next={...values}; delete next[id]; return next;}); this.quantityMessages.update(values=>{const next={...values};delete next[id];return next;});this.clearErrors('items'); }
+  private normalizeFruit(value:string):string { return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase(); }
+  private availableStock(fruit:string,category:string):number|null {
+    if (this.stockLoading()||this.stockLoadError()||!['A','B','C'].includes(category)) return null;
+    let total=0;
+    for (const lot of this.stockLots().filter(lot=>this.normalizeFruit(lot.fruta)===this.normalizeFruit(fruit))) {
+      const quality=this.stockQualities()[lot.id];
+      if (!quality || quality==='error') return null;
+      total+=category==='A'?quality.tipoA:category==='B'?quality.tipoB:quality.tipoC;
+    }
+    return Math.max(0,Math.floor(total));
+  }
+  protected maxQuantity(item:ShipmentItem):number|null {
+    const available=this.availableStock(item.fruit,item.category);
+    if(available===null)return null;
+    return Math.max(0,available-this.items().filter(other=>other.id!==item.id&&other.fruitId===item.fruitId&&other.category===item.category).reduce((sum,other)=>sum+other.quantity,0));
+  }
+  private setQuantity(id:number,requested:number):number {
+    const item=this.items().find(item=>item.id===id);
+    if(!item)return 1;
+    if(this.saving())return item.quantity;
+    const max=this.maxQuantity(item);
+    if(max===null||max<1) { this.quantityMessages.update(current=>({...current,[id]:max===null?'No se pudo verificar el stock. Reintenta la consulta de Cámara.':'No hay stock para esta calidad. Elimina esta fila.'}));return item.quantity; }
+    const quantity=Math.max(1,Math.min(999999,max,requested));
+    this.quantityMessages.update(current=>({...current,[id]:requested>max?`Solo puedes enviar hasta ${this.quantity(max)} cajas de esta calidad.`:''}));
+    this.items.update(items=>items.map(item=>item.id===id?{...item,quantity}:item));this.clearErrors('items');return quantity;
+  }
+  protected changeQuantity(id:number,delta:number):void { const item=this.items().find(item=>item.id===id);if(item)this.setQuantity(id,item.quantity+delta); }
+  protected changeQuantityInput(id:number,event:Event):void { const input=event.target as HTMLInputElement; const digits=input.value.replace(/\D/g,'').slice(0,6); input.value=digits; if(!digits)return; input.value=String(this.setQuantity(id,Math.max(1,Number(digits)))); }
+  protected normalizeQuantityInput(id:number,event:Event):void { const input=event.target as HTMLInputElement;const item=this.items().find(item=>item.id===id); input.value=String(this.setQuantity(id,Number.parseInt(input.value,10)||item?.quantity||1)); }
+  protected changePrice(id:number,event:Event):void { if(this.saving())return; const input=event.target as HTMLInputElement; const formattedValue=this.formatMoneyChange(input.value); input.value=formattedValue; input.setSelectionRange(formattedValue.length,formattedValue.length); this.rowPriceInputs.update(values=>({...values,[id]:formattedValue})); const unitPrice=Number(formattedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
+  protected formatRowPriceBlur(id:number,event:Event):void { if(this.saving())return; const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.rowPriceInputs.update(values=>({...values,[id]:normalizedValue})); const unitPrice=Number(normalizedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
+  protected back():void { if(this.saving())return; void this.router.navigate(['/caja/pedidos']); }
   protected save():void {
+    if (this.saving() || this.pdfState()==='generating') return;
     const value=this.form.getRawValue();
     const clientId=Number(value.client);
     const payload:ShipmentPayload={
@@ -108,8 +157,6 @@ export class NewShipmentPage {
         subtotal:Number(this.itemTotal(item).toFixed(2)),
       })),
     };
-    console.log('Payload de nuevo envío:',payload);
-    if (this.saving()) return;
     const errors=this.validateForSave(value,payload);
     if (Object.keys(errors).length) {
       this.setErrors(errors);
@@ -117,17 +164,74 @@ export class NewShipmentPage {
       return;
     }
     this.errors.set({});
+    // Reserve synchronously during the click; browsers block tabs opened after HTTP awaits.
+    const receiptTab=this.shipmentPdf.reserveTab();
+    let receiptHandedOff=false;
+    const receiptItems=this.items().map(item=>({...item}));
+    const receiptClient=this.clients().find(client=>Number(client.id_clie)===payload.id_cliente)!.nombre_clie;
     this.saving.set(true);
-    this.newShipmentService.createShipment(payload).pipe(finalize(()=>this.saving.set(false))).subscribe({
+    this.verifyingStock.set(true);
+    this.stockReload.next();
+    this.maturationChamberService.getStockLots().pipe(
+      tap(lots=>this.setStock(lots)),
+      switchMap(()=>{
+        const freshErrors=this.validateForSave(value,payload);
+        if(Object.keys(freshErrors).length){this.setErrors(freshErrors);return EMPTY;}
+        this.verifyingStock.set(false);
+        return this.newShipmentService.createShipment(payload);
+      }),
+      finalize(()=>{this.saving.set(false);this.verifyingStock.set(false);if(!receiptHandedOff)this.shipmentPdf.close(receiptTab);}),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next:(response)=>{
         if (response.error !== undefined && Number(response.error)!==0) {
           this.toastService.error(String(response.mensa??response.mensaje??'No se pudo guardar el envío.'));
+          this.loadStock();this.loadStockStats();
           return;
         }
-        this.toastService.success(String(response.mensa??response.mensaje??'Envío guardado correctamente.'));
+        if(this.receiptUrl){this.shipmentPdf.release(this.receiptUrl);this.receiptUrl=null;}
+        this.receipt={code:response.codigoVenta!,client:receiptClient,date:payload.fecha_envio,generatedAt:new Date().toISOString(),items:receiptItems,freight:payload.costo_flete,stowage:payload.costo_estiba};
+        receiptHandedOff=true;
+        void this.prepareReceipt(receiptTab);
+        this.items.set([]);this.rowPriceInputs.set({});this.quantityMessages.set({});
+        this.form.patchValue({freight:'0.00',stowage:'0.00',fruit:'',category:'A',price:''});this.freightAmount.set(0);this.stowageAmount.set(0);
+        this.loadStock();this.loadStockStats();
+        this.successDialogOpen.set(true);
+        this.successDialog?.nativeElement.showModal();
       },
-      error:()=>this.toastService.error('No se pudo guardar el envío. Inténtalo nuevamente.'),
+      error:()=>{
+        if(this.verifyingStock())this.setErrors({items:'No se pudo comprobar el stock actualizado. Reintenta la consulta antes de guardar.'});
+        else this.toastService.error('No se pudo confirmar el registro. Revisa las ventas antes de intentar guardar nuevamente.');
+      },
     });
+  }
+  protected closeSuccessDialog(event?:Event):void {
+    event?.preventDefault();
+    this.successDialog?.nativeElement.close();
+    this.successDialogOpen.set(false);
+    document.getElementById('shipment-client')?.focus();
+  }
+  private async prepareReceipt(tab:Window|null):Promise<void> {
+    if(!this.receipt)return;
+    this.pdfState.set('generating');
+    try {
+      const url=await this.shipmentPdf.create(this.receipt);
+      if(this.destroyRef.destroyed){this.shipmentPdf.release(url);this.shipmentPdf.close(tab);return;}
+      this.receiptUrl=url;this.pdfState.set('ready');
+      if(!this.shipmentPdf.open(url,tab))this.toastService.info('El envío se guardó. Usa «Abrir PDF» para ver su resumen.');
+    } catch {
+      this.shipmentPdf.close(tab);
+      if(!this.destroyRef.destroyed){this.pdfState.set('error');this.toastService.info('El envío se guardó, pero no se pudo generar el PDF. Puedes reintentarlo sin registrar otra venta.');}
+    }
+  }
+  protected openReceipt():void {
+    if(this.pdfState()==='generating')return;
+    if(this.receiptUrl){if(!this.shipmentPdf.open(this.receiptUrl))this.toastService.info('Permite abrir pestañas para ver el PDF. También puedes descargarlo.');}
+    else if(this.receipt)void this.prepareReceipt(this.shipmentPdf.reserveTab());
+  }
+  protected downloadReceipt():void {
+    if(!this.receiptUrl||!this.receipt)return;
+    const link=document.createElement('a');link.href=this.receiptUrl;link.download=`Envio-${this.receipt.code}.pdf`;link.click();
   }
   protected addedBoxesLabel(value:number):string { return `${value} ${value===1?'caja agregada':'cajas agregadas'}`; }
   protected errorFor(field:ShipmentField):string|undefined { return this.errors()[field]; }
@@ -147,11 +251,20 @@ export class NewShipmentPage {
   private formatAmount(value:number):string{return value>0?value.toFixed(2):'';}
   private validateForSave(value:{client:string;date:string;freight:string;stowage:string;fruit:string;category:string;price:string},payload:ShipmentPayload):Partial<Record<ShipmentField,string>> {
     const errors:Partial<Record<ShipmentField,string>>={};
-    if (!payload.id_cliente) errors.client=this.clientsLoadError()?'No se pudieron cargar los clientes. Reintenta la consulta.':this.clients().length?'Selecciona un cliente.':'No hay clientes disponibles para registrar un envío.';
+    if (!payload.id_cliente || !this.clients().some(client=>Number(client.id_clie)===payload.id_cliente)) errors.client=this.clientsLoadError()?'No se pudieron cargar los clientes. Reintenta la consulta.':this.clients().length?'Selecciona un cliente.':'No hay clientes disponibles para registrar un envío.';
     if (!value.date) errors.date='Selecciona la fecha de envío.';
-    if (value.freight.trim()==='') errors.freight='Ingresa el costo de flete, incluso si es cero.';
-    if (value.stowage.trim()==='') errors.stowage='Ingresa el costo de estiba, incluso si es cero.';
     if (!payload.detalles.length) errors.items='Agrega al menos una fruta al envío.';
+    if(value.date>this.today)errors.date='La fecha de envío no puede ser futura.';
+    if(!Number.isFinite(Number(value.freight))||Number(value.freight)<0)errors.freight='Ingresa un costo de flete válido.';
+    if(!Number.isFinite(Number(value.stowage))||Number(value.stowage)<0)errors.stowage='Ingresa un costo de estiba válido.';
+    if(new Set(payload.detalles.map(item=>item.id_fruta)).size>1)errors.items='Registra una sola fruta por envío.';
+    for(const item of this.items()){
+      const max=this.maxQuantity(item);
+      if(max===null)errors.items='No se pudo verificar el stock de la fruta. Reintenta la consulta de Cámara.';
+      else if(!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>max)errors.items=`Stock insuficiente para ${item.fruit}, calidad ${item.category}. Disponible: ${max} cajas para esta fila. Ajusta la cantidad.`;
+      const price=Number(this.rowPriceInput(item.id,item.unitPrice));
+      if(!Number.isFinite(price)||price<=0)errors.items='Todas las calidades seleccionadas deben tener un precio mayor que cero.';
+    }
     return errors;
   }
   private setErrors(errors:Partial<Record<ShipmentField,string>>):void { this.errors.update(current=>({...current,...errors})); }

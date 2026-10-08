@@ -283,7 +283,7 @@
   padding: clamp(1.25rem, 2vw, 2rem) var(--admin-page-gutter);
 }
 
-@media (min-width: 64.0625rem) and (min-height: 60.0625rem) {
+@media (min-width: 64.0625rem) {
   :host,
   .admin-shell {
     height: 100dvh;
@@ -302,6 +302,7 @@
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-gutter: stable;
+    overscroll-behavior-y: contain;
   }
 }
 

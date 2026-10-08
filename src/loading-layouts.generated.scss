@@ -493,6 +493,8 @@
 }
 /* The loading components inherit the same compact spacing as the Caja list. */
 
+/* Routing anchors have no visual content; inline boxes can add a trailing line. */
+
 .loading-page--administration .administration-page .table-container {
   max-height: min(36rem, 100dvh - 16rem);
   overflow: auto;
@@ -1098,6 +1100,8 @@
   }
 }
 /* The loading components inherit the same compact spacing as the Caja list. */
+
+/* Routing anchors have no visual content; inline boxes can add a trailing line. */
 /* Patrón compartido para la salida de los modales de detalle. */
 /* Modales de tarea de Usuario: densos, claros y seguros. */
 /* Ajuste final: ficha de lote centrada y sin panel lateral interno. */
@@ -1602,6 +1606,8 @@
   }
 }
 /* The loading components inherit the same compact spacing as the Caja list. */
+
+/* Routing anchors have no visual content; inline boxes can add a trailing line. */
 /* Patrón compartido para la salida de los modales de detalle. */
 /* Modales de tarea de Usuario: densos, claros y seguros. */
 /* Ajuste final: ficha de lote centrada y sin panel lateral interno. */
@@ -1981,6 +1987,8 @@
   }
 }
 /* The loading components inherit the same compact spacing as the Caja list. */
+
+/* Routing anchors have no visual content; inline boxes can add a trailing line. */
 /* Patrón compartido para la salida de los modales de detalle. */
 /* Modales de tarea de Usuario: densos, claros y seguros. */
 /* Ajuste final: ficha de lote centrada y sin panel lateral interno. */
@@ -2624,6 +2632,8 @@
   }
 }
 /* The loading components inherit the same compact spacing as the Caja list. */
+
+/* Routing anchors have no visual content; inline boxes can add a trailing line. */
 /* Patrón compartido para la salida de los modales de detalle. */
 /* Modales de tarea de Usuario: densos, claros y seguros. */
 /* Ajuste final: ficha de lote centrada y sin panel lateral interno. */
@@ -2671,37 +2681,46 @@
   margin-bottom: 1rem;
 }
 
-.loading-page--shipment .stock-quality-status {
+.loading-page--shipment .stock-qualities {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  color: var(--text-muted);
-  font-size: 0.78rem;
 }
 
-.loading-page--shipment .stock-quality-status button {
-  min-height: 2.75rem;
-  border: 0;
-  border-radius: 0.35rem;
-  background: transparent;
-  color: var(--brand-terracotta);
-  padding: 0.35rem 0.5rem;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.loading-page--shipment .stock-quality {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2rem;
+  border-radius: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.loading-page--shipment .stock-quality-status button:hover {
+.loading-page--shipment .stock-quality > span {
+  font-weight: 600;
+}
+
+.loading-page--shipment .stock-quality strong {
+  font-weight: 800;
+}
+
+.loading-page--shipment .stock-quality--a {
+  background: var(--green-soft);
+  color: var(--brand-green);
+}
+
+.loading-page--shipment .stock-quality--b {
+  background: var(--sand-light);
+  color: var(--warning);
+}
+
+.loading-page--shipment .stock-quality--c {
   background: var(--terracotta-soft);
-}
-
-.loading-page--shipment .stock-quality-status button:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  color: var(--brand-terracotta);
 }
 
 .loading-page--shipment .back-link {
@@ -3047,6 +3066,8 @@
   }
 }
 /* The loading components inherit the same compact spacing as the Caja list. */
+
+/* Routing anchors have no visual content; inline boxes can add a trailing line. */
 /* Patrón compartido para la salida de los modales de detalle. */
 /* Modales de tarea de Usuario: densos, claros y seguros. */
 /* Ajuste final: ficha de lote centrada y sin panel lateral interno. */
@@ -3154,7 +3175,7 @@
 
 .loading-page--shipment .stock-table {
   width: 100%;
-  min-width: 50rem;
+  min-width: 56rem;
   table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.82rem;
@@ -3211,6 +3232,10 @@
 .loading-page--shipment .stock-table tbody th {
   color: var(--text-strong);
   font-weight: 700;
+}
+
+.loading-page--shipment .stock-table tbody tr {
+  height: 3.5rem;
 }
 
 .loading-page--shipment .stock-table__quantity {
@@ -3358,6 +3383,13 @@
     padding: 0.85rem;
   }
 }
+
+.loading-page--shipment .new-shipment-page .shipment-selection-note {
+  margin: 0.4rem 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
 html[data-startup-pending] #app-startup { visibility: hidden; }
 html[data-startup-public] #app-startup:not([data-error]) { display: none; }
 .loading-surface { pointer-events: none; }
@@ -3371,5 +3403,6 @@ html[data-startup-public] #app-startup:not([data-error]) { display: none; }
 .loading-surface .status { color: transparent !important; background: var(--green-mist) !important; }
 .loading-surface td::before, .loading-surface th::before { color: transparent !important; background: var(--green-mist); }
 .loading-inline > .new-order-page { padding-bottom: 0; }
+.loading-inline > .new-shipment-page { padding-bottom: 0; }
 .loading-surface .chart-container { border-radius: .3rem; }
 .loading-page--cash .loading-expenses-reference { min-height: 17rem; }

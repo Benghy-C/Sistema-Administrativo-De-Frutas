@@ -23,6 +23,7 @@ function branchIsVisible(expression, variant, tab) {
   if (expression.includes('activeTab()')) return expression.includes(`'${tab}'`);
   if (expression === 'visibleExpenses().length') return variant !== 'cash-empty';
   if (['visibleLots().length', 'stockLots().length'].includes(expression)) return true;
+  if (variant === 'shipment' && expression === 'quality') return true;
   if (expression === 'orderProducts().length' || expression === 'hasQualityDistribution(product)') return variant === 'order';
   // Error messages, open pickers and dialogs never belong to an initial loading preview.
   return false;
@@ -48,6 +49,9 @@ function render(nodes, variant, tab) {
       }
       case 'ForLoopBlock': {
         const expression = node.expression.source;
+        if (variant === 'shipment' && expression === 'stockLots()') {
+          return Array.from({ length: 3 }, () => render(node.children, variant, tab)).join('');
+        }
         if (variant === 'dashboard' && ['qualityRows', 'expenseRows'].includes(expression)) {
           return Array.from({ length: expression === 'qualityRows' ? 3 : 4 }, () => render(node.children, variant, tab)).join('');
         }
@@ -84,6 +88,7 @@ function makePreview(path, variant, tab = 'providers') {
   page.querySelectorAll('input, select, textarea, button, svg, .summary-icon, .chart-container').forEach(element => element.classList.add('loading-shape'));
   page.querySelectorAll('[data-loading-value]').forEach(element => {
     const parent = element.parentElement;
+    if (variant === 'shipment' && parent.closest('.stock-quality')) element.textContent = '00';
     if (/heading|back-link/.test(parent.className)) element.textContent = variant === 'order' ? 'Editar pedido' : '000';
   });
   const walker = document.createTreeWalker(page, document.defaultView.NodeFilter.SHOW_TEXT);
@@ -192,6 +197,7 @@ html[data-startup-public] #app-startup:not([data-error]) { display: none; }
 .loading-surface .status { color: transparent !important; background: var(--green-mist) !important; }
 .loading-surface td::before, .loading-surface th::before { color: transparent !important; background: var(--green-mist); }
 .loading-inline > .new-order-page { padding-bottom: 0; }
+.loading-inline > .new-shipment-page { padding-bottom: 0; }
 .loading-surface .chart-container { border-radius: .3rem; }
 .loading-page--cash .loading-expenses-reference { min-height: 17rem; }
 `;

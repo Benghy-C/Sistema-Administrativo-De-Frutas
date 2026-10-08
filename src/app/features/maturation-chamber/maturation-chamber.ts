@@ -12,6 +12,12 @@ export interface MaturationLot {
   estado: number;
 }
 
+export interface MaturationStockLot extends MaturationLot {
+  tipoA: number;
+  tipoB: number;
+  tipoC: number;
+}
+
 export interface MaturationStats {
   lotesRegistrados: number;
   totalCajas: number;
@@ -45,6 +51,12 @@ interface BackendMaturationLot {
   cantidad?: unknown;
   fecha?: unknown;
   estado?: unknown;
+}
+
+interface BackendMaturationStockLot extends BackendMaturationLot {
+  tipoa?: unknown;
+  tipob?: unknown;
+  tipoc?: unknown;
 }
 
 interface BackendMaturationStats {
@@ -101,6 +113,39 @@ export class MaturationChamberService {
           estado: this.toNumber(lot.estado),
         })),
       ),
+    );
+  }
+
+  getStockLots(): Observable<MaturationStockLot[]> {
+    return this.http.get<BackendMaturationStockLot[][]>('/api/camara/index').pipe(
+      map((response) => {
+        if (!Array.isArray(response?.[0])) {
+          throw new Error('No se pudo obtener el stock de Cámara.');
+        }
+
+        return response[0].map((lot) => {
+          const quantities = [lot.tipoa, lot.tipob, lot.tipoc];
+          if (quantities.some((value) =>
+            value === null || value === undefined || value === '' ||
+            !Number.isInteger(Number(value)) || Number(value) < 0
+          )) {
+            throw new Error('El lote no contiene cantidades válidas por calidad.');
+          }
+
+          return {
+            id: this.toNumber(lot.id),
+            codigo: String(lot.codigo ?? '—'),
+            proveedor: String(lot.provedor ?? '—'),
+            fruta: String(lot.fruta ?? '—'),
+            cantidad: this.toNumber(lot.cantidad),
+            fecha: String(lot.fecha ?? ''),
+            estado: this.toNumber(lot.estado),
+            tipoA: Number(lot.tipoa),
+            tipoB: Number(lot.tipob),
+            tipoC: Number(lot.tipoc),
+          };
+        });
+      }),
     );
   }
 

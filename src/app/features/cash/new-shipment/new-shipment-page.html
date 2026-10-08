@@ -1,26 +1,27 @@
 <main class="admin-page new-shipment-page" aria-labelledby="new-shipment-title">
   <header class="new-shipment-heading">
-    <button class="back-link" type="button" (click)="back()" aria-label="Volver a envíos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg><span>Nuevo envío</span></button>
+    <button class="back-link" [disabled]="saving()" type="button" (click)="back()" aria-label="Volver a envíos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg><span>Nuevo envío</span></button>
     <h1 id="new-shipment-title" class="visually-hidden">Nuevo envío</h1>
   </header>
 
   <form class="shipment-form" [formGroup]="form" (ngSubmit)="add()" novalidate>
     <section class="shipment-meta form-card" aria-label="Datos del envío">
       <div class="shipment-meta__grid">
-        <label class="field" [class.field--error]="errorFor('client')"><span>Cliente <b>*</b></span><select id="shipment-client" formControlName="client" [disabled]="clientsLoading() || clientsLoadError() || !clients().length" [attr.aria-invalid]="!!errorFor('client')" aria-describedby="shipment-client-status" (change)="clearErrors('client')"><option value="">{{ clientsLoading() ? 'Cargando clientes...' : clientsLoadError() ? 'No se pudieron cargar los clientes' : clients().length ? 'Seleccionar cliente...' : 'No hay clientes disponibles' }}</option>@for (client of clients(); track client.id_clie) {<option [value]="client.id_clie">{{ client.nombre_clie }}</option>}</select>@if (errorFor('client')) {<small id="shipment-client-status" class="field-error" role="alert">{{ errorFor('client') }}</small>} @else {<span id="shipment-client-status" class="field-message" aria-live="polite">{{ clientsLoadError() ? 'No se pudieron cargar los clientes.' : !clientsLoading() && !clients().length ? 'Aún no hay clientes registrados.' : '' }}</span>}@if (clientsLoadError()) {<button class="text-button" type="button" (click)="loadClients()">Reintentar</button>}</label>
-        <label class="field" [class.field--error]="errorFor('date')"><span>Fecha de envío <b>*</b></span><input id="shipment-date" type="date" formControlName="date" [max]="today" [attr.aria-invalid]="!!errorFor('date')" aria-describedby="shipment-date-error" (change)="clearErrors('date')" /><span class="field-message"><small id="shipment-date-error" class="field-error" aria-live="polite">{{ errorFor('date') }}</small></span></label>
-        <label class="field" [class.field--error]="errorFor('freight')"><span>Costo de flete <b>*</b></span><span class="currency-input"><span class="currency-input__prefix" aria-hidden="true">S/</span><input id="shipment-freight" type="text" inputmode="numeric" autocomplete="off" formControlName="freight" placeholder="0.00" [attr.aria-invalid]="!!errorFor('freight')" aria-describedby="shipment-freight-error" (input)="formatFreightInput($event)" (blur)="formatFreightBlur($event)" /></span><span class="field-message"><small id="shipment-freight-error" class="field-error" aria-live="polite">{{ errorFor('freight') }}</small></span></label>
-        <label class="field" [class.field--error]="errorFor('stowage')"><span>Costo de estiba <b>*</b></span><span class="currency-input"><span class="currency-input__prefix" aria-hidden="true">S/</span><input id="shipment-stowage" type="text" inputmode="numeric" autocomplete="off" formControlName="stowage" placeholder="0.00" [attr.aria-invalid]="!!errorFor('stowage')" aria-describedby="shipment-stowage-error" (input)="formatStowageInput($event)" (blur)="formatStowageBlur($event)" /></span><span class="field-message"><small id="shipment-stowage-error" class="field-error" aria-live="polite">{{ errorFor('stowage') }}</small></span></label>
+        <label class="field" [class.field--error]="errorFor('client')"><span>Cliente <b>*</b></span><select id="shipment-client" formControlName="client" [attr.disabled]="saving() || clientsLoading() || clientsLoadError() || !clients().length ? true : null" [attr.aria-invalid]="!!errorFor('client')" aria-describedby="shipment-client-status" (change)="clearErrors('client')"><option value="">{{ clientsLoading() ? 'Cargando clientes...' : clientsLoadError() ? 'No se pudieron cargar los clientes' : clients().length ? 'Seleccionar cliente...' : 'No hay clientes disponibles' }}</option>@for (client of clients(); track client.id_clie) {<option [value]="client.id_clie">{{ client.nombre_clie }}</option>}</select>@if (errorFor('client')) {<small id="shipment-client-status" class="field-error" role="alert">{{ errorFor('client') }}</small>} @else {<span id="shipment-client-status" class="field-message" aria-live="polite">{{ clientsLoadError() ? 'No se pudieron cargar los clientes.' : !clientsLoading() && !clients().length ? 'Aún no hay clientes registrados.' : '' }}</span>}@if (clientsLoadError()) {<button class="text-button" type="button" (click)="loadClients()">Reintentar</button>}</label>
+        <label class="field" [class.field--error]="errorFor('date')"><span>Fecha de envío <b>*</b></span><input id="shipment-date" type="date" formControlName="date" [readOnly]="saving()" [max]="today" [attr.aria-invalid]="!!errorFor('date')" aria-describedby="shipment-date-error" (change)="clearErrors('date')" /><span class="field-message"><small id="shipment-date-error" class="field-error" aria-live="polite">{{ errorFor('date') }}</small></span></label>
+        <label class="field" [class.field--error]="errorFor('freight')"><span>Costo de flete</span><span class="currency-input"><span class="currency-input__prefix" aria-hidden="true">S/</span><input id="shipment-freight" type="text" inputmode="numeric" autocomplete="off" formControlName="freight" [readOnly]="saving()" placeholder="0.00" [attr.aria-invalid]="!!errorFor('freight')" aria-describedby="shipment-freight-error" (input)="formatFreightInput($event)" (blur)="formatFreightBlur($event)" /></span><span class="field-message"><small id="shipment-freight-error" class="field-error" aria-live="polite">{{ errorFor('freight') }}</small></span></label>
+        <label class="field" [class.field--error]="errorFor('stowage')"><span>Costo de estiba</span><span class="currency-input"><span class="currency-input__prefix" aria-hidden="true">S/</span><input id="shipment-stowage" type="text" inputmode="numeric" autocomplete="off" formControlName="stowage" [readOnly]="saving()" placeholder="0.00" [attr.aria-invalid]="!!errorFor('stowage')" aria-describedby="shipment-stowage-error" (input)="formatStowageInput($event)" (blur)="formatStowageBlur($event)" /></span><span class="field-message"><small id="shipment-stowage-error" class="field-error" aria-live="polite">{{ errorFor('stowage') }}</small></span></label>
       </div>
     </section>
 
     <section class="shipment-selection form-card" aria-labelledby="shipment-selection-title">
       <div class="card-heading"><h2 id="shipment-selection-title">Selección de fruta</h2><span>{{ addedBoxesLabel(totalBoxes()) }}</span></div>
+      <p class="shipment-selection-note">Un envío incluye una fruta con sus calidades A, B y C. Las cantidades se limitan al stock de esa fruta.</p>
       <div class="fruit-selector">
-        <label class="field" [class.field--error]="errorFor('fruit')"><span>Selección de fruta <b>*</b></span><select id="shipment-fruit" formControlName="fruit" [disabled]="fruitsLoading() || fruitsLoadError() || !fruits().length" [attr.aria-invalid]="!!errorFor('fruit')" aria-describedby="shipment-fruit-status" (change)="clearErrors('fruit')"><option value="">{{ fruitsLoading() ? 'Cargando frutas...' : fruitsLoadError() ? 'No se pudieron cargar las frutas' : fruits().length ? 'Seleccionar fruta...' : 'No hay frutas disponibles' }}</option>@for (fruit of fruits(); track fruit.id) { <option [value]="fruit.id">{{ fruit.descripcion }}</option> }</select>@if (errorFor('fruit')) {<small id="shipment-fruit-status" class="field-error" role="alert">{{ errorFor('fruit') }}</small>} @else {<span id="shipment-fruit-status" class="field-message" aria-live="polite">{{ fruitsLoadError() ? 'No se pudieron cargar las frutas.' : !fruitsLoading() && !fruits().length ? 'Aún no hay frutas registradas.' : '' }}</span>}@if (fruitsLoadError()) { <button class="text-button" type="button" (click)="loadFruits()">Reintentar</button> }</label>
-        <label class="field"><span>Categoría <b>*</b></span><select formControlName="category"><option value="A">Calidad A</option><option value="B">Calidad B</option><option value="C">Calidad C</option></select></label>
-        <label class="field" [class.field--error]="errorFor('price')"><span>Precio por caja (S/) <b>*</b></span><span class="currency-input"><span class="currency-input__prefix" aria-hidden="true">S/</span><input id="shipment-price" type="text" inputmode="numeric" autocomplete="off" formControlName="price" placeholder="0.00" [attr.aria-invalid]="!!errorFor('price')" aria-describedby="shipment-price-error" (input)="formatPriceInput($event)" (blur)="formatPriceBlur($event)" /></span><span class="field-message"><small id="shipment-price-error" class="field-error" aria-live="polite">{{ errorFor('price') }}</small></span></label>
-        <button class="add-button" type="submit" [disabled]="fruitsLoading() || fruitsLoadError() || !fruits().length"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Agregar</button>
+        <label class="field" [class.field--error]="errorFor('fruit')"><span>Selección de fruta <b>*</b></span><select id="shipment-fruit" formControlName="fruit" [attr.disabled]="saving() || fruitsLoading() || fruitsLoadError() || !fruits().length ? true : null" [attr.aria-invalid]="!!errorFor('fruit')" aria-describedby="shipment-fruit-status" (change)="clearErrors('fruit')"><option value="">{{ fruitsLoading() ? 'Cargando frutas...' : fruitsLoadError() ? 'No se pudieron cargar las frutas' : fruits().length ? 'Seleccionar fruta...' : 'No hay frutas disponibles' }}</option>@for (fruit of fruits(); track fruit.id) { <option [value]="fruit.id">{{ fruit.descripcion }}</option> }</select>@if (errorFor('fruit')) {<small id="shipment-fruit-status" class="field-error" role="alert">{{ errorFor('fruit') }}</small>} @else {<span id="shipment-fruit-status" class="field-message" aria-live="polite">{{ fruitsLoadError() ? 'No se pudieron cargar las frutas.' : !fruitsLoading() && !fruits().length ? 'Aún no hay frutas registradas.' : '' }}</span>}@if (fruitsLoadError()) { <button class="text-button" type="button" (click)="loadFruits()">Reintentar</button> }</label>
+        <label class="field"><span>Categoría <b>*</b></span><select formControlName="category" [attr.disabled]="saving() ? true : null"><option value="A">Calidad A</option><option value="B">Calidad B</option><option value="C">Calidad C</option></select></label>
+        <label class="field" [class.field--error]="errorFor('price')"><span>Precio por caja (S/) <b>*</b></span><span class="currency-input"><span class="currency-input__prefix" aria-hidden="true">S/</span><input id="shipment-price" type="text" inputmode="numeric" autocomplete="off" formControlName="price" [readOnly]="saving()" placeholder="0.00" [attr.aria-invalid]="!!errorFor('price')" aria-describedby="shipment-price-error" (input)="formatPriceInput($event)" (blur)="formatPriceBlur($event)" /></span><span class="field-message"><small id="shipment-price-error" class="field-error" aria-live="polite">{{ errorFor('price') }}</small></span></label>
+        <button class="add-button" type="submit" [attr.disabled]="saving() || fruitsLoading() || fruitsLoadError() || !fruits().length ? true : null"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Agregar</button>
       </div>
     </section>
 
@@ -31,10 +32,11 @@
           <div class="shipment-table" role="table" aria-label="Frutas seleccionadas para el envío">
             <div class="shipment-row shipment-row--head" role="row"><span>Fruta</span><span>Categoría</span><span>Cantidad</span><span>Precio (S/)</span><span>Subtotal (S/)</span><span>Acciones</span></div>
             @for (item of items(); track item.id) {
-              <div class="shipment-row" role="row"><strong>{{ item.fruit }}</strong><span>{{ item.category }}</span><div class="quantity-control"><button type="button" (click)="changeQuantity(item.id,-1)" [attr.aria-label]="'Reducir cantidad de ' + item.fruit">−</button><input class="quantity-input" type="number" inputmode="numeric" min="1" max="999999" step="1" [value]="item.quantity" (input)="changeQuantityInput(item.id,$event)" (blur)="normalizeQuantityInput(item.id,$event)" [attr.aria-label]="'Cantidad de cajas de ' + item.fruit" /><button type="button" (click)="changeQuantity(item.id,1)" [attr.aria-label]="'Aumentar cantidad de ' + item.fruit">+</button></div><span class="currency-input currency-input--row"><span class="currency-input__prefix" aria-hidden="true">S/</span><input class="row-price" type="text" inputmode="numeric" autocomplete="off" [value]="rowPriceInput(item.id,item.unitPrice)" (input)="changePrice(item.id,$event)" (blur)="formatRowPriceBlur(item.id,$event)" [attr.aria-label]="'Precio por caja de ' + item.fruit" /></span><strong>{{ itemTotal(item).toFixed(2) }}</strong><button class="remove-button" type="button" (click)="remove(item.id)" [attr.aria-label]="'Eliminar ' + item.fruit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-2h6l1 2m-9 0 1 13h8l1-13" /></svg></button></div>
+              <div class="shipment-row" role="row"><strong>{{ item.fruit }}</strong><span>{{ item.category }}</span><div class="shipment-quantity-cell"><div class="quantity-control"><button [disabled]="saving() || item.quantity <= 1" type="button" (click)="changeQuantity(item.id,-1)" [attr.aria-label]="'Reducir cantidad de ' + item.fruit">−</button><input class="quantity-input" type="number" inputmode="numeric" min="1" [max]="maxQuantity(item) ?? item.quantity" [readOnly]="saving() || maxQuantity(item) === null" [attr.aria-describedby]="'shipment-quantity-' + item.id" step="1" [value]="item.quantity" (input)="changeQuantityInput(item.id,$event)" (blur)="normalizeQuantityInput(item.id,$event)" [attr.aria-label]="'Cantidad de cajas de ' + item.fruit" /><button [disabled]="saving() || maxQuantity(item) === null || item.quantity >= (maxQuantity(item) ?? 0)" type="button" (click)="changeQuantity(item.id,1)" [attr.aria-label]="'Aumentar cantidad de ' + item.fruit">+</button></div><small class="shipment-quantity-hint" [id]="'shipment-quantity-' + item.id" aria-live="polite">{{ quantityMessages()[item.id] || (maxQuantity(item) === null ? 'Verificando stock…' : 'Máximo: ' + quantity(maxQuantity(item)!) + ' cajas') }}</small></div><span class="currency-input currency-input--row"><span class="currency-input__prefix" aria-hidden="true">S/</span><input class="row-price" [readOnly]="saving()" type="text" inputmode="numeric" autocomplete="off" [value]="rowPriceInput(item.id,item.unitPrice)" (input)="changePrice(item.id,$event)" (blur)="formatRowPriceBlur(item.id,$event)" [attr.aria-label]="'Precio por caja de ' + item.fruit" /></span><strong>{{ itemTotal(item).toFixed(2) }}</strong><button class="remove-button" [disabled]="saving()" type="button" (click)="remove(item.id)" [attr.aria-label]="'Eliminar ' + item.fruit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-2h6l1 2m-9 0 1 13h8l1-13" /></svg></button></div>
             }
           </div>
         } @else { <p id="shipment-items-error" class="table-empty" [class.table-empty--error]="errorFor('items')" [attr.role]="errorFor('items') ? 'alert' : null">{{ errorFor('items') || 'No hay frutas seleccionadas.' }}</p> }
+      @if (items().length && errorFor('items')) {<p class="field-error" role="alert">{{ errorFor('items') }}</p>}
       </section>
 
       <aside class="shipment-side">
@@ -60,7 +62,7 @@
           </dl>
         }
       </section>
-      <div class="stock-detail-heading"><h3>Detalle por lote</h3><p>Cada fila muestra el total de cajas de un lote y su distribución por calidad.</p></div>
+      <div class="stock-detail-heading"><h3>Detalle por lote</h3><p>Cada fila muestra las cajas disponibles de un lote y su distribución por calidad.</p></div>
       @if (stockLoading()) {
         <app-loading-layout variant="shipment" part="stock" label="Cargando stock de cámara" />
       } @else if (stockLoadError()) {
@@ -68,7 +70,7 @@
       } @else if (stockLots().length) {
         <div class="stock-table-container"><table class="stock-table"><caption class="visually-hidden">Cajas registradas en Cámara y distribución por calidad de cada lote</caption>
           <colgroup><col class="stock-table__lot-column"><col class="stock-table__fruit-column"><col class="stock-table__provider-column"><col class="stock-table__quality-column"><col class="stock-table__total-column"></colgroup>
-          <thead><tr><th scope="col">Lote</th><th scope="col">Fruta</th><th scope="col">Proveedor</th><th scope="col">Cajas por calidad</th><th scope="col" class="stock-table__quantity">Total del lote</th></tr></thead>
+          <thead><tr><th scope="col">Lote</th><th scope="col">Fruta</th><th scope="col">Proveedor</th><th scope="col">Cajas por calidad</th><th scope="col" class="stock-table__quantity">Disponible del lote</th></tr></thead>
           <tbody>@for (lot of stockLots(); track lot.id) {
             <tr><th scope="row">{{ lot.codigo }}</th><td>{{ lot.fruta }}</td><td>{{ lot.proveedor }}</td>
               <td class="stock-quality-cell">
@@ -81,9 +83,16 @@
                     <span class="stock-quality stock-quality--b" [attr.aria-label]="'Calidad B: ' + quantity(quality.tipoB) + ' cajas'"><span>B</span><strong>{{ quantity(quality.tipoB) }}</strong></span>
                     <span class="stock-quality stock-quality--c" [attr.aria-label]="'Calidad C: ' + quantity(quality.tipoC) + ' cajas'"><span>C</span><strong>{{ quantity(quality.tipoC) }}</strong></span>
                   </div>
-                } @else { <span class="stock-quality-status" role="status">Cargando calidades…</span> }
+                } @else {
+                  <span class="visually-hidden" role="status">Cargando calidades…</span>
+                  <div class="stock-qualities" aria-hidden="true">
+                    <span class="stock-quality stock-quality--pending"></span>
+                    <span class="stock-quality stock-quality--pending"></span>
+                    <span class="stock-quality stock-quality--pending"></span>
+                  </div>
+                }
               </td>
-              <td class="stock-table__quantity">{{ quantity(lot.cantidad) }}</td></tr>
+              <td class="stock-table__quantity">{{ quality && quality !== 'error' ? quantity(quality.tipoA + quality.tipoB + quality.tipoC) : '—' }}</td></tr>
           }</tbody>
         </table></div>
       } @else {
@@ -97,6 +106,32 @@
         <p>Revisa los campos marcados y agrega al menos una fruta al envío.</p>
       </div>
     }
-    <footer class="shipment-actions"><button class="cancel-button" type="button" (click)="back()" [disabled]="saving()">Cancelar</button><button class="save-button" type="button" (click)="save()" [disabled]="saving()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" /></svg>{{ saving() ? 'Guardando…' : 'Guardar envío' }}</button></footer>
+    @if (pdfState() && !successDialogOpen()) {
+      <section
+        class="shipment-pdf-status"
+        aria-label="PDF del último envío"
+        aria-live="polite"
+        [attr.aria-busy]="pdfState() === 'generating'"
+      >
+        <p>{{ pdfState() === 'generating' ? 'Preparando PDF…' : pdfState() === 'error' ? 'No se pudo generar el PDF. Puedes volver a intentarlo.' : 'PDF del último envío' }}</p>
+        @if (pdfState() !== 'generating') {
+          <div><button class="cancel-button" type="button" (click)="openReceipt()">{{ pdfState() === 'error' ? 'Generar PDF de nuevo' : 'Abrir PDF' }}</button>
+          @if (pdfState() === 'ready') {<button class="cancel-button" type="button" (click)="downloadReceipt()">Descargar PDF</button>}</div>
+        }
+      </section>
+    }
+    <footer class="shipment-actions"><button class="cancel-button" type="button" (click)="back()" [disabled]="saving()">Cancelar</button><button class="save-button" type="button" (click)="save()" [disabled]="saving() || pdfState() === 'generating'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" /></svg>{{ verifyingStock() ? 'Verificando stock…' : saving() ? 'Guardando…' : 'Guardar envío' }}</button></footer>
   </form>
 </main>
+
+<dialog #shipmentSuccessDialog class="shipment-success-dialog" aria-labelledby="shipment-success-title" aria-describedby="shipment-success-description" (cancel)="closeSuccessDialog($event)" (close)="successDialogOpen.set(false)">
+  <div class="shipment-success-dialog__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7.5 12.5 3 3 6-7" /></svg></div>
+  <h2 id="shipment-success-title">Envío guardado</h2>
+  <p id="shipment-success-description">Puedes continuar aquí para preparar otro envío.</p>
+  <p class="shipment-success-dialog__pdf" aria-live="polite">{{ pdfState() === 'generating' ? 'Preparando PDF…' : pdfState() === 'error' ? 'No se pudo generar el PDF. Puedes reintentarlo sin registrar otra venta.' : 'El PDF está listo.' }}</p>
+  @if (pdfState() !== 'generating') {
+    <div class="shipment-success-dialog__pdf-actions"><button type="button" (click)="openReceipt()">{{ pdfState() === 'error' ? 'Generar PDF de nuevo' : 'Abrir PDF' }}</button>
+    @if (pdfState() === 'ready') {<button type="button" (click)="downloadReceipt()">Descargar PDF</button>}</div>
+  }
+  <footer><button class="shipment-success-dialog__confirm" type="button" autofocus (click)="closeSuccessDialog()">Continuar</button></footer>
+</dialog>

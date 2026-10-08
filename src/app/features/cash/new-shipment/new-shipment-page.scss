@@ -9,6 +9,10 @@
 .stock-quality--a { background: var(--green-soft); color: var(--brand-green); }
 .stock-quality--b { background: var(--sand-light); color: var(--warning); }
 .stock-quality--c { background: var(--terracotta-soft); color: var(--brand-terracotta); }
+.stock-quality--pending {
+  min-width: 3.4rem;
+  background: var(--green-mist);
+}
 .stock-quality-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; color: var(--text-muted); font-size: .78rem; }
 .stock-quality-status button { min-height: 2.75rem; border: 0; border-radius: .35rem; background: transparent; color: var(--brand-terracotta); padding: .35rem .5rem; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
 .stock-quality-status button:hover { background: var(--terracotta-soft); }
