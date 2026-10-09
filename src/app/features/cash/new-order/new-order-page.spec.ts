@@ -6,7 +6,11 @@ import { TestBed } from '@angular/core/testing';
 import { NewOrderPage } from './new-order-page';
 
 describe('NewOrderPage', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('conserva el código tras un fallo y genera otro después de guardar', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 9, 9, 18, 53));
     const { fixture, http } = await createPage();
     const component = fixture.componentInstance as any;
     const prepare = () => {
@@ -22,18 +26,20 @@ describe('NewOrderPage', () => {
     component.saveOrder();
     const first = http.expectOne('/api/compra/store');
     const code = first.request.body.s_codigo;
-    expect(code).toMatch(/^C-[0-9a-f]{13}$/);
+    expect(code).toMatch(/^C-\d{6}-\d{6}$/);
     expect(code.length).toBe(15);
+    expect(code).toBe('C-261009-091853');
     expect(first.request.body.s_subtotal).toBe(12);
     first.flush({}, { status: 500, statusText: 'Server Error' });
     component.saveOrder();
     const retry = http.expectOne('/api/compra/store');
     expect(retry.request.body.s_codigo).toBe(code);
     retry.flush([[{ error: 0, numid: 1 }]]);
+    vi.setSystemTime(new Date(2026, 9, 9, 9, 18, 54));
     prepare();
     component.saveOrder();
     const next = http.expectOne('/api/compra/store');
-    expect(next.request.body.s_codigo).not.toBe(code);
+    expect(next.request.body.s_codigo).toBe('C-261009-091854');
     next.flush([[{ error: 0, numid: 2 }]]);
     http.verify();
   });

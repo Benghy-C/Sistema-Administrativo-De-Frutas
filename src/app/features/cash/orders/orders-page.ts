@@ -129,7 +129,7 @@ export class OrdersPage {
         comparison = first.date.localeCompare(second.date);
       }
 
-      return comparison === 0 ? first.id - second.id : comparison * direction;
+      return (comparison === 0 ? first.id - second.id : comparison) * direction;
     });
   });
 

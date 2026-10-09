@@ -76,6 +76,25 @@ describe('OrdersPage', () => {
     expect(fixture.nativeElement.querySelectorAll('.summary-value')[0].textContent.trim()).toBe('2');
   });
 
+  it('muestra primero los pedidos nuevos del mismo día sin ordenar por código', () => {
+    const fixture = createPage();
+    const component = fixture.componentInstance as any;
+    component.orders.set([
+      { id: 21, code: 'C-82afa3cab3c4d', date: '2026-10-09', provider: 'Proveedor', total: 72, status: 'Completado' },
+      { id: 23, code: 'C-261009-101910', date: '2026-10-09', provider: 'Proveedor', total: 154, status: 'Completado' },
+      { id: 22, code: 'C-261009-101510', date: '2026-10-09', provider: 'Proveedor', total: 93, status: 'Completado' },
+      { id: 24, code: 'C-261008-120000', date: '2026-10-08', provider: 'Proveedor', total: 50, status: 'Completado' },
+    ]);
+    fixture.detectChanges();
+
+    expect(component.visibleOrders().map((order: { id: number }) => order.id)).toEqual([23, 22, 21, 24]);
+    const rows = fixture.nativeElement.querySelectorAll('tbody tr');
+    expect(rows[0].textContent).toContain('C-261009-101910');
+
+    component.sortDirection.set('asc');
+    expect(component.visibleOrders().map((order: { id: number }) => order.id)).toEqual([24, 21, 22, 23]);
+  });
+
   it('anula una compra usando el usuario autenticado y actualiza la fila', () => {
     const fixture = createPage();
     const action = fixture.nativeElement.querySelector('.table-container .order-action--danger') as HTMLButtonElement;
