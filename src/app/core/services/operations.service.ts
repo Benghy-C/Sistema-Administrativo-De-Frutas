@@ -19,7 +19,7 @@ export interface ReportPage extends Page<Record<string, unknown>> {
 export interface Indicators {
   periodo: { desde: string; hasta: string };
   totales: { compras: number; envios: number; perdidas: number; gastos: number };
-  meses: { mes: string; compras: number; envios: number; perdidas: number; gastos: number }[];
+  meses: { mes: string; compras: number; envios: number; perdidas: number; gastos: number; perdidas_calidad?: { A: number; B: number; C: number } }[];
   calidades: { A: number; B: number; C: number };
   proveedores: { contacto: string; cajas: number; importe: number }[];
   categorias: { categoria: string; importe: number }[];

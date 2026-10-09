@@ -13,6 +13,7 @@
 .metric p { margin: .5rem 0 0; min-height: 2.6em; color: var(--text-muted); font-size: .8rem; line-height: 1.5; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 1.25rem; }
 .dashboard-card { min-width: 0; border: 1px solid var(--border-default); border-radius: var(--ui-panel-radius); background: var(--surface-panel); padding: 1.25rem; }
+.dashboard-losses { grid-column: 1 / -1; }
 .card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
 .card-heading h2 { margin: 0; color: var(--text-strong); font-size: 1rem; font-weight: 700; letter-spacing: -.015em; }
 .card-heading p { margin: .35rem 0 0; color: var(--text-muted); font-size: .8rem; line-height: 1.5; }

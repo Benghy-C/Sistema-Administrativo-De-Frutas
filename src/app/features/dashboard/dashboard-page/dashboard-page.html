@@ -43,6 +43,18 @@
           @if (result.categorias.length) {<div class="chart-container chart-container--round"><canvas baseChart type="doughnut" [data]="expenses()" [options]="roundOptions" role="img" aria-label="Gastos por categoría."></canvas></div><ul class="distribution-list">@for (row of result.categorias; track row.categoria) {<li><span>{{ row.categoria }}</span><strong>{{ money(row.importe) }}</strong></li>}</ul>}
           @else {<p class="empty">No hay gastos en este período.</p>}
         </section>
+        <section class="dashboard-card dashboard-losses" aria-labelledby="losses-title">
+          <header class="card-heading"><div><h2 id="losses-title">Pérdidas por mes</h2><p>Cajas perdidas en cámara, distribuidas por calidad</p></div></header>
+          @if (result.totales.perdidas && hasLossBreakdown()) {
+            <div class="chart-legend"><span><i class="dot dot--green"></i>Calidad A</span><span><i class="dot dot--sand"></i>Calidad B</span><span><i class="dot dot--terracotta"></i>Calidad C</span></div>
+            <div class="chart-container"><canvas baseChart type="bar" [data]="losses()" [options]="lossOptions" role="img" aria-label="Cajas perdidas por mes y calidad. Consulta las cifras en Ver pérdidas mensuales."></canvas></div>
+            <details class="chart-data"><summary>Ver pérdidas mensuales</summary><div class="data-scroll"><table><thead><tr><th scope="col">Mes</th><th scope="col">Calidad A</th><th scope="col">Calidad B</th><th scope="col">Calidad C</th><th scope="col">Total de cajas</th></tr></thead><tbody>@for (row of result.meses; track row.mes) {<tr><th scope="row">{{ row.mes }}</th><td>{{ number(row.perdidas_calidad!.A) }}</td><td>{{ number(row.perdidas_calidad!.B) }}</td><td>{{ number(row.perdidas_calidad!.C) }}</td><td>{{ number(row.perdidas) }}</td></tr>}</tbody></table></div></details>
+          } @else if (result.totales.perdidas) {
+            <p class="empty">El desglose por calidad estará disponible al actualizar el backend.</p>
+          } @else {
+            <p class="empty">No hay pérdidas registradas en este período.</p>
+          }
+        </section>
       </div>
     }
   }

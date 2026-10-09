@@ -157,7 +157,7 @@ export class NewShipmentPage {
   protected normalizeQuantityInput(id:number,event:Event):void { const input=event.target as HTMLInputElement;const item=this.items().find(item=>item.id===id); input.value=String(this.setQuantity(id,Number.parseInt(input.value,10)||item?.quantity||1)); }
   protected changePrice(id:number,event:Event):void { if(this.saving())return; const input=event.target as HTMLInputElement; const formattedValue=this.formatMoneyChange(input.value); input.value=formattedValue; input.setSelectionRange(formattedValue.length,formattedValue.length); this.rowPriceInputs.update(values=>({...values,[id]:formattedValue})); const unitPrice=Number(formattedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
   protected formatRowPriceBlur(id:number,event:Event):void { if(this.saving())return; const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.rowPriceInputs.update(values=>({...values,[id]:normalizedValue})); const unitPrice=Number(normalizedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
-  protected back():void { if(this.saving())return; void this.router.navigate(['/caja/pedidos']); }
+  protected back():void { if(this.saving())return; void this.router.navigate(['/caja/envios']); }
   protected save():void {
     if (this.saving() || this.pdfState()==='generating') return;
     const value=this.form.getRawValue();

@@ -13,7 +13,7 @@ import { CreatePettyCashExpenseRequest, PettyCashExpense, PettyCashService } fro
   selector: 'app-petty-cash-page',
   imports: [ReactiveFormsModule, LoadingLayout, CategoryManager],
   templateUrl: './petty-cash-page.html',
-  styleUrl: './petty-cash-page.scss',
+  styleUrls: ['./petty-cash-page.scss', '../../core/styles/select-fields.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PettyCashPage {

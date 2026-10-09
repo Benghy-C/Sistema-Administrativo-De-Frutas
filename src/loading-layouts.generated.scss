@@ -1769,6 +1769,16 @@
     grid-template-columns: 1fr;
   }
 }
+.loading-page--cash .expense-filters select,
+.loading-page--cash .expense-form-card select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235e7254' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 1rem;
+}
 /* The loading components inherit the same compact spacing as the Caja list. */
 
 /* Routing anchors have no visual content; inline boxes can add a trailing line. */
@@ -1881,6 +1891,10 @@
   border-radius: var(--ui-panel-radius);
   background: var(--surface-panel);
   padding: 1.25rem;
+}
+
+.loading-page--dashboard .dashboard-losses {
+  grid-column: 1/-1;
 }
 
 .loading-page--dashboard .card-heading {

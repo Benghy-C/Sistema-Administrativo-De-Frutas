@@ -12,7 +12,10 @@ Chart.register(...registerables);
 const colors = ['#5e7254', '#b99370', '#ad5137', '#896d53', '#dce3d8'];
 const options = {
   responsive: true, maintainAspectRatio: false, animation: false as const,
-  plugins: { legend: { display: false }, tooltip: { backgroundColor: '#33402e', padding: 12 } },
+  plugins: {
+    legend: { display: false },
+    tooltip: { backgroundColor: '#33402e', padding: 12, boxPadding: 6 },
+  },
 };
 const axes = {
   x: { grid: { display: false }, ticks: { color: '#57694e' } },
@@ -39,6 +42,32 @@ export class DashboardPage {
   protected readonly error = signal('');
   protected readonly barOptions: ChartConfiguration<'bar'>['options'] = { ...options, scales: axes };
   protected readonly roundOptions: ChartConfiguration<'doughnut'>['options'] = { ...options, cutout: '68%' };
+  protected readonly lossOptions: ChartConfiguration<'bar'>['options'] = {
+    ...options,
+    scales: {
+      x: { ...axes.x, stacked: true },
+      y: { ...axes.y, stacked: true, ticks: { color: '#57694e', precision: 0 }, title: { display: true, text: 'Cajas perdidas', color: '#57694e' } },
+    },
+    plugins: {
+      ...options.plugins,
+      tooltip: {
+        ...options.plugins.tooltip,
+        mode: 'index', intersect: false,
+        callbacks: {
+          label: item => `${item.dataset.label}: ${item.parsed.y ?? 0} cajas`,
+          footer: items => `Total: ${items.reduce((total, item) => total + (item.parsed.y ?? 0), 0)} cajas`,
+        },
+      },
+    },
+  };
+  protected readonly losses = computed<ChartData<'bar', number[]>>(() => ({
+    labels: this.data()?.meses.map(row => row.mes) ?? [],
+    datasets: (['A', 'B', 'C'] as const).map((quality, index) => ({
+      label: 'Calidad ' + quality, backgroundColor: colors[index], maxBarThickness: 64,
+      data: this.data()?.meses.map(row => Number(row.perdidas_calidad?.[quality] ?? 0)) ?? [],
+    })),
+  }));
+  protected readonly hasLossBreakdown = computed(() => this.data()?.meses.every(row => row.perdidas_calidad != null) ?? false);
   protected readonly money = (value: number) => new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(value);
   protected readonly number = (value: number) => new Intl.NumberFormat('es-PE').format(value);
   protected readonly monthly = computed<ChartData<'bar', number[]>>(() => ({
