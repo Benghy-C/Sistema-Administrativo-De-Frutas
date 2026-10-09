@@ -22,6 +22,8 @@ describe('NewOrderPage', () => {
     component.saveOrder();
     const first = http.expectOne('/api/compra/store');
     const code = first.request.body.s_codigo;
+    expect(code).toMatch(/^C-[0-9a-f]{13}$/);
+    expect(code.length).toBe(15);
     expect(first.request.body.s_subtotal).toBe(12);
     first.flush({}, { status: 500, statusText: 'Server Error' });
     component.saveOrder();

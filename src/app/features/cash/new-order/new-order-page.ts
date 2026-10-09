@@ -644,9 +644,8 @@ export class NewOrderPage {
 
   private buildPurchaseRequest(): CreateOrderRequest {
     const product = this.orderProducts()[0];
-    const date = this.orderForm.controls.date.value;
     return {
-      s_codigo: this.purchaseCode ??= this.buildPurchaseCode(date),
+      s_codigo: this.purchaseCode ??= this.buildPurchaseCode(),
       s_id_provedor: Number(this.orderForm.controls.provider.value),
       s_fecha: this.orderForm.controls.date.value,
       s_observacion: this.orderForm.controls.observations.value.trim() || 'Sin observaciones',
@@ -724,13 +723,7 @@ export class NewOrderPage {
       .replace(/[\u0300-\u036f]/g, '');
   }
 
-  private buildPurchaseCode(orderDate: string): string {
-    const compactDate = orderDate.replaceAll('-', '').slice(-6);
-    const now = new Date();
-    const time = [now.getHours(), now.getMinutes(), now.getSeconds()]
-      .map((value) => String(value).padStart(2, '0'))
-      .join('');
-
-    return `C-${compactDate}-${time}-${crypto.randomUUID().slice(0, 8)}`;
+  private buildPurchaseCode(): string {
+    return `C-${crypto.randomUUID().replaceAll('-', '').slice(-13)}`;
   }
 }
