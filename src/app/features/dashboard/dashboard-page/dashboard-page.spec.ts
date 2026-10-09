@@ -1,41 +1,34 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { vi } from 'vitest';
+import { Indicators, OperationsService } from '../../../core/services/operations.service';
 import { DashboardPage } from './dashboard-page';
 
-describe('DashboardPage', () => {
-  let component: DashboardPage;
-  let fixture: ComponentFixture<DashboardPage>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [DashboardPage],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(DashboardPage);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
+describe('Indicadores reales', () => {
+  let response: Subject<Indicators>;
+  const service = { indicators: vi.fn() };
+  beforeEach(() => {
+    response = new Subject<Indicators>(); service.indicators.mockReturnValue(response);
+    TestBed.configureTestingModule({ imports: [DashboardPage], providers: [{ provide: OperationsService, useValue: service }] });
   });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('no muestra cifras de ejemplo antes de recibir los datos', () => {
+    const fixture = TestBed.createComponent(DashboardPage); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.dashboard-metrics')).toBeNull();
+    expect((fixture.componentInstance as any).loading()).toBe(true);
   });
-
-  it('calcula los indicadores a partir de las mismas series de los gráficos', () => {
-    expect(component.salesTotal).toBe(301500);
-    expect(component.lossTotal).toBe(14500);
-    expect(component.qualityTotal).toBe(900);
-    expect(component.suppliedTotal).toBe(1890);
-    expect(component.monthlyRows[0]).toEqual({ label: 'Ene', sales: 15000, losses: 1200 });
-    expect(component.qualityRows.map(row => row.percentage)).toEqual([50, 33, 17]);
-    expect(component.expenseRows.map(row => row.value)).toEqual([45, 25, 20, 10]);
+  it('mantiene separadas las pérdidas en cajas de los importes monetarios', () => {
+    const page = TestBed.createComponent(DashboardPage).componentInstance as any;
+    response.next({ periodo: { desde: '2026-10-01', hasta: '2026-10-08' },
+      totales: { compras: 100, envios: 70, perdidas: 2, gastos: 15 },
+      meses: [{ mes: '2026-10', compras: 100, envios: 70, perdidas: 2, gastos: 15 }],
+      calidades: { A: 2, B: 2, C: 0 }, proveedores: [], categorias: [], nota: '' });
+    expect(page.data().totales.perdidas).toBe(2);
+    expect(page.monthly().datasets.map((row: { label: string }) => row.label)).toEqual(['Compras', 'Envíos', 'Gastos']);
+    expect(page.qualityTotal()).toBe(4);
   });
-
-  it('permite consultar las cifras de los gráficos sin depender del canvas', () => {
-    fixture.detectChanges();
-    const element: HTMLElement = fixture.nativeElement;
-    expect(element.querySelectorAll('.chart-data').length).toBe(2);
-    expect(element.querySelectorAll('.chart-data tbody tr').length).toBe(18);
-    expect(element.querySelectorAll('.distribution-list li').length).toBe(7);
-    expect(element.querySelector('.chart-center')).toBeNull();
+  it('rechaza el período invertido antes de consultar', () => {
+    const page = TestBed.createComponent(DashboardPage).componentInstance as any;
+    service.indicators.mockClear(); page.filters.patchValue({ desde: '2026-10-15', hasta: '2026-10-01' });
+    page.load(); expect(service.indicators).not.toHaveBeenCalled(); expect(page.error()).toContain('período');
   });
 });

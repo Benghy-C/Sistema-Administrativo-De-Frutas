@@ -115,16 +115,21 @@ export class OrdersService {
     return {
       fruit: String(item.fruta ?? item.descripcion ?? '—'),
       quantity: this.toNumber(item.cantidad),
-      unitPrice: this.toNumber(item.precio_uni ?? item.precio_sub_total),
+      unitPrice: this.toNullableNumber(item.precio_uni),
       qualityA: this.toNumber(item.cantdada ?? item.canta),
       qualityB: this.toNumber(item.cantdadb ?? item.cantb),
       qualityC: this.toNumber(item.cantdadc ?? item.cantc),
-      priceA: this.toNumber(item.precioa),
-      priceB: this.toNumber(item.preciob),
-      priceC: this.toNumber(item.precioc),
+      priceA: this.toNullableNumber(item.precioa),
+      priceB: this.toNullableNumber(item.preciob),
+      priceC: this.toNullableNumber(item.precioc),
     };
   }
 
+  private toNullableNumber(value: unknown): number | null {
+    if (value === null || value === undefined || value === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
   private toNumber(value: unknown): number {
     const number = Number(value);
     return Number.isFinite(number) ? number : 0;

@@ -25,6 +25,20 @@ describe('AdministrationPage', () => {
     return fixture;
   }
 
+  it('incluye ambos extremos del período de inscripción de proveedores', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.providers.set([
+      { id: 1, nombre: 'Inicio', estado: 1, fecha_inscripcion: '2026-10-01' },
+      { id: 2, nombre: 'Fin', estado: 1, fecha_inscripcion: '2026-10-15' },
+      { id: 3, nombre: 'Anterior', estado: 1, fecha_inscripcion: '2026-09-30' },
+    ]);
+    page.providerRegistrationDate.set('2026-10-01');
+    page.providerRegistrationUntil.set('2026-10-15');
+    expect(page.filteredProviders().map((provider: { id: number }) => provider.id)).toEqual([1, 2]);
+    page.providerRegistrationUntil.set('2026-09-30');
+    expect(page.providerPeriodError()).toBe(true);
+  });
   it('carga los roles reales y exige seleccionarlos al crear una cuenta', () => {
     const fixture = createPage();
     const page = fixture.componentInstance as any;
@@ -55,7 +69,7 @@ describe('AdministrationPage', () => {
     const tabs = fixture.nativeElement.querySelectorAll('[role="tab"]') as NodeListOf<HTMLButtonElement>;
 
     expect(fixture.nativeElement.querySelector('[role="tablist"]')).not.toBeNull();
-    expect(tabs).toHaveLength(3);
+    expect(tabs).toHaveLength(4);
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     expect(tabs[0].getAttribute('aria-controls')).toBe('administration-providers-panel');
     expect(fixture.nativeElement.querySelector('[role="tabpanel"]')?.id).toBe('administration-providers-panel');

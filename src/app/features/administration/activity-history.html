@@ -1,0 +1,79 @@
+<form class="filters history-filters" [formGroup]="filters" (ngSubmit)="load()">
+  <label>Desde<input type="date" formControlName="desde" /></label>
+  <label>Hasta<input type="date" formControlName="hasta" /></label>
+  <label>Sección<select formControlName="entidad"><option value="">Todas</option>@for (option of entityOptions; track option[0]) { <option [value]="option[0]">{{ option[1] }}</option> }</select></label>
+  <label>Acción<select formControlName="accion"><option value="">Todas</option>@for (option of actionOptions; track option[0]) { <option [value]="option[0]">{{ option[1] }}</option> }</select></label>
+  <label class="history-search">Buscar<input type="search" formControlName="buscar" placeholder="Responsable, motivo o ID" /></label>
+  <div class="history-filter-actions"><button class="primary" type="submit" [disabled]="loading()">Consultar</button><button type="button" (click)="clear()">Limpiar filtros</button></div>
+</form>
+<section class="panel" aria-labelledby="history-title" [attr.aria-busy]="loading()">
+  <header class="panel-heading"><div><h2 id="history-title">Historial administrativo</h2><p aria-live="polite">{{ loading() ? 'Cargando operaciones…' : (page()?.total ?? 0) + ((page()?.total ?? 0) === 1 ? ' resultado' : ' resultados') }}</p></div></header>
+  @if (loading()) { <app-table-skeleton [columns]="6" [rows]="5" label="Cargando historial" [mobileCards]="true" /> }
+  @else if (error()) { <div class="empty" role="alert"><p>{{ error() }}</p><button type="button" (click)="load()">Reintentar</button></div> }
+  @else if (page()?.data?.length) {
+    <div class="table-container history-table"><table class="responsive-table history-records"><caption class="visually-hidden">Operaciones administrativas registradas</caption>
+      <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Responsable</th><th scope="col">Sección</th><th scope="col">Registro</th><th scope="col">Acción</th><th scope="col">Cambios</th></tr></thead>
+      <tbody>@for (record of page()!.data; track record.id) { <tr>
+        <td data-label="Fecha y hora">{{ date(record.created_at) }}</td>
+        <td data-label="Responsable">{{ record.responsable ?? 'Usuario ' + record.usuario_id }}</td>
+        <td data-label="Sección">{{ entities[record.entidad] ?? record.entidad }}</td>
+        <td data-label="Registro"><div class="history-reference"><strong>{{ reference(record) }}</strong>@if (originLot(record); as lot) { <span>Lote {{ lot }}</span> }</div></td>
+        <td data-label="Acción">{{ actions[record.accion] ?? record.accion }}</td>
+        <td data-label="Cambios"><button class="history-toggle" type="button" aria-haspopup="dialog" aria-controls="history-change-dialog" (click)="openChanges(record)">Ver cambios</button></td>
+      </tr> }</tbody>
+    </table></div>
+    @if (page()!.last_page > 1) { <nav class="pagination" aria-label="Páginas del historial"><button type="button" aria-label="Página anterior" [disabled]="page()!.current_page === 1" (click)="load(page()!.current_page - 1)">‹</button>@for (number of pages(); track number) { <button type="button" [attr.aria-current]="number === page()!.current_page ? 'page' : null" [attr.aria-label]="'Página ' + number" (click)="load(number)">{{ number }}</button> }<button type="button" aria-label="Página siguiente" [disabled]="page()!.current_page === page()!.last_page" (click)="load(page()!.current_page + 1)">›</button></nav> }
+  } @else { <div class="empty"><h3>No hay operaciones para esta consulta</h3><p>Prueba otro período, sección o responsable.</p></div> }
+</section>
+
+
+<dialog #changeDialog id="history-change-dialog" class="history-dialog" [class.history-dialog--shipment]="selected() && shipmentSummary(selected()!)" aria-labelledby="history-dialog-title" (click)="closeOnBackdrop($event)" (close)="selected.set(null)">
+  <header class="history-dialog-header">
+    <h2 id="history-dialog-title">Detalle de la operación</h2>
+    <button class="history-close" type="button" aria-label="Cerrar detalle" autofocus (click)="closeChanges()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+  </header>
+  <div class="history-dialog-body">
+    @if (selected(); as record) {
+      <div class="history-operation"><div class="history-reference"><strong>{{ reference(record) }}</strong>@if (originLot(record); as lot) { <span>Lote de origen: {{ lot }}</span> }</div><span class="status">{{ actions[record.accion] ?? record.accion }}</span></div>
+      <dl class="history-context">
+        @if (shipmentSummary(record); as shipment) {
+          <div class="history-boxes"><dt>Cajas del envío</dt><dd>{{ shipment.boxes }}</dd></div>
+        }
+        <div><dt>Responsable</dt><dd>{{ record.responsable ?? 'Usuario ' + record.usuario_id }}</dd></div>
+        <div><dt>Fecha y hora</dt><dd>{{ date(record.created_at) }}</dd></div>
+        @if (shipmentSummary(record); as shipment) {
+          <div><dt>Fecha del envío</dt><dd>{{ shipment.date }}</dd></div>
+        } @else {
+          <div><dt>Sección</dt><dd>{{ entities[record.entidad] ?? record.entidad }}</dd></div>
+        }
+      </dl>
+      @if (record.motivo) { <p class="history-reason"><strong>Motivo</strong>{{ record.motivo }}</p> }
+      @if (shipmentSummary(record); as shipment) {
+        <div class="shipment-history-layout">
+          <section class="shipment-history-distribution" aria-labelledby="history-distribution-title">
+            <header><h3 id="history-distribution-title">Distribución por calidad</h3></header>
+            <div class="shipment-history-columns" aria-hidden="true"><span>Calidad</span><span>Cajas</span><span>Precio por caja</span></div>
+            <ul>@for (row of shipment.qualities; track row.quality) {
+              <li><span class="quality-badge" [attr.data-quality]="row.quality" [attr.aria-label]="'Calidad ' + row.quality">{{ row.quality }}</span><strong>{{ row.boxes }}<span class="visually-hidden"> cajas</span></strong><span>{{ row.price }}<span class="visually-hidden"> por caja</span></span></li>
+            }</ul>
+          </section>
+          <section class="shipment-history-costs" aria-labelledby="history-costs-title">
+            <h3 id="history-costs-title">Importes</h3>
+            <div class="shipment-history-cost-columns" aria-hidden="true"><span>Concepto</span><span>Importe</span></div>
+            <dl>@for (cost of shipment.costs; track cost.label) { <div><dt>{{ cost.label }}</dt><dd>{{ cost.value }}</dd></div> }</dl>
+          </section>
+          <div class="shipment-history-total"><span>Total del envío</span><strong>{{ shipment.total }}</strong></div>
+        </div>
+        @if (shipment.other.length) {
+          <dl class="shipment-history-additional">@for (item of shipment.other; track $index) { <div><dt>{{ item.field }}</dt><dd>{{ item.after }}</dd></div> }</dl>
+        }
+      } @else {
+      <div class="history-change-heading" [class.is-registration]="isRegistration(record)"><span>Dato</span>@if (!isRegistration(record)) { <span>Antes</span> }<span>{{ isRegistration(record) ? 'Valor registrado' : 'Después' }}</span></div>
+      <dl class="history-changes">@for (change of changes(record); track $index) {
+        <div [class.is-registration]="isRegistration(record)"><dt>{{ change.field }}</dt>@if (!isRegistration(record)) { <dd class="history-before"><span>Antes</span>{{ change.before }}</dd> }<dd><span>{{ isRegistration(record) ? 'Valor registrado' : 'Después' }}</span>{{ change.after }}</dd></div>
+      } @empty { <div class="history-no-changes"><dd>No se guardó un detalle adicional para esta operación.</dd></div> }</dl>
+      }
+    }
+  </div>
+  <footer class="history-dialog-footer"><button type="button" (click)="closeChanges()">Cerrar</button></footer>
+</dialog>

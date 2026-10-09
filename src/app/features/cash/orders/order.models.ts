@@ -14,13 +14,13 @@ export interface Order {
 export interface OrderDetailItem {
   fruit: string;
   quantity: number;
-  unitPrice: number;
+  unitPrice: number | null;
   qualityA: number;
   qualityB: number;
   qualityC: number;
-  priceA?: number;
-  priceB?: number;
-  priceC?: number;
+  priceA?: number | null;
+  priceB?: number | null;
+  priceC?: number | null;
 }
 
 export interface OrderDetail extends Order {

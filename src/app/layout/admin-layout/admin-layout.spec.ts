@@ -9,6 +9,8 @@ describe('AdminLayout', () => {
   const authService = {
     currentUser: signal({ name: 'Usuario de prueba' }).asReadonly(),
     logout: vi.fn(),
+    hasPermission: () => true,
+    isAdmin: () => true,
   };
 
   beforeEach(async () => {

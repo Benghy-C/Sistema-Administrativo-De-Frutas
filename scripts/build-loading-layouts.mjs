@@ -1,6 +1,7 @@
 // Loading previews come from the actual templates and SCSS, including their breakpoints.
 // Nothing here evaluates application expressions, calls APIs or reads user information.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { parseTemplate } from '@angular/compiler';
 import { JSDOM } from 'jsdom';
 import * as sass from 'sass';
@@ -20,6 +21,8 @@ const voidElements = new Set(['input', 'br', 'hr', 'img', 'col']);
 
 function branchIsVisible(expression, variant, tab) {
   if (!expression) return true;
+  if (variant === 'cash' && expression === '!error()') return true;
+  if (variant === 'dashboard' && expression === 'data()') return true;
   if (expression.includes('activeTab()')) return expression.includes(`'${tab}'`);
   if (expression === 'visibleExpenses().length') return variant !== 'cash-empty';
   if (['visibleLots().length', 'stockLots().length'].includes(expression)) return true;
@@ -164,7 +167,13 @@ for (const [variant, [path, host]] of Object.entries(screens)) {
     for (const element of alternate.querySelectorAll('[class]')) for (const name of element.classList) classNames.add(name);
   }
   const usedSelector = selector => [...selector.matchAll(/\.([a-zA-Z_][\w-]*)/g)].every(match => classNames.has(match[1]) || match[1].startsWith('loading-page--'));
-  const css = postcss.parse(sass.compile(`src/app/features/${path}.scss`, { style: 'expanded' }).css);
+  const componentPath = `src/app/features/${path}.ts`;
+  const component = readFileSync(componentPath, 'utf8');
+  const sharedStyles = component.match(/styleUrls:\s*\[([^\]]+)\]/)?.[1];
+  const stylePaths = sharedStyles
+    ? [...sharedStyles.matchAll(/['"]([^'"]+\.scss)['"]/g)].map(match => resolve(dirname(componentPath), match[1]))
+    : [`src/app/features/${path}.scss`];
+  const css = postcss.parse(stylePaths.map(stylePath => sass.compile(stylePath, { style: 'expanded' }).css).join('\n'));
   css.walkRules(rule => {
     if (rule.parent.type === 'atrule' && /keyframes$/.test(rule.parent.name)) return;
     const selectors = rule.selectors.filter(usedSelector);

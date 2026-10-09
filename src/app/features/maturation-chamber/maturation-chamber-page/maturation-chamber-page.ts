@@ -301,16 +301,11 @@ export class MaturationChamberPageComponent {
   }
 
   protected formatDate(value: string): string {
-    if (!value) {
-      return '—';
-    }
-
-    const date = new Date(value);
-    return Number.isNaN(date.getTime())
-      ? value
-      : new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+    if (!value) return 'Sin registrar';
+    return /^\d{4}-\d{2}-\d{2}/.test(value)
+      ? value.slice(0, 10).split('-').reverse().join('/')
+      : value;
   }
-
   protected formatQuantity(value: number): string {
     return new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(value);
   }

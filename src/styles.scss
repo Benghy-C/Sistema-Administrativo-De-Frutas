@@ -2166,3 +2166,10 @@ app-maturation-chamber-page {
     .lot-detail-dialog--loss > header { padding: 1.25rem; }
   }
 }
+
+app-administration-page .provider-filters { grid-template-columns: minmax(14rem, 2fr) repeat(3, minmax(9rem, 1fr)) auto; }
+@media (max-width: 75rem) { app-administration-page .provider-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 42rem) { app-administration-page .provider-filters { grid-template-columns: 1fr; } }
+
+html:has(.history-dialog[open]) { overflow: hidden; }
+.main-content:has(.history-dialog[open]) { overflow-y: hidden; }

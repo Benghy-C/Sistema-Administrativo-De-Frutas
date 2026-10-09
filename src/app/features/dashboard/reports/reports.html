@@ -1,0 +1,30 @@
+<form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+  <label>Reporte<select formControlName="tipo" (change)="changeKind()">@for (kind of kindsList; track kind[0]) { <option [value]="kind[0]">{{ kind[1] }}</option> }</select></label>
+  <label>{{ filters.controls.tipo.value === 'existencias' ? 'Ingresados desde' : 'Desde' }}<input type="date" formControlName="desde" /></label>
+  <label>{{ filters.controls.tipo.value === 'existencias' ? 'Ingresados hasta' : 'Hasta' }}<input type="date" formControlName="hasta" /></label>
+  @if (['compras', 'existencias', 'perdidas'].includes(filters.controls.tipo.value)) { <label>Proveedor<select formControlName="proveedor_id"><option value="">Todos</option>@for (item of catalogs().proveedores; track item.id) { <option [value]="item.id">{{ item.nombre }}</option> }</select></label> }
+  @if (filters.controls.tipo.value === 'envios') { <label>Cliente<select formControlName="cliente_id"><option value="">Todos</option>@for (item of catalogs().clientes; track item.id) { <option [value]="item.id">{{ item.nombre }}</option> }</select></label> }
+  @if (filters.controls.tipo.value === 'gastos') { <label>Categoría<select formControlName="categoria_id"><option value="">Todas</option><option value="0">Sin clasificar</option>@for (item of catalogs().categorias; track item.id) { <option [value]="item.id">{{ item.nombre }}</option> }</select></label> }
+  @if (filters.controls.tipo.value !== 'gastos') { <label>Calidad<select formControlName="calidad"><option value="">Todas</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></label> }
+  @if (['compras', 'envios'].includes(filters.controls.tipo.value)) { <label>Estado<select formControlName="estado"><option value="">Todos</option><option value="1">Vigentes</option><option value="0">Anulados / cancelados</option></select></label> }
+  <label>Buscar<input type="search" formControlName="buscar" placeholder="Código, nombre o descripción" /></label>
+  <button class="primary" type="submit" [disabled]="loading()">Consultar</button>
+</form>
+@if (catalogError()) { <p class="error" role="alert">{{ catalogError() }} <button type="button" (click)="loadCatalogs()">Reintentar filtros</button></p> }
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+@if (exportError()) { <p class="error" role="alert">{{ exportError() }}</p> }
+<section class="panel" aria-labelledby="report-title" [attr.aria-busy]="loading()">
+  <header class="panel-heading"><div><h2 id="report-title">Reporte de {{ kinds[$any(applied()['tipo'])] ?? 'compras' }}</h2><p>{{ filterLabel() }}</p></div>
+    <div class="downloads"><button type="button" (click)="export('pdf')" [disabled]="loading() || exporting() || !result()?.total">Descargar PDF</button><button type="button" (click)="export('csv')" [disabled]="loading() || exporting() || !result()?.total">Descargar CSV</button></div>
+  </header>
+  @if (loading()) { <app-table-skeleton [rows]="5" [columns]="7" [mobileCards]="true" label="Cargando reporte" /> }
+  @else if (result(); as report) {
+    @if (report.data.length) {
+      <div class="table-container"><table class="responsive-table"><caption class="visually-hidden">Registros del reporte filtrado</caption><thead><tr>@for (column of report.columnas; track column.clave) { <th scope="col">@if (['A', 'B', 'C'].includes(column.titulo)) { <span class="quality-badge" [attr.data-quality]="column.titulo" [attr.aria-label]="'Calidad ' + column.titulo">{{ column.titulo }}</span> } @else { {{ column.titulo }} }</th> }</tr></thead>
+        <tbody>@for (row of report.data; track $index) { <tr>@for (column of report.columnas; track column.clave) { <td [attr.data-label]="column.titulo" [class.amount]="column.tipo === 'dinero' || column.tipo === 'numero'" [class.quantity]="column.tipo === 'numero'">@if (column.clave === 'calidad') { <span class="quality-badge" [attr.data-quality]="row[column.clave]">{{ row[column.clave] }}</span> } @else if (column.clave === 'estado') { <span class="status">{{ value(row[column.clave], column.tipo) }}</span> } @else { {{ value(row[column.clave], column.tipo) }} }</td> }</tr> }</tbody>
+      </table></div>
+      <nav class="pagination" aria-label="Páginas del reporte"><button type="button" aria-label="Página anterior" [disabled]="report.current_page === 1" (click)="load(report.current_page - 1)">‹</button>@for (page of pages(); track page) { <button type="button" [attr.aria-current]="page === report.current_page ? 'page' : null" [attr.aria-label]="'Página ' + page" (click)="load(page)">{{ page }}</button> }<button type="button" aria-label="Página siguiente" [disabled]="report.current_page === report.last_page" (click)="load(report.current_page + 1)">›</button></nav>
+    } @else { <div class="empty"><h3>No hay registros para esta consulta</h3><p>Prueba otro período o filtros.</p></div> }
+    <div class="panel-heading"><p>{{ report.resumen.registros }} {{ report.resumen.registros === 1 ? 'registro' : 'registros' }} @if (report.resumen.cajas != null) { · {{ report.resumen.cajas }} cajas } @if (report.resumen.importe != null) { · {{ value(report.resumen.importe, 'dinero') }} }</p><p>{{ report.nota }}</p></div>
+  }
+</section>

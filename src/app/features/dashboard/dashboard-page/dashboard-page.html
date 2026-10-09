@@ -1,33 +1,49 @@
 <main class="admin-page dashboard-page" aria-labelledby="dashboard-title">
-  <header class="page-heading"><div><h1 id="dashboard-title">Dashboard analítico</h1><p>Ventas, calidad y gastos en una sola vista.</p></div></header>
-  <section class="dashboard-metrics" aria-label="Resumen del dashboard">
-    <article class="metric metric--green"><h2>Ventas acumuladas</h2><strong>{{ formatMoney(salesTotal) }}</strong><p>Enero a diciembre</p></article>
-    <article class="metric metric--terracotta"><h2>Pérdidas acumuladas</h2><strong>{{ formatMoney(lossTotal) }}</strong><p>Enero a diciembre</p></article>
-    <article class="metric metric--sand"><h2>Cajas vendidas</h2><strong>{{ formatNumber(qualityTotal) }} <span>cajas</span></strong><p>Calidades A, B y C</p></article>
-    <article class="metric metric--green"><h2>Cajas recibidas</h2><strong>{{ formatNumber(suppliedTotal) }} <span>cajas</span></strong><p>Proveedores A y B · Abril a septiembre</p></article>
-  </section>
-  <div class="dashboard-grid">
-    <section class="dashboard-card" aria-labelledby="sales-title">
-      <header class="card-heading"><div><h2 id="sales-title">Ventas y pérdidas</h2><p>Evolución mensual en soles</p></div><span class="period-label">Ene — Dic</span></header>
-      <div class="chart-legend" aria-hidden="true"><span><i class="dot dot--green"></i>Ventas</span><span><i class="dot dot--terracotta"></i>Pérdidas</span></div>
-      <div class="chart-container"><canvas baseChart [data]="barChartData" [options]="barChartOptions" [type]="barChartType" role="img" aria-label="Ventas y pérdidas por mes. Las cifras están disponibles en Ver datos."></canvas></div>
-      <details class="chart-data"><summary>Ver datos mensuales</summary><div class="data-scroll"><table><caption class="visually-hidden">Ventas y pérdidas por mes en soles</caption><thead><tr><th scope="col">Mes</th><th scope="col">Ventas</th><th scope="col">Pérdidas</th></tr></thead><tbody>@for (row of monthlyRows; track row.label) {<tr><th scope="row">{{ row.label }}</th><td>{{ formatMoney(row.sales) }}</td><td>{{ formatMoney(row.losses) }}</td></tr>}</tbody></table></div></details>
-    </section>
-    <section class="dashboard-card" aria-labelledby="quality-title">
-      <header class="card-heading"><div><h2 id="quality-title">Calidad vendida</h2><p>Distribución de las cajas de plátano</p></div></header>
-      <div class="chart-container chart-container--round"><canvas baseChart [data]="doughnutChartData" [options]="doughnutChartOptions" [plugins]="doughnutPlugins" [type]="doughnutChartType" role="img" aria-label="Distribución de calidad vendida. Las cantidades aparecen debajo del gráfico."></canvas></div>
-      <ul class="distribution-list" aria-label="Cajas vendidas por calidad">@for (row of qualityRows; track row.label; let index = $index) {<li><span><i class="dot" [class.dot--green]="index === 0" [class.dot--terracotta]="index === 1" [class.dot--sand]="index === 2" aria-hidden="true"></i>{{ row.label }}</span><strong>{{ formatNumber(row.value) }} <small>cajas</small></strong><span class="distribution-percentage">{{ row.percentage }}%</span></li>}</ul>
-    </section>
-    <section class="dashboard-card" aria-labelledby="suppliers-title">
-      <header class="card-heading"><div><h2 id="suppliers-title">Cajas por proveedor</h2><p>Comparación de los últimos seis meses</p></div><span class="period-label">Abr — Sep</span></header>
-      <div class="chart-legend" aria-hidden="true"><span><i class="dot dot--green"></i>Proveedor A</span><span><i class="dot dot--sand"></i>Proveedor B</span></div>
-      <div class="chart-container"><canvas baseChart [data]="lineChartData" [options]="lineChartOptions" [type]="lineChartType" role="img" aria-label="Cajas recibidas de los proveedores A y B. Las cifras están disponibles en Ver datos."></canvas></div>
-      <details class="chart-data"><summary>Ver datos por proveedor</summary><div class="data-scroll"><table><caption class="visually-hidden">Cajas recibidas por proveedor y mes</caption><thead><tr><th scope="col">Mes</th><th scope="col">Proveedor A</th><th scope="col">Proveedor B</th></tr></thead><tbody>@for (row of supplierRows; track row.label) {<tr><th scope="row">{{ row.label }}</th><td>{{ formatNumber(row.a) }}</td><td>{{ formatNumber(row.b) }}</td></tr>}</tbody></table></div></details>
-    </section>
-    <section class="dashboard-card" aria-labelledby="expenses-chart-title">
-      <header class="card-heading"><div><h2 id="expenses-chart-title">Gastos de caja chica</h2><p>Participación de cada tipo de gasto</p></div></header>
-      <div class="chart-container chart-container--round"><canvas baseChart [data]="pieChartData" [options]="pieChartOptions" [type]="pieChartType" role="img" aria-label="Distribución de gastos de caja chica. Los porcentajes aparecen debajo del gráfico."></canvas></div>
-      <ul class="distribution-list" aria-label="Distribución porcentual de gastos">@for (row of expenseRows; track row.label; let index = $index) {<li><span><i class="dot" [class.dot--green]="index === 0" [class.dot--terracotta]="index === 1" [class.dot--sand]="index === 2" [class.dot--muted]="index === 3" aria-hidden="true"></i>{{ row.label }}</span><strong>{{ row.value }}%</strong></li>}</ul>
-    </section>
-  </div>
+  <header class="page-heading"><div><h1 id="dashboard-title">Dashboard</h1><p>Consulta los resultados del negocio y genera reportes del período que necesites.</p></div></header>
+  <nav class="dashboard-tabs" aria-label="Consultas del negocio">
+    <button type="button" [class.active]="tab() === 'indicadores'" [attr.aria-pressed]="tab() === 'indicadores'" (click)="tab.set('indicadores')">Indicadores</button>
+    <button type="button" [class.active]="tab() === 'reportes'" [attr.aria-pressed]="tab() === 'reportes'" (click)="tab.set('reportes')">Reportes</button>
+  </nav>
+  @if (tab() === 'reportes') { <app-reports /> } @else {
+    <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+      <label>Desde<input type="date" formControlName="desde" /></label>
+      <label>Hasta<input type="date" formControlName="hasta" /></label>
+      <button type="submit" [disabled]="loading()">{{ loading() ? 'Consultando…' : 'Consultar' }}</button>
+    </form>
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (loading()) { <app-table-skeleton [columns]="4" [rows]="4" [mobileCards]="true" /> }
+    @else if (data(); as result) {
+      <p class="period-label">Período consultado: {{ result.periodo.desde }} — {{ result.periodo.hasta }}</p>
+      <section class="dashboard-metrics" aria-label="Resultados del período">
+        <article class="metric metric--green"><h2>Compras vigentes</h2><strong>{{ money(result.totales.compras) }}</strong><p>Importe registrado de las compras</p></article>
+        <article class="metric metric--sand"><h2>Envíos registrados</h2><strong>{{ money(result.totales.envios) }}</strong><p>Importe de los envíos activos</p></article>
+        <article class="metric metric--terracotta"><h2>Cajas perdidas</h2><strong>{{ number(result.totales.perdidas) }}</strong><p>Pérdidas registradas en cámara</p></article>
+        <article class="metric metric--green"><h2>Gastos de caja chica</h2><strong>{{ money(result.totales.gastos) }}</strong><p>Total de los gastos registrados</p></article>
+      </section>
+      <div class="dashboard-grid">
+        <section class="dashboard-card" aria-labelledby="monthly-title">
+          <header class="card-heading"><div><h2 id="monthly-title">Importes por mes</h2><p>Compras, envíos y gastos en soles</p></div></header>
+          <div class="chart-legend"><span><i class="dot dot--green"></i>Compras</span><span><i class="dot dot--sand"></i>Envíos</span><span><i class="dot dot--terracotta"></i>Gastos</span></div>
+          <div class="chart-container"><canvas baseChart type="bar" [data]="monthly()" [options]="barOptions" role="img" aria-label="Importes por mes. Consulta las cifras en Ver datos mensuales."></canvas></div>
+          <details class="chart-data"><summary>Ver datos mensuales</summary><div class="data-scroll"><table><thead><tr><th>Mes</th><th>Compras</th><th>Envíos</th><th>Gastos</th><th>Pérdidas (cajas)</th></tr></thead><tbody>@for (row of result.meses; track row.mes) {<tr><th>{{ row.mes }}</th><td>{{ money(row.compras) }}</td><td>{{ money(row.envios) }}</td><td>{{ money(row.gastos) }}</td><td>{{ number(row.perdidas) }}</td></tr>}</tbody></table></div></details>
+        </section>
+        <section class="dashboard-card" aria-labelledby="quality-title">
+          <header class="card-heading"><div><h2 id="quality-title">Calidad de los envíos</h2><p>{{ number(qualityTotal()) }} cajas registradas en envíos activos</p></div></header>
+          @if (qualityTotal()) {<div class="chart-container chart-container--round"><canvas baseChart type="doughnut" [data]="quality()" [options]="roundOptions" role="img" aria-label="Distribución de cajas enviadas por calidad."></canvas></div>}
+          @else {<p class="empty">No hay cajas enviadas en este período.</p>}
+          <ul class="distribution-list">@for (row of qualities(); track row.name; let index = $index) {<li><span><span class="quality-badge" [attr.data-quality]="row.name">{{ row.name }}</span>Calidad {{ row.name }}</span><strong>{{ number(row.boxes) }} cajas</strong></li>}</ul>
+        </section>
+        <section class="dashboard-card" aria-labelledby="supplier-title">
+          <header class="card-heading"><div><h2 id="supplier-title">Cajas por proveedor</h2><p>Cajas recibidas en compras vigentes</p></div></header>
+          @if (result.proveedores.length) {<div class="chart-container"><canvas baseChart type="bar" [data]="suppliers()" [options]="barOptions" role="img" aria-label="Cajas recibidas por proveedor."></canvas></div><ul class="distribution-list">@for (row of result.proveedores; track row.contacto) {<li><span>{{ row.contacto }}</span><strong>{{ number(row.cajas) }} cajas</strong></li>}</ul>}
+          @else {<p class="empty">No hay compras en este período.</p>}
+        </section>
+        <section class="dashboard-card" aria-labelledby="expense-title">
+          <header class="card-heading"><div><h2 id="expense-title">Gastos por categoría</h2><p>Importes registrados en caja chica</p></div></header>
+          @if (result.categorias.length) {<div class="chart-container chart-container--round"><canvas baseChart type="doughnut" [data]="expenses()" [options]="roundOptions" role="img" aria-label="Gastos por categoría."></canvas></div><ul class="distribution-list">@for (row of result.categorias; track row.categoria) {<li><span>{{ row.categoria }}</span><strong>{{ money(row.importe) }}</strong></li>}</ul>}
+          @else {<p class="empty">No hay gastos en este período.</p>}
+        </section>
+      </div>
+    }
+  }
 </main>

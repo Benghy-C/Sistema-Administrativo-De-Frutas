@@ -22,6 +22,20 @@ describe('Detalle de pedidos', () => {
     http.verify();
   });
 
+  it('conserva los precios ausentes y no confunde el subtotal con el precio por caja', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.inject(OrdersService).getOrderDetail(24).subscribe(detail => {
+      expect(detail.items[0].unitPrice).toBeNull();
+      expect(detail.items[0].priceA).toBeNull();
+      expect(detail.items[0].priceB).toBe(0);
+    });
+    http.expectOne('/api/compra/detalle').flush({
+      order: [{ id: 24, estado: 1 }],
+      items: [{ fruta: 'Plátano', cantidad: 10, precio_sub_total: 100, precioa: null, preciob: '0' }],
+    });
+    http.verify();
+  });
   it('carga cabecera y precios con una sola petición', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const service = TestBed.inject(OrdersService);

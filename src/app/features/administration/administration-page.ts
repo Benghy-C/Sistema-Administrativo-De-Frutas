@@ -1,3 +1,4 @@
+import { ActivityHistory } from './activity-history';
 import { LoadingLayout } from '../../core/components/loading-layout/loading-layout';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
@@ -16,7 +17,7 @@ import {
   RoleRecord,
 } from './administration.service';
 
-type AdministrationTab = 'providers' | 'clients' | 'users';
+type AdministrationTab = 'providers' | 'clients' | 'users' | 'history';
 type ProviderField = 'nombre' | 'cel' | 'telefono' | 'correo' | 'descripcion';
 type ProviderRegistrationDateError = 'incomplete' | 'future' | null;
 type ClientField = 'nombre' | 'cel' | 'telefono' | 'correo' | 'descripcion';
@@ -26,9 +27,9 @@ type CreatedRecord = 'provider' | 'client' | 'user';
 @Component({
   selector: 'app-administration-page',
   standalone: true,
-  imports: [ReactiveFormsModule, LoadingLayout],
+  imports: [ReactiveFormsModule, LoadingLayout, ActivityHistory],
   templateUrl: './administration-page.html',
-  styleUrl: './administration-page.scss',
+  styleUrls: ['./administration-page.scss', './administration-layout.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdministrationPage implements OnInit {
@@ -71,6 +72,8 @@ export class AdministrationPage implements OnInit {
   protected readonly clients = signal<ClientRecord[]>([]);
   protected readonly providerSearch = signal('');
   protected readonly providerStatus = signal<'Todos' | 'Activos' | 'Inactivos'>('Todos');
+  protected readonly providerRegistrationUntil = signal('');
+  protected readonly providerPeriodError = computed(() => !!this.providerRegistrationDate() && !!this.providerRegistrationUntil() && this.providerRegistrationDate() > this.providerRegistrationUntil());
   protected readonly providerRegistrationDate = signal('');
   protected readonly providerRegistrationDateError = signal<ProviderRegistrationDateError>(null);
   protected readonly providerRegistrationDateErrorMessage = computed(() => {
@@ -200,7 +203,10 @@ export class AdministrationPage implements OnInit {
       const matchesSearch = !search || [this.providerCode(provider.id), provider.nombre, provider.cel, provider.telefono, provider.correo]
         .some((value) => value.toLowerCase().includes(search));
       const matchesStatus = status === 'Todos' || (status === 'Activos' ? provider.estado === 1 : provider.estado !== 1);
-      const matchesDate = !this.providerRegistrationDate() || provider.fecha_inscripcion?.slice(0, 10) === this.providerRegistrationDate();
+      const date = provider.fecha_inscripcion?.slice(0, 10) ?? '';
+      const matchesDate = !this.providerPeriodError()
+        && (!this.providerRegistrationDate() || (!!date && date >= this.providerRegistrationDate()))
+        && (!this.providerRegistrationUntil() || (!!date && date <= this.providerRegistrationUntil()));
       return matchesSearch && matchesStatus && matchesDate;
     });
   });
@@ -347,7 +353,7 @@ export class AdministrationPage implements OnInit {
   }
 
   protected handleTabKeydown(event: KeyboardEvent): void {
-    const tabs: AdministrationTab[] = ['providers', 'clients', 'users'];
+    const tabs: AdministrationTab[] = ['providers', 'clients', 'users', 'history'];
     const currentIndex = tabs.indexOf(this.activeTab());
     let nextIndex: number | null = null;
 
@@ -608,7 +614,12 @@ export class AdministrationPage implements OnInit {
     this.userPage.set(1);
   }
 
+  protected setProviderUntil(event: Event): void {
+    this.providerRegistrationUntil.set((event.target as HTMLInputElement).value);
+    this.providerPage.set(1);
+  }
   protected clearProviderFilters(): void {
+    this.providerRegistrationUntil.set('');
     this.providerSearch.set('');
     this.providerStatus.set('Todos');
     this.providerRegistrationDate.set('');

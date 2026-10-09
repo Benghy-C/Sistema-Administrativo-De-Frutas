@@ -17,15 +17,21 @@
     <button id="administration-providers-tab" data-administration-tab="providers" class="section-tab" [class.section-tab--active]="activeTab() === 'providers'" role="tab" [attr.aria-selected]="activeTab() === 'providers'" aria-controls="administration-providers-panel" [attr.tabindex]="activeTab() === 'providers' ? 0 : -1" type="button" (click)="setTab('providers')">Proveedores</button>
     <button id="administration-clients-tab" data-administration-tab="clients" class="section-tab" [class.section-tab--active]="activeTab() === 'clients'" role="tab" [attr.aria-selected]="activeTab() === 'clients'" aria-controls="administration-clients-panel" [attr.tabindex]="activeTab() === 'clients' ? 0 : -1" type="button" (click)="setTab('clients')">Clientes</button>
     <button id="administration-users-tab" data-administration-tab="users" class="section-tab" [class.section-tab--active]="activeTab() === 'users'" role="tab" [attr.aria-selected]="activeTab() === 'users'" aria-controls="administration-users-panel" [attr.tabindex]="activeTab() === 'users' ? 0 : -1" type="button" (click)="setTab('users')">Usuarios</button>
+    <button id="administration-history-tab" data-administration-tab="history" class="section-tab" [class.section-tab--active]="activeTab() === 'history'" role="tab" [attr.aria-selected]="activeTab() === 'history'" aria-controls="administration-history-panel" [attr.tabindex]="activeTab() === 'history' ? 0 : -1" type="button" (click)="setTab('history')">Historial</button>
   </nav>
 
+  @if (activeTab() === 'history') {
+    <section id="administration-history-panel" role="tabpanel" aria-labelledby="administration-history-tab"><app-activity-history /></section>
+  }
   @if (activeTab() === 'providers') {
     <section id="administration-providers-panel" role="tabpanel" aria-labelledby="administration-providers-tab">
-    <div class="filters">
+    <div class="filters provider-filters">
       <label class="filter-field filter-field--search"><span>Buscar proveedor</span><span class="control-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg><input type="search" [value]="providerSearch()" (input)="setProviderSearch($event)" placeholder="Código, nombre, celular o correo" /></span></label>
       <label class="filter-field"><span>Estado</span><span class="select-shell"><select [value]="providerStatus()" (change)="setProviderStatus($event)"><option>Todos</option><option>Activos</option><option>Inactivos</option></select><svg viewBox="0 0 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></span></label>
-      <label class="filter-field filter-field--date" [class.filter-field--invalid]="providerRegistrationDateError() !== null"><span>Fecha de inscripción</span><input type="date" [value]="providerRegistrationDate()" [max]="today" (change)="setProviderRegistrationDate($event)" (blur)="validateProviderRegistrationDate($event)" [attr.aria-invalid]="providerRegistrationDateError() !== null" [attr.aria-describedby]="providerRegistrationDateError() ? 'provider-registration-date-error' : null" />@if (providerRegistrationDateError()) {<small id="provider-registration-date-error" class="filter-field__message filter-field__error" role="alert">{{ providerRegistrationDateErrorMessage() }}</small>}</label>
-      <button class="clear-button" type="button" [disabled]="!providerSearch() && providerStatus() === 'Todos' && !providerRegistrationDate()" (click)="clearProviderFilters()">Limpiar filtros</button>
+      <label class="filter-field filter-field--date" [class.filter-field--invalid]="providerRegistrationDateError() !== null"><span>Inscritos desde</span><input type="date" [value]="providerRegistrationDate()" [max]="today" (change)="setProviderRegistrationDate($event)" (blur)="validateProviderRegistrationDate($event)" [attr.aria-invalid]="providerRegistrationDateError() !== null" [attr.aria-describedby]="providerRegistrationDateError() ? 'provider-registration-date-error' : null" />@if (providerRegistrationDateError()) {<small id="provider-registration-date-error" class="filter-field__message filter-field__error" role="alert">{{ providerRegistrationDateErrorMessage() }}</small>}</label>
+      <label class="filter-field"><span>Inscritos hasta</span><input type="date" [value]="providerRegistrationUntil()" [max]="today" (change)="setProviderUntil($event)" [attr.aria-invalid]="providerPeriodError()" /></label>
+      @if (providerPeriodError()) { <p class="filter-field__error" role="alert">La fecha Desde no puede ser posterior a Hasta.</p> }
+      <button class="clear-button" type="button" [disabled]="!providerSearch() && providerStatus() === 'Todos' && !providerRegistrationDate() && !providerRegistrationUntil()" (click)="clearProviderFilters()">Limpiar filtros</button>
     </div>
     @if (providersLoading()) {
       <app-loading-layout variant="administration" part="summary" label="Cargando resumen de proveedores" />

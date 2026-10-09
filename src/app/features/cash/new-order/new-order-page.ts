@@ -384,9 +384,9 @@ export class NewOrderPage {
       a: product.qualityA?.toString() ?? initialValue,
       b: product.qualityB?.toString() ?? initialValue,
       c: product.qualityC?.toString() ?? initialValue,
-      priceA: product.priceA ? this.formatAmount(product.priceA) : '',
-      priceB: product.priceB ? this.formatAmount(product.priceB) : '',
-      priceC: product.priceC ? this.formatAmount(product.priceC) : '',
+      priceA: product.priceA == null ? '' : product.priceA.toFixed(2),
+      priceB: product.priceB == null ? '' : product.priceB.toFixed(2),
+      priceC: product.priceC == null ? '' : product.priceC.toFixed(2),
     });
     this.singleBoxQuality.set(product.quantity === 1 ? this.getSingleBoxQuality(product) : null);
     setTimeout(() => this.focusDialog(this.qualityDialog));
@@ -485,9 +485,9 @@ export class NewOrderPage {
       qualityA,
       qualityB,
       qualityC,
-      priceA: priceA ? Number(priceA) : item.price,
-      priceB: priceB ? Number(priceB) : item.price,
-      priceC: priceC ? Number(priceC) : item.price,
+      priceA: priceA ? Number(priceA) : (this.isEditing() ? item.priceA : item.price),
+      priceB: priceB ? Number(priceB) : (this.isEditing() ? item.priceB : item.price),
+      priceC: priceC ? Number(priceC) : (this.isEditing() ? item.priceC : item.price),
     } : item));
     this.closeQualityDialog();
   }
@@ -518,6 +518,13 @@ export class NewOrderPage {
       this.message.set(this.hasInvalidQualityDistributions()
         ? 'Distribuye las calidades A, B y C de cada fruta antes de guardar el pedido.'
         : 'Revisa los campos marcados y agrega al menos una fruta al pedido.');
+      return;
+    }
+    if (this.isEditing() && this.orderProducts().some(product =>
+      ((product.qualityA ?? 0) > 0 && product.priceA == null)
+      || ((product.qualityB ?? 0) > 0 && product.priceB == null)
+      || ((product.qualityC ?? 0) > 0 && product.priceC == null))) {
+      this.message.set('Registra los precios pendientes de las calidades con cajas antes de guardar.');
       return;
     }
     this.savingOrder.set(true);
@@ -696,16 +703,16 @@ export class NewOrderPage {
     this.orderProducts.set([{
       id: fruit.id,
       name: fruit.descripcion,
-      price: item.unitPrice,
+      price: item.unitPrice ?? 0,
       quantity: item.quantity,
       qualityA: item.qualityA,
       qualityB: item.qualityB,
       qualityC: item.qualityC,
-      priceA: item.priceA,
-      priceB: item.priceB,
-      priceC: item.priceC,
+      priceA: item.priceA ?? undefined,
+      priceB: item.priceB ?? undefined,
+      priceC: item.priceC ?? undefined,
     }]);
-    this.rowPriceInputs.set({ [fruit.id]: this.formatAmount(item.unitPrice) });
+    this.rowPriceInputs.set({ [fruit.id]: item.unitPrice == null ? '' : this.formatAmount(item.unitPrice) });
     this.editLoadError.set(false);
   }
 

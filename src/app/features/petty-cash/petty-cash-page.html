@@ -1,103 +1,65 @@
 <main class="admin-page petty-cash-page" aria-labelledby="petty-cash-title">
   <header class="page-heading">
-    <div><h1 id="petty-cash-title">Caja chica</h1><p>Registra y consulta los gastos operativos del día.</p></div>
+    <div><h1 id="petty-cash-title">Caja chica</h1><p>Registra los gastos operativos y consulta su distribución por período.</p></div>
   </header>
-
-  <section class="filters" aria-label="Filtros de gastos">
-    <label class="filter-field"><span>Fecha</span><input type="date" [max]="today" [formControl]="filterForm.controls.date" (input)="applyDateFilter()" /></label>
-    <label class="filter-field"><span>Buscar gasto</span><span class="control-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="5.5" /><path d="m16 16 4 4" /></svg><input type="search" placeholder="Descripción del gasto" [formControl]="filterForm.controls.search" (input)="applyFilters()" /></span></label>
-    <button class="clear-button" type="button" (click)="resetToToday()">Restablecer a hoy</button>
-  </section>
-
+  <form class="filters expense-filters" [formGroup]="filters" (ngSubmit)="loadExpenses()">
+    <label class="filter-field"><span>Desde</span><input type="date" formControlName="desde" [max]="today" required /></label>
+    <label class="filter-field"><span>Hasta</span><input type="date" formControlName="hasta" [max]="today" required /></label>
+    <label class="filter-field"><span>Categoría</span><select formControlName="categoria_id"><option value="">Todas</option><option value="0">Sin clasificar</option>@for (category of categories(); track category.id) { <option [value]="category.id">{{ category.nombre }}{{ category.activa ? '' : ' (inactiva)' }}</option> }</select></label>
+    <label class="filter-field"><span>Buscar gasto</span><input type="search" formControlName="buscar" placeholder="Descripción del gasto" /></label>
+    <button class="clear-button" type="submit" [disabled]="loading()">Consultar</button>
+    <button class="clear-button" type="button" (click)="reset()">Restablecer a hoy</button>
+  </form>
   @if (loading()) {
     <app-loading-layout variant="cash" part="summary" label="Cargando resumen de caja chica" />
-  } @else {
-  <section class="summary-strip petty-cash-summary" aria-live="polite" aria-label="Resumen de caja chica">
-    <div><span class="summary-icon summary-icon--spent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h16v10H4zM7 10.5h4M16.5 13.5h.01" /><circle cx="16.5" cy="13.5" r="2.25" /></svg></span><span><span class="summary-label">{{ totalLabel() }}</span><strong class="summary-value">{{ formatMoney(totalForFilter()) }}</strong></span></div>
-    <div><span class="summary-icon summary-icon--records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3 3V20.5H6zM15 3.5v4h4M9 12h6M9 15.5h6" /></svg></span><span><span class="summary-label">Gastos registrados</span><strong class="summary-value">{{ filteredExpenses().length }}</strong></span></div>
-    <div><span class="summary-icon summary-icon--latest"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></svg></span><span><span class="summary-label">Último gasto</span><strong class="summary-value summary-value--compact">{{ latestExpense() ? formatMoney(latestExpense()!.amount) : '—' }}</strong></span></div>
-  </section>
+  } @else if (!error()) {
+    <section class="summary-strip petty-cash-summary" aria-label="Resumen del período consultado">
+      <div><span class="summary-icon summary-icon--spent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H6" /></svg></span><span><span class="summary-label">Total del período</span><strong class="summary-value">{{ money(total()) }}</strong></span></div>
+      <div><span class="summary-icon summary-icon--records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3" /></svg></span><span><span class="summary-label">Gastos registrados</span><strong class="summary-value">{{ expenses().length }}</strong></span></div>
+      <div><span class="summary-icon summary-icon--latest"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></svg></span><span><span class="summary-label">Último gasto</span><strong class="summary-value summary-value--compact">{{ expenses().length ? money(expenses()[0].amount) : '—' }}</strong></span></div>
+    </section>
   }
-
   <div class="petty-cash-workspace">
-    <div style="display: flex; flex-direction: column; gap: 1rem;">
-      <section class="expenses-list" aria-labelledby="expenses-title">
-      <header class="list-heading"><div><h2 id="expenses-title">Gastos registrados</h2><p>{{ resultsLabel() }}</p></div></header>
+    <section class="expenses-list" aria-labelledby="expenses-title">
+      <header class="list-heading"><h2 id="expenses-title">Gastos registrados</h2><p aria-live="polite">{{ loading() ? 'Cargando registros…' : expenses().length + ' resultados' }}</p></header>
       @if (loading()) {
         <app-loading-layout variant="cash" part="expenses" label="Cargando gastos" />
-      } @else if (loadError()) {
-        <div class="empty-state" role="alert"><h3>No se pudo cargar el historial</h3><p>Comprueba la conexión con el servidor e inténtalo nuevamente.</p><button class="empty-state__action" type="button" (click)="loadExpenses()">Reintentar</button></div>
+      } @else if (error()) {
+        <div class="empty-state" role="alert"><h3>No se pudo consultar</h3><p>{{ error() }}</p><button class="empty-state__action" type="button" (click)="loadExpenses()">Reintentar</button></div>
       } @else if (visibleExpenses().length) {
-        <div class="table-container"><table class="expenses-table"><colgroup><col class="expenses-table__time" /><col class="expenses-table__description" /><col class="expenses-table__amount" /></colgroup><caption class="visually-hidden">Gastos registrados en caja chica</caption><thead><tr><th scope="col">Hora</th><th scope="col">Descripción</th><th scope="col" class="amount-column">Monto</th></tr></thead><tbody>@for (expense of visibleExpenses(); track expense.id) {<tr><td>{{ formatTime(expense.dateTime) }}</td><th scope="row">{{ expense.description }}</th><td class="amount">{{ formatMoney(expense.amount) }}</td></tr>}</tbody></table></div>
-        <div class="mobile-expenses">@for (expense of visibleExpenses(); track expense.id) {<article><header><div><span>{{ formatTime(expense.dateTime) }}</span><strong>{{ expense.description }}</strong></div><strong>{{ formatMoney(expense.amount) }}</strong></header></article>}</div>
-        @if (totalPages() > 1) {<nav class="pagination" aria-label="Paginación de gastos"><button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 1" aria-label="Página anterior">‹</button>@for (page of pageNumbers(); track page) {<button type="button" [class.pagination__page--active]="page === currentPage()" [attr.aria-current]="page === currentPage() ? 'page' : null" (click)="goToPage(page)">{{ page }}</button>}<button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() === totalPages()" aria-label="Página siguiente">›</button></nav>}
-      } @else {
-        <div class="empty-state"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3 3V20.5H6zM15 3.5v4h4M9 12h6M9 15.5h6" /></svg><h3>No hay gastos para esta fecha</h3><p>Registra el primer gasto para que aparezca en este historial.</p><button class="empty-state__action" type="button" (click)="clearForm(); focusDescription()">Registrar primer gasto</button></div>
-      }
-      </section>
-      <div><button type="button" class="empty-state__action" style="margin-top: 0; background: var(--surface-panel);" (click)="openAllExpensesModal()">Ver todos los gastos</button></div>
-    </div>
-
+        <div class="table-container"><table class="expenses-table">
+          <caption class="visually-hidden">Gastos del período consultado</caption>
+          <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Descripción</th><th scope="col">Categoría</th><th scope="col">Responsable</th><th scope="col" class="amount-column">Monto</th></tr></thead>
+          <tbody>@for (expense of visibleExpenses(); track expense.id) { <tr><td>{{ date(expense.dateTime) }}</td><th scope="row">{{ expense.description }}</th><td>{{ expense.category }}</td><td>{{ expense.responsible }}</td><td class="amount">{{ money(expense.amount) }}</td></tr> }</tbody>
+        </table></div>
+        <div class="mobile-expenses">@for (expense of visibleExpenses(); track expense.id) { <article><header><div><span>{{ date(expense.dateTime) }}</span><strong>{{ expense.description }}</strong></div><strong>{{ money(expense.amount) }}</strong></header><p>{{ expense.category }} · {{ expense.responsible }}</p></article> }</div>
+        @if (pages().length > 1) {
+          <nav class="pagination" aria-label="Páginas de gastos">
+            <button type="button" aria-label="Página anterior" [disabled]="currentPage() === 1" (click)="goToPage(currentPage() - 1)">‹</button>
+            @for (page of pages(); track page) { <button type="button" [class.pagination__page--active]="page === currentPage()" [attr.aria-current]="page === currentPage() ? 'page' : null" [attr.aria-label]="'Página ' + page" (click)="goToPage(page)">{{ page }}</button> }
+            <button type="button" aria-label="Página siguiente" [disabled]="currentPage() === pages().length" (click)="goToPage(currentPage() + 1)">›</button>
+          </nav>
+        }
+      } @else { <div class="empty-state"><h3>No hay gastos para esta consulta</h3><p>Prueba otro período, categoría o descripción.</p></div> }
+    </section>
     <section class="expense-form-card" aria-labelledby="expense-form-title">
-      <header><h2 id="expense-form-title">{{ formTitle() }}</h2><p>Los campos marcados con <b>*</b> son obligatorios.</p></header>
+      <header><h2 id="expense-form-title">Registrar nuevo gasto</h2><p>Los campos marcados con <b>*</b> son obligatorios.</p></header>
+      @if (pending(); as pending) {
+        <div class="expense-pending" role="status"><strong>Gasto pendiente de confirmar</strong><p>{{ pending.s_desc }} · {{ money(pending.s_monto) }}</p><p>Reintenta esta operación antes de registrar otra.</p><button class="clear-button" type="button" (click)="retry()" [disabled]="saving()">{{ saving() ? 'Confirmando…' : 'Reintentar registro' }}</button></div>
+      }
+      @if (categoryError()) { <p role="alert">{{ categoryError() }}</p><button class="clear-button" type="button" (click)="loadCategories()">Reintentar categorías</button> }
       <form [formGroup]="expenseForm" (ngSubmit)="saveExpense()" novalidate>
-        <label class="field" [class.field--invalid]="errorFor('dateTime')"><span>Fecha y hora <b>*</b></span><input id="petty-cash-date-time" type="datetime-local" formControlName="dateTime" [max]="now" [attr.aria-invalid]="!!errorFor('dateTime')" aria-describedby="petty-cash-date-time-error" (change)="clearError('dateTime')" /><small id="petty-cash-date-time-error" class="field-error" aria-live="polite">{{ errorFor('dateTime') }}</small></label>
-        <label class="field" [class.field--invalid]="errorFor('description')"><span>Descripción <b>*</b></span><input id="petty-cash-description" type="text" formControlName="description" maxlength="120" placeholder="Ej. Almuerzo" [attr.aria-invalid]="!!errorFor('description')" aria-describedby="petty-cash-description-error" (input)="clearError('description')" /><small id="petty-cash-description-error" class="field-error" aria-live="polite">{{ errorFor('description') }}</small></label>
-        <label class="field" [class.field--invalid]="errorFor('amount')"><span>Monto (S/) <b>*</b></span><span class="currency-input"><span class="currency-input__prefix" aria-hidden="true">S/</span><input id="petty-cash-amount" type="text" inputmode="numeric" autocomplete="off" formControlName="amount" placeholder="0.00" [attr.aria-invalid]="!!errorFor('amount')" aria-describedby="petty-cash-amount-error" (input)="formatAmountInput($event)" (blur)="formatAmountBlur($event)" /></span><small id="petty-cash-amount-error" class="field-error" aria-live="polite">{{ errorFor('amount') }}</small></label>
-        @if (hasErrors()) {<div class="form-message" role="alert"><span class="form-message__icon" aria-hidden="true">!</span><p>Revisa los campos marcados antes de guardar el gasto.</p></div>}
-        <footer><button class="cancel-button" type="button" (click)="clearForm()">Limpiar</button><button class="save-button" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : submitLabel() }}</button></footer>
+        <fieldset [disabled]="saving() || !!pending()">
+          <label class="field"><span>Fecha y hora <b>*</b></span><input type="datetime-local" formControlName="dateTime" [max]="now" required /></label>
+          <label class="field"><span>Categoría <b>*</b></span><select formControlName="category" required><option value="">Seleccionar categoría…</option>@for (category of activeCategories(); track category.id) { <option [value]="category.id">{{ category.nombre }}</option> }</select></label>
+          @if (!activeCategories().length && !categoryError()) { <p class="category-empty">No hay categorías activas. El administrador puede crearlas debajo del formulario.</p> }
+          <label class="field"><span>Descripción <b>*</b></span><input type="text" formControlName="description" maxlength="120" placeholder="Ej. Taxi para recoger documentos" required /></label>
+          <label class="field"><span>Monto (S/) <b>*</b></span><input type="number" inputmode="decimal" formControlName="amount" min="0.01" step="0.01" placeholder="0.00" required /></label>
+          <footer><button class="cancel-button" type="button" (click)="clearForm()">Limpiar</button><button class="save-button" type="submit" [disabled]="saving() || !activeCategories().length">Guardar gasto</button></footer>
+        </fieldset>
       </form>
+      @if (formError()) { <p class="expense-error" role="alert">{{ formError() }}</p> }
+      @if (auth.isAdmin()) { <app-category-manager [categories]="categories()" (saved)="loadCategories()" /> }
     </section>
   </div>
 </main>
-
-@if (allExpensesDialogOpen()) {
-  <div class="delete-dialog-backdrop" (click)="closeAllExpensesModal()">
-    <section class="delete-dialog" style="width: min(100%, 42rem); display: flex; flex-direction: column;" role="dialog" aria-modal="true" aria-labelledby="all-expenses-title" (click)="$event.stopPropagation()">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
-        <h2 id="all-expenses-title" style="margin: 0; color: var(--text-strong); font-size: 1.15rem;">Todos los gastos (Caja chica)</h2>
-        <button type="button" aria-label="Cerrar" style="background: transparent; border: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: var(--text-muted);" (click)="closeAllExpensesModal()">×</button>
-      </div>
-      
-      @if (loadingAll()) {
-        <app-loading-layout variant="cash" part="expenses" label="Cargando gastos" />
-      } @else if (visibleAllExpenses().length) {
-        <div class="table-container" style="overflow-y: auto; flex: 1; margin: 0; border-top: 1px solid var(--border-default);">
-          <table class="expenses-table">
-            <thead>
-              <tr>
-                <th scope="col">Fecha y Hora</th>
-                <th scope="col">Descripción</th>
-                <th scope="col" class="amount-column">Monto</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (expense of visibleAllExpenses(); track expense.id + '-' + $index) {
-                <tr>
-                  <td>{{ expense.dateTime }}</td>
-                  <th scope="row">{{ expense.description }}</th>
-                  <td class="amount">{{ formatMoney(expense.amount) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        @if (allExpensesTotalPages() > 1) {
-          <nav class="pagination" aria-label="Paginación de todos los gastos" style="padding: 1rem 0 0; justify-content: center; border-top: 1px solid var(--border-default); margin-top: 1rem;">
-            <button type="button" (click)="goToAllExpensesPage(allExpensesCurrentPage() - 1)" [disabled]="allExpensesCurrentPage() === 1" aria-label="Página anterior">‹</button>
-            @for (page of allExpensesPageNumbers(); track page) {
-              <button type="button" [class.pagination__page--active]="page === allExpensesCurrentPage()" [attr.aria-current]="page === allExpensesCurrentPage() ? 'page' : null" (click)="goToAllExpensesPage(page)">{{ page }}</button>
-            }
-            <button type="button" (click)="goToAllExpensesPage(allExpensesCurrentPage() + 1)" [disabled]="allExpensesCurrentPage() === allExpensesTotalPages()" aria-label="Página siguiente">›</button>
-          </nav>
-        }
-      } @else {
-        <div class="empty-state"><p>No se encontraron gastos registrados en la base de datos.</p></div>
-      }
-
-      <footer style="margin-top: 1.25rem;">
-        <button type="button" (click)="closeAllExpensesModal()">Cerrar</button>
-      </footer>
-    </section>
-  </div>
-}
