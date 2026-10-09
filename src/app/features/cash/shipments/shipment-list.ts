@@ -1,7 +1,11 @@
+import { NumericInput } from '../../../core/numeric-input';
+import { decimalAmount, wholeBoxes, trimmedRequired, confirmDiscard } from '../../../core/form-validation';
+import { limaDateTime } from '../../../core/services/operations.service';
+import { FormFeedback } from '../../../core/form-feedback';
 import { HttpErrorResponse } from '@angular/common/http';
 import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, signal, ChangeDetectionStrategy, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subject, finalize, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { TableSkeleton } from '../../../core/components/table-skeleton/table-skeleton';
@@ -14,7 +18,7 @@ import { ShipmentReceipt } from '../new-shipment/shipment-pdf';
 
 @Component({
   selector: 'app-shipment-list',
-  imports: [ReactiveFormsModule, TableSkeleton],
+  imports: [NumericInput, FormFeedback, ReactiveFormsModule, TableSkeleton],
   templateUrl: './shipment-list.html',
   styleUrls: ['../orders/orders-page.scss', './shipment-list.scss', '../../../core/styles/select-fields.scss', '../../../core/styles/list-density.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,9 +60,13 @@ export class ShipmentList {
   protected readonly canCancel = computed(() => this.auth.hasPermission('delete-venta'));
   protected readonly filters = this.builder.nonNullable.group({ buscar: '', desde: '', hasta: '', estado: '' });
   protected readonly edit = this.builder.nonNullable.group({
-    client: '', date: '', freight: 0, stowage: 0,
-    A: 0, B: 0, C: 0, priceA: 0, priceB: 0, priceC: 0,
-    reason: '', returnConfirmed: false, outboundConfirmed: false,
+    client: ['', Validators.required],
+    date: ['', [Validators.required, control => control.value > limaDateTime().slice(0, 10) ? { futureDate: true } : null]],
+    freight: [0, [Validators.required, decimalAmount(999999999)]],
+    stowage: [0, [Validators.required, decimalAmount(999999999)]],
+    A: [0, wholeBoxes], B: [0, wholeBoxes], C: [0, wholeBoxes],
+    priceA: [0, decimalAmount(999999)], priceB: [0, decimalAmount(999999)], priceC: [0, decimalAmount(999999)],
+    reason: ['', [trimmedRequired, Validators.minLength(3), Validators.maxLength(500)]], returnConfirmed: false, outboundConfirmed: false,
   });
   protected readonly returns = signal<Record<number, number>>({});
   protected readonly returnLots = computed(() => this.detail()?.lotes.filter(lot => lot.cantidad > lot.devuelta) ?? []);
@@ -69,7 +77,7 @@ export class ShipmentList {
     for (const [id, quantity] of Object.entries(this.returns())) {
       const lot = this.returnLots().find(lot => lot.id === Number(id));
       if (!lot || !Number.isInteger(quantity) || quantity < 0 || quantity > lot.cantidad - lot.devuelta) {
-        return 'La cantidad devuelta debe ser un número entero dentro del máximo de cada lote.';
+        return lot ? `Indica cajas enteras entre 0 y ${lot.cantidad - lot.devuelta} para este lote.` : 'El lote ya no está disponible. Actualiza el detalle del envío.';
       }
     }
     return this.action() === 'devolver' && this.returnedQuantity() === 0
@@ -122,9 +130,16 @@ export class ShipmentList {
     ).subscribe({ next: detail => this.detail.set(detail), error: error => this.detailError.set(this.message(error)) });
   }
 
-  protected closeDetail(event?: Event): void {
+  protected async cancelAction(): Promise<void> {
+    if (this.saving() || this.pending() || !(await confirmDiscard(this.edit.dirty || this.returnedQuantity() > 0))) return;
+    this.edit.markAsPristine();
+    this.action.set(null);
+  }
+
+  protected async closeDetail(event?: Event): Promise<void> {
     event?.preventDefault();
     if (this.saving()) return;
+    if (this.action() && !(await confirmDiscard(this.edit.dirty || this.returnedQuantity() > 0))) return;
     this.releasePdf();
     this.detailReload.next();
     this.dialogOpen.set(false);
@@ -206,6 +221,7 @@ export class ShipmentList {
   }
 
   protected setReturn(id: number, event: Event): void {
+    this.edit.markAsDirty();
     const input = event.target as HTMLInputElement;
     const value = Number(input.value);
     this.returns.update(values => ({ ...values, [id]: value }));
@@ -222,13 +238,24 @@ export class ShipmentList {
     const value = this.edit.getRawValue();
     const returns = Object.entries(this.returns()).filter(([, quantity]) => quantity !== 0)
       .map(([id, cantidad]) => ({ id: Number(id), cantidad }));
-    if (value.reason.trim().length < 3) { this.actionError.set('Escribe el motivo del cambio.'); return; }
+    if (value.reason.trim().length < 3 || value.reason.trim().length > 500) { this.edit.controls.reason.markAsTouched(); this.actionError.set('Escribe un motivo de 3 a 500 caracteres.'); return; }
     if (returns.length && !value.returnConfirmed) {
       this.actionError.set('Confirma que las cajas indicadas regresaron a cámara.'); return;
     }
     const data: ShipmentChange = { operacion: crypto.randomUUID(), version: detail.version, motivo: value.reason.trim() };
     if (returns.length) { data.devoluciones = returns; data.devolucion_confirmada = true; }
     if (action === 'rectificar') {
+      this.edit.markAllAsTouched();
+      if (this.edit.invalid) { this.actionError.set('Revisa los campos marcados antes de rectificar el envío.'); return; }
+      if (!this.clients().some(client => client.id_clie === Number(value.client) && client.estado !== 0)) {
+        this.actionError.set('Selecciona un cliente activo.'); return;
+      }
+      if (value.A + value.B + value.C < 1) { this.actionError.set('El envío debe incluir al menos una caja.'); return; }
+      for (const quality of this.qualities) {
+        if (value[quality] > 0 && (!value[`price${quality}`] || value[`price${quality}`] <= 0)) {
+          this.actionError.set(`Ingresa un precio mayor que cero para la calidad ${quality}.`); return;
+        }
+      }
       const row = detail.detalles[0];
       const subtotal = Math.round((value.A * value.priceA + value.B * value.priceB + value.C * value.priceC) * 100) / 100;
       const request: SaleRequest = {
@@ -285,10 +312,11 @@ export class ShipmentList {
 
   private message(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
+      if (error.status === 409) return 'Otra persona modificó este envío. Actualiza el detalle antes de continuar.';
       if (error.status === 403) return 'No tienes permiso para realizar esta acción.';
       if (error.status === 404) return 'No se encontró el envío. Actualiza la lista.';
       const errors = error.error?.errors;
-      if (errors) return Object.values(errors).flat().join(' ');
+      if (error.status === 422 && errors) return Object.values(errors).flat().join(' ');
       if (error.error?.message && [409, 422].includes(error.status)) return error.error.message;
       return 'No se pudo confirmar la respuesta. Reintenta la consulta o el cambio pendiente.';
     }

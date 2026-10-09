@@ -11,7 +11,7 @@ export interface AuthenticatedUser {
   permissions?: string[];
 }
 
-export type AuthErrorReason = 'invalid-credentials' | 'server-unavailable' | 'unexpected-response';
+export type AuthErrorReason = 'invalid-credentials' | 'server-unavailable' | 'unexpected-response' | 'too-many-attempts';
 
 export class AuthError extends Error {
   constructor(readonly reason: AuthErrorReason) {

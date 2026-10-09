@@ -48,13 +48,13 @@
         <div class="expense-pending" role="status"><strong>Gasto pendiente de confirmar</strong><p>{{ pending.s_desc }} · {{ money(pending.s_monto) }}</p><p>Reintenta esta operación antes de registrar otra.</p><button class="clear-button" type="button" (click)="retry()" [disabled]="saving()">{{ saving() ? 'Confirmando…' : 'Reintentar registro' }}</button></div>
       }
       @if (categoryError()) { <p role="alert">{{ categoryError() }}</p><button class="clear-button" type="button" (click)="loadCategories()">Reintentar categorías</button> }
-      <form [formGroup]="expenseForm" (ngSubmit)="saveExpense()" novalidate>
+      <form data-protect-changes [formGroup]="expenseForm" (ngSubmit)="saveExpense()" novalidate>
         <fieldset [disabled]="saving() || !!pending()">
           <label class="field"><span>Fecha y hora <b>*</b></span><input type="datetime-local" formControlName="dateTime" [max]="now" required /></label>
           <label class="field"><span>Categoría <b>*</b></span><select formControlName="category" required><option value="">Seleccionar categoría…</option>@for (category of activeCategories(); track category.id) { <option [value]="category.id">{{ category.nombre }}</option> }</select></label>
           @if (!activeCategories().length && !categoryError()) { <p class="category-empty">No hay categorías activas. El administrador puede crearlas en Gestionar categorías.</p> }
           <label class="field"><span>Descripción <b>*</b></span><input type="text" formControlName="description" maxlength="120" placeholder="Ej. Taxi para recoger documentos" required /></label>
-          <label class="field"><span>Monto (S/) <b>*</b></span><input type="number" inputmode="decimal" formControlName="amount" min="0.01" step="0.01" placeholder="0.00" required /></label>
+          <label class="field"><span>Monto (S/) <b>*</b></span><input numericInput="decimal" type="number" inputmode="decimal" formControlName="amount" min="0.01" step="0.01" placeholder="0.00" required /></label>
           <footer><button class="cancel-button" type="button" (click)="clearForm()">Limpiar</button><button class="save-button" type="submit" [disabled]="saving() || !activeCategories().length">Guardar gasto</button></footer>
         </fieldset>
       </form>

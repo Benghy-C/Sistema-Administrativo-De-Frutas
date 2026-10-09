@@ -1,3 +1,7 @@
+import { NumericInput } from '../../../core/numeric-input';
+import { decimalAmount, confirmDiscard } from '../../../core/form-validation';
+import { operationError } from '../../../core/services/operations.service';
+import { FormFeedback } from '../../../core/form-feedback';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -35,12 +39,12 @@ interface QualityInputs {
 
 type QualityKey = keyof QualityInputs;
 
-type OrderField = 'provider' | 'date' | 'fruit' | 'extraCost';
+type OrderField = 'provider' | 'date' | 'fruit' | 'extraCost' | 'observations';
 
 @Component({
   selector: 'app-new-order-page',
   standalone: true,
-  imports: [ReactiveFormsModule, OrderEditorSkeleton],
+  imports: [NumericInput, FormFeedback, ReactiveFormsModule, OrderEditorSkeleton],
   templateUrl: './new-order-page.html',
   styleUrl: './new-order-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +80,8 @@ export class NewOrderPage {
   protected readonly qualityInputs = signal<QualityInputs>({ a: '', b: '', c: '', priceA: '', priceB: '', priceC: '' });
   protected readonly singleBoxQuality = signal<QualityKey | null>(null);
   protected readonly message = signal('');
+  protected readonly qualityAttempted = signal(false);
+  protected readonly quantityErrors = signal<Record<number, boolean>>({});
   protected readonly savingOrder = signal(false);
   protected readonly orderSuccessDialogOpen = signal(false);
   protected readonly editingOrder = signal<OrderDetail | null>(null);
@@ -85,8 +91,8 @@ export class NewOrderPage {
   protected readonly orderForm = this.formBuilder.nonNullable.group({
     provider: ['', Validators.required],
     date: [this.today, [Validators.required, (control) => this.validateOrderDate(control)]],
-    observations: [''],
-    extraCost: ['', [Validators.min(0)]],
+    observations: ['', Validators.maxLength(5000)],
+    extraCost: ['', [decimalAmount(999999999.99)]],
     fruit: ['', Validators.required],
   });
   protected readonly extraCostAmount = signal(0);
@@ -295,6 +301,7 @@ export class NewOrderPage {
       this.message.set('Selecciona el plátano antes de agregarlo al pedido.');
       return;
     }
+    this.orderForm.markAsDirty();
     const product: ProductOption = { id: fruit.id, name: fruit.descripcion, price: 0 };
 
     if (this.isEditing() && this.orderProducts().length) {
@@ -309,7 +316,7 @@ export class NewOrderPage {
     this.orderProducts.update((items) => {
       const existing = items.find((item) => item.id === product.id);
       if (existing) {
-        return items.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
+        return items.map((item) => item.id === product.id ? { ...item, quantity: Math.min(999999, item.quantity + 1) } : item);
       }
       return [...items, { ...product, quantity: 1 }];
     });
@@ -334,18 +341,25 @@ export class NewOrderPage {
   }
 
   protected changeQuantity(id: number, delta: number): void {
+    this.orderForm.markAsDirty();
+    this.message.set('Cambiaste la cantidad de cajas. Revisa la distribución por calidad.');
     this.orderProducts.update((items) =>
       items
-        .map((item) => item.id === id ? { ...item, quantity: item.quantity + delta } : item)
+        .map((item) => item.id === id ? { ...item, quantity: Math.min(999999, item.quantity + delta) } : item)
         .filter((item) => item.quantity > 0),
     );
   }
 
   protected changeQuantityInput(id: number, event: Event): void {
     const input = event.target as HTMLInputElement;
-    const digits = input.value.replace(/\D/g, '').slice(0, 6);
-    input.value = digits;
-    if (!digits) return;
+    const digits = input.value;
+    if (!/^\d{1,6}$/.test(digits) || Number(digits) < 1) {
+      this.quantityErrors.update(values => ({ ...values, [id]: true }));
+      this.message.set('Ingresa una cantidad entera entre 1 y 999999 cajas.');
+      return;
+    }
+    this.quantityErrors.update(values => ({ ...values, [id]: false }));
+    this.orderForm.markAsDirty();
 
     this.orderProducts.update((items) => items.map((item) =>
       item.id === id ? { ...item, quantity: Math.max(1, Number(digits)) } : item,
@@ -355,7 +369,12 @@ export class NewOrderPage {
   protected normalizeQuantityInput(id: number, event: Event): void {
     const input = event.target as HTMLInputElement;
     const item = this.orderProducts().find((product) => product.id === id);
-    const quantity = Math.max(1, Math.min(999999, Number.parseInt(input.value, 10) || item?.quantity || 1));
+    if (!/^\d{1,6}$/.test(input.value) || Number(input.value) < 1) {
+      this.quantityErrors.update(values => ({ ...values, [id]: true }));
+      return;
+    }
+    const quantity = Number(input.value);
+    this.quantityErrors.update(values => ({ ...values, [id]: false }));
     input.value = String(quantity);
     this.orderProducts.update((items) => items.map((product) =>
       product.id === id ? { ...product, quantity } : product,
@@ -363,6 +382,7 @@ export class NewOrderPage {
   }
 
   protected removeProduct(id: number): void {
+    this.orderForm.markAsDirty();
     this.orderProducts.update((items) => items.filter((item) => item.id !== id));
     this.rowPriceInputs.update((values) => {
       const next = { ...values };
@@ -373,12 +393,14 @@ export class NewOrderPage {
 
   protected clearProducts(): void {
     this.orderProducts.set([]);
+    this.quantityErrors.set({});
     this.rowPriceInputs.set({});
   }
 
   protected openQualityDialog(product: OrderProduct, trigger?: EventTarget | null): void {
     this.qualityDialogTrigger = trigger instanceof HTMLElement ? trigger : null;
     const initialValue = product.quantity === 1 ? '' : '0';
+    this.qualityAttempted.set(false);
     this.qualityDialogProduct.set(product);
     this.qualityInputs.set({
       a: product.qualityA?.toString() ?? initialValue,
@@ -432,10 +454,7 @@ export class NewOrderPage {
 
   protected changeQualityInput(quality: QualityKey, event: Event): void {
     const input = event.target as HTMLInputElement;
-    const value = input.value
-      .replace(/\D/g, '')
-      .replace(/^0+(?=\d)/, '')
-      .slice(0, 6);
+    const value = input.value.replace(/^0+(?=\d)/, '');
     input.value = value;
     this.qualityInputs.update((values) => ({ ...values, [quality]: value }));
   }
@@ -462,6 +481,7 @@ export class NewOrderPage {
   }
 
   protected selectSingleBoxQuality(quality: QualityKey): void {
+    this.qualityAttempted.set(false);
     this.singleBoxQuality.set(quality);
     this.qualityInputs.set({
       a: quality === 'a' ? '1' : '0',
@@ -473,7 +493,19 @@ export class NewOrderPage {
     });
   }
 
+  protected qualityPriceError(quality: 'A' | 'B' | 'C'): string {
+    const values = this.qualityInputs();
+    const count = this.qualityValues()[quality.toLowerCase() as 'a' | 'b' | 'c'];
+    if (!count || !this.qualityAttempted()) return '';
+    const price = values[`price${quality}`];
+    if (!price.trim()) return `Ingresa el precio por caja de la calidad ${quality}.`;
+    return /^\d+(?:\.\d{1,2})?$/.test(price) && Number(price) <= 999999999.99
+      ? '' : 'Ingresa un precio válido.';
+  }
+
   protected confirmQualityDistribution(): void {
+    this.qualityAttempted.set(true);
+    if (['A', 'B', 'C'].some(quality => this.qualityPriceError(quality as 'A' | 'B' | 'C'))) return;
     const product = this.qualityDialogProduct();
     const values = this.qualityValues();
     const { a: qualityA, b: qualityB, c: qualityC } = values;
@@ -485,10 +517,11 @@ export class NewOrderPage {
       qualityA,
       qualityB,
       qualityC,
-      priceA: priceA ? Number(priceA) : (this.isEditing() ? item.priceA : item.price),
-      priceB: priceB ? Number(priceB) : (this.isEditing() ? item.priceB : item.price),
-      priceC: priceC ? Number(priceC) : (this.isEditing() ? item.priceC : item.price),
+      priceA: priceA.trim() === '' ? undefined : Number(priceA),
+      priceB: priceB.trim() === '' ? undefined : Number(priceB),
+      priceC: priceC.trim() === '' ? undefined : Number(priceC),
     } : item));
+    this.orderForm.markAsDirty();
     this.closeQualityDialog();
   }
 
@@ -511,7 +544,10 @@ export class NewOrderPage {
   }
 
   protected saveOrder(): void {
-    if (this.editorLoading() || this.editLoadError() || (this.isEditing() && !this.editingOrder())) return;
+    if (this.savingOrder() || this.editorLoading() || this.editLoadError() || (this.isEditing() && !this.editingOrder())) return;
+    if (this.orderProducts().some(product => this.quantityErrors()[product.id])) {
+      this.message.set('Corrige la cantidad de cajas marcada antes de guardar.'); return;
+    }
     this.showOrderValidation.set(true);
     this.orderForm.markAllAsTouched();
     if (this.orderForm.invalid || !this.orderProducts().length || this.hasInvalidQualityDistributions()) {
@@ -520,11 +556,15 @@ export class NewOrderPage {
         : 'Revisa los campos marcados y agrega al menos una fruta al pedido.');
       return;
     }
-    if (this.isEditing() && this.orderProducts().some(product =>
+    if (this.orderProducts().some(product =>
       ((product.qualityA ?? 0) > 0 && product.priceA == null)
       || ((product.qualityB ?? 0) > 0 && product.priceB == null)
       || ((product.qualityC ?? 0) > 0 && product.priceC == null))) {
       this.message.set('Registra los precios pendientes de las calidades con cajas antes de guardar.');
+      return;
+    }
+    if (!Number.isFinite(this.total()) || this.total() > 999999999.99) {
+      this.message.set('El total del pedido no puede superar S/ 999999999.99. Revisa las cantidades y los precios.');
       return;
     }
     this.savingOrder.set(true);
@@ -544,25 +584,29 @@ export class NewOrderPage {
             return;
           }
 
+          this.orderForm.markAsPristine();
           if (!order) this.resetOrder();
           this.orderSuccessDialogOpen.set(true);
           setTimeout(() => this.focusDialog(this.orderSuccessDialog, '.order-success-dialog__confirm'));
         },
         error: (error) => {
-          const errors = error.error?.errors as Record<string, string[]> | undefined;
-          const errorMessage = (errors ? Object.values(errors)[0]?.[0] : undefined)
-            ?? `No se pudo ${order ? 'actualizar' : 'registrar'} el pedido. Verifica la información e inténtalo nuevamente.`;
+          const errorMessage = operationError(error, 'No se pudo confirmar el pedido. Conserva los datos y reintenta el registro.');
           this.message.set(errorMessage);
           this.toastService.error(errorMessage);
         },
       });
   }
 
-  protected cancel(): void {
-    void this.router.navigate(['/caja/pedidos']);
+  protected async cancel(): Promise<void> {
+    if (await confirmDiscard(this.orderForm.dirty || (!this.isEditing() && this.orderProducts().length > 0))) {
+      this.orderForm.markAsPristine();
+      this.orderProducts.set([]);
+      void this.router.navigate(['/caja/pedidos']);
+    }
   }
 
   protected goToOrders(): void {
+    this.orderForm.markAsPristine();
     this.orderSuccessDialogOpen.set(false);
     void this.router.navigate(['/caja/pedidos']);
   }
@@ -608,6 +652,7 @@ export class NewOrderPage {
       fruit: '',
     });
     this.orderProducts.set([]);
+    this.quantityErrors.set({});
     this.rowPriceInputs.set({});
     this.extraCostAmount.set(0);
     this.providerSearch.set('');
@@ -618,6 +663,7 @@ export class NewOrderPage {
   }
 
   private formatMoneyChange(value: string): string {
+    if (!/^[\d.]*$/.test(value) || (value.match(/\./g)?.length ?? 0) > 1) return value;
     const digits = value.replace(/\D/g, '');
     if (digits.length <= 2) return digits;
     return (Number(digits) / 100).toFixed(2);
@@ -626,13 +672,13 @@ export class NewOrderPage {
   private normalizeMoneyValue(value: string): string {
     if (!value) return '';
     const amount = Number(value);
-    return Number.isFinite(amount) ? amount.toFixed(2) : '';
+    return Number.isFinite(amount) && amount >= 0 ? amount.toFixed(2) : value;
   }
 
   private toQualityNumber(value: string): number | null {
     if (!/^\d+$/.test(value)) return null;
     const quantity = Number(value);
-    return Number.isSafeInteger(quantity) && quantity >= 0 ? quantity : null;
+    return Number.isSafeInteger(quantity) && quantity >= 0 && quantity <= 999999 ? quantity : null;
   }
 
   private getSingleBoxQuality(product: OrderProduct): QualityKey | null {

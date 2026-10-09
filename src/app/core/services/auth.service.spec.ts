@@ -128,7 +128,7 @@ describe('Sesión de API', () => {
     service.validateSession().subscribe({ error: () => undefined });
     http.expectOne('/api/user').flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(service.accessToken).toBeNull();
-    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login');
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login', { state: { sessionExpired: true } });
   });
 
   it('no acepta el nombre almacenado sin token como sesión', () => {

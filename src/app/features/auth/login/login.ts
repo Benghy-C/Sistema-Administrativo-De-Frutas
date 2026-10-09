@@ -34,9 +34,16 @@ export class Login {
 
   protected readonly loginForm = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
+    password: ['', [Validators.required, Validators.maxLength(4096)]],
     remember: [false],
   });
+
+  constructor() {
+    if (history.state?.sessionExpired) {
+      this.resultMessage.set('Tu sesión terminó. Vuelve a iniciar sesión para continuar.');
+      this.messageTone.set('error');
+    }
+  }
 
   protected showError(controlName: LoginControl): boolean {
     const control = this.loginForm.controls[controlName];
@@ -101,6 +108,7 @@ export class Login {
 
   private getErrorMessage(error: unknown): string {
     if (error instanceof AuthError) {
+      if (error.reason === 'too-many-attempts') return 'Hay demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.';
       if (error.reason === 'invalid-credentials') {
         return 'Correo o contraseña incorrectos.';
       }

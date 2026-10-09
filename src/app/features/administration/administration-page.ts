@@ -1,3 +1,5 @@
+import { contactRequired, trimmedRequired, confirmDiscard } from '../../core/form-validation';
+import { FormFeedback } from '../../core/form-feedback';
 import { ActivityHistory } from './activity-history';
 import { LoadingLayout } from '../../core/components/loading-layout/loading-layout';
 import { DOCUMENT } from '@angular/common';
@@ -29,7 +31,7 @@ type CreatedRecord = 'provider' | 'client' | 'user';
 @Component({
   selector: 'app-administration-page',
   standalone: true,
-  imports: [ReactiveFormsModule, LoadingLayout, ActivityHistory],
+  imports: [FormFeedback, ReactiveFormsModule, LoadingLayout, ActivityHistory],
   templateUrl: './administration-page.html',
   styleUrls: ['./administration-page.scss', './administration-layout.scss', '../../core/styles/list-density.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -121,25 +123,25 @@ export class AdministrationPage implements OnInit {
   private userStatusTrigger: HTMLElement | null = null;
 
   protected readonly providerForm = this.formBuilder.nonNullable.group({
-    nombre: ['', [Validators.required]],
-    cel: ['', [Validators.required, Validators.pattern(/^\d{9}$/)]],
-    telefono: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(15), Validators.pattern(/^\d+$/)]],
-    correo: ['', [Validators.required, Validators.email]],
-    descripcion: ['', [Validators.required]],
-  });
+    nombre: ['', [trimmedRequired, Validators.maxLength(255)]],
+    cel: ['', [Validators.pattern(/^\d{9}$/)]],
+    telefono: ['', [Validators.minLength(6), Validators.maxLength(15), Validators.pattern(/^\d+$/)]],
+    correo: ['', [Validators.email, Validators.maxLength(255)]],
+    descripcion: ['', [Validators.maxLength(1000)]],
+  }, { validators: contactRequired });
 
   protected readonly clientForm = this.formBuilder.nonNullable.group({
-    nombre: ['', [Validators.required]],
-    cel: ['', [Validators.required, Validators.pattern(/^\d{9}$/)]],
-    telefono: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(15), Validators.pattern(/^\d+$/)]],
-    correo: ['', [Validators.required, Validators.email]],
-    descripcion: ['', [Validators.required]],
-  });
+    nombre: ['', [trimmedRequired, Validators.maxLength(255)]],
+    cel: ['', [Validators.pattern(/^\d{9}$/)]],
+    telefono: ['', [Validators.minLength(6), Validators.maxLength(15), Validators.pattern(/^\d+$/)]],
+    correo: ['', [Validators.email, Validators.maxLength(255)]],
+    descripcion: ['', [Validators.maxLength(1000)]],
+  }, { validators: contactRequired });
 
   protected readonly userForm = this.formBuilder.nonNullable.group({
     rol: [0, [Validators.required, Validators.min(1)]],
-    nombre: ['', [Validators.required]],
-    correo: ['', [Validators.required, Validators.email]],
+    nombre: ['', [trimmedRequired, Validators.maxLength(255)]],
+    correo: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
     identificador: ['', [Validators.required, Validators.pattern(/^\d{8}$/)]],
     password: ['', [Validators.minLength(8), Validators.maxLength(4096)]],
     passwordConfirmation: [''],
@@ -261,7 +263,8 @@ export class AdministrationPage implements OnInit {
     setTimeout(() => this.focusDialog(this.providerDialog, 'input:not([disabled])'));
   }
 
-  protected closeProviderDialog(): void {
+  protected async closeProviderDialog(): Promise<void> {
+    if ((this.providerForm.dirty) && !(await confirmDiscard(true))) return;
     if (!this.loading()) {
       this.providerDialogOpen.set(false);
       this.editingProviderId.set(null);
@@ -335,7 +338,8 @@ export class AdministrationPage implements OnInit {
       });
   }
 
-  protected closeClientDialog(): void {
+  protected async closeClientDialog(): Promise<void> {
+    if ((this.clientForm.dirty) && !(await confirmDiscard(true))) return;
     if (!this.loading()) {
       this.clientDialogOpen.set(false);
       setTimeout(() => this.clientDialogTrigger?.focus());
@@ -411,7 +415,8 @@ export class AdministrationPage implements OnInit {
     setTimeout(() => this.focusDialog(this.userDialog));
   }
 
-  protected closeUserDialog(): void {
+  protected async closeUserDialog(): Promise<void> {
+    if ((this.userForm.dirty) && !(await confirmDiscard(true))) return;
     if (!this.loading() && !this.passwordChangeLoading()) {
       this.showPassword.set(false);
       this.passwordChangeOpen.set(false);
@@ -495,7 +500,7 @@ export class AdministrationPage implements OnInit {
           this.toastService.success('Contraseña actualizada correctamente.');
         },
         error: (error: { error?: { message?: string; mensaje?: string } }) => {
-          this.passwordChangeMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo actualizar la contraseña.');
+          this.passwordChangeMessage.set(operationError(error, 'No se pudo actualizar la contraseña.'));
           this.passwordChangeError.set(true);
         },
       });
@@ -594,7 +599,7 @@ export class AdministrationPage implements OnInit {
 
   protected sanitizeUserDni(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const dni = input.value.replace(/\D/g, '').slice(0, 8);
+    const dni = input.value;
 
     if (input.value !== dni) {
       input.value = dni;
@@ -606,7 +611,7 @@ export class AdministrationPage implements OnInit {
   protected sanitizeProviderPhone(event: Event, field: 'cel' | 'telefono'): void {
     const input = event.target as HTMLInputElement;
     const maxLength = field === 'cel' ? 9 : 15;
-    const phone = input.value.replace(/\D/g, '').slice(0, maxLength);
+    const phone = input.value;
 
     if (input.value !== phone) {
       input.value = phone;
@@ -618,7 +623,7 @@ export class AdministrationPage implements OnInit {
   protected sanitizeClientPhone(event: Event, field: 'cel' | 'telefono'): void {
     const input = event.target as HTMLInputElement;
     const maxLength = field === 'cel' ? 9 : 15;
-    const phone = input.value.replace(/\D/g, '').slice(0, maxLength);
+    const phone = input.value;
     if (input.value !== phone) input.value = phone;
     this.clientForm.controls[field].setValue(phone, { emitEvent: false });
   }
@@ -736,7 +741,8 @@ export class AdministrationPage implements OnInit {
     setTimeout(() => this.focusDialog(this.userResetDialog, '[data-password-input]'));
   }
 
-  protected closeUserPasswordResetDialog(): void {
+  protected async closeUserPasswordResetDialog(): Promise<void> {
+    if ((this.userForm.controls.password.dirty || this.userForm.controls.passwordConfirmation.dirty) && !(await confirmDiscard(true))) return;
     if (!this.userStatusUpdating()) {
       this.resetPasswordUser.set(null);
       this.userForm.controls.password.reset('');
@@ -854,7 +860,7 @@ export class AdministrationPage implements OnInit {
           this.toastService.success(`Usuario ${user.name || user.email || user.id} ${nextStatus === 1 ? 'activado' : 'inactivado'} correctamente.`);
         },
         error: (error: { error?: { message?: string; mensaje?: string } }) => {
-          this.userStatusMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo actualizar el estado del usuario.');
+          this.userStatusMessage.set(operationError(error, 'No se pudo actualizar el estado del usuario.'));
           this.userStatusError.set(true);
         },
       });
@@ -895,7 +901,7 @@ export class AdministrationPage implements OnInit {
           this.toastService.success(`Proveedor ${provider.nombre || this.providerCode(provider.id)} ${nextStatus === 1 ? 'activado' : 'inactivado'} correctamente.`);
         },
         error: (error: { error?: { message?: string; mensaje?: string } }) => {
-          this.providerStatusMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo actualizar el estado del proveedor.');
+          this.providerStatusMessage.set(operationError(error, 'No se pudo actualizar el estado del proveedor.'));
           this.providerStatusError.set(true);
         },
       });
@@ -916,12 +922,19 @@ export class AdministrationPage implements OnInit {
   }
 
   protected submitProvider(): void {
+    if (this.loading()) return;
     if (this.providerForm.invalid) {
       this.providerForm.markAllAsTouched();
+      this.responseError.set(true);
+      this.responseMessage.set(this.providerForm.hasError('contact') ? 'Ingresa al menos un celular o un correo de contacto.' : 'Revisa los campos marcados.');
       return;
     }
 
     const value = this.providerForm.getRawValue();
+    const duplicate = this.providers().find(record => record.id !== this.editingProviderId()
+      && ((value.cel.trim() && record.cel === value.cel.trim())
+        || (value.correo.trim() && record.correo?.toLocaleLowerCase('es-PE') === value.correo.trim().toLocaleLowerCase('es-PE'))));
+    if (duplicate && !window.confirm('Ya hay otro contacto con ese celular o correo. Revisa los datos antes de continuar. ¿Quieres guardarlo de todas formas?')) return;
     this.loading.set(true);
     this.responseMessage.set('');
     this.responseError.set(false);
@@ -951,23 +964,30 @@ export class AdministrationPage implements OnInit {
             this.editingProviderId.set(null);
             this.responseMessage.set('');
             if (editingProviderId === null) this.showRegistrationSuccess('provider');
-            else this.toastService.success('Proveedor actualizado correctamente.');
+            else this.toastService.success('Proveedor actualizado.');
             this.loadProviders();
           }
         },
         error: (error: { error?: { message?: string; mensaje?: string } }) => {
-          this.responseMessage.set(error.error?.mensaje ?? error.error?.message ?? '');
+          this.responseMessage.set(operationError(error));
           this.responseError.set(true);
         },
       });
   }
 
   protected submitClient(): void {
+    if (this.loading()) return;
     if (this.clientForm.invalid) {
       this.clientForm.markAllAsTouched();
+      this.responseError.set(true);
+      this.responseMessage.set(this.clientForm.hasError('contact') ? 'Ingresa al menos un celular o un correo de contacto.' : 'Revisa los campos marcados.');
       return;
     }
     const value = this.clientForm.getRawValue();
+    const duplicate = this.clients().find(record => record.id_clie !== this.editingClientId()
+      && ((value.cel.trim() && record.cel === value.cel.trim())
+        || (value.correo.trim() && record.correo?.toLocaleLowerCase('es-PE') === value.correo.trim().toLocaleLowerCase('es-PE'))));
+    if (duplicate && !window.confirm('Ya hay otro contacto con ese celular o correo. Revisa los datos antes de continuar. ¿Quieres guardarlo de todas formas?')) return;
     this.loading.set(true);
     this.responseMessage.set('');
     this.responseError.set(false);
@@ -994,12 +1014,12 @@ export class AdministrationPage implements OnInit {
           this.responseMessage.set('');
           if (!this.editingClientId()) {
             this.showRegistrationSuccess('client');
-          }
+          } else { this.toastService.success('Cliente actualizado.'); }
           this.loadClients();
         }
       },
       error: (error: { error?: { message?: string; mensaje?: string } }) => {
-        this.responseMessage.set(error.error?.mensaje ?? error.error?.message ?? 'No se pudo guardar el cliente.');
+        this.responseMessage.set(operationError(error));
         this.responseError.set(true);
       }
     });
@@ -1044,11 +1064,11 @@ export class AdministrationPage implements OnInit {
   }
 
   protected clientSubmitDisabled(): boolean {
-    return this.loading() || this.clientForm.invalid;
+    return this.loading();
   }
 
   protected providerSubmitDisabled(): boolean {
-    return this.loading() || this.providerForm.invalid;
+    return this.loading();
   }
 
   protected userFieldInvalid(field: UserField): boolean {
@@ -1076,6 +1096,17 @@ export class AdministrationPage implements OnInit {
     }
     const value = this.userForm.getRawValue();
     const isNewUser = this.editingUserId() === null;
+    if (isNewUser && value.password !== value.passwordConfirmation) {
+      this.responseError.set(true);
+      this.responseMessage.set('Las contraseñas no coinciden.');
+      this.userForm.controls.passwordConfirmation.markAsTouched();
+      return;
+    }
+    if (this.users().some(user => user.id !== this.editingUserId() && user.identificador === value.identificador.trim())) {
+      this.responseError.set(true);
+      this.responseMessage.set('Ya existe un usuario con ese DNI.');
+      return;
+    }
     this.loading.set(true);
     this.responseMessage.set('');
     this.responseError.set(false);
@@ -1084,6 +1115,7 @@ export class AdministrationPage implements OnInit {
         s_nombre: value.nombre.trim(),
         s_email: value.correo.trim(),
         s_password: value.password,
+        s_password_confirmation: value.passwordConfirmation,
         s_documento: value.identificador.trim(),
         s_id_rol: value.rol,
       })
@@ -1129,7 +1161,7 @@ export class AdministrationPage implements OnInit {
         }
       },
       error: (error: { error?: { message?: string; mensaje?: string } }) => {
-        this.responseMessage.set(error.error?.mensaje ?? error.error?.message ?? '');
+        this.responseMessage.set(operationError(error));
         this.responseError.set(true);
       },
     });

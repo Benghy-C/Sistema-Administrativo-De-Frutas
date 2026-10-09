@@ -45,7 +45,7 @@ export function lossError(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 403) return 'No tienes permiso para registrar pérdidas.';
     if (error.status === 404) return 'El lote ya no está disponible. Actualiza la consulta.';
-    if (error.error?.errors) return Object.values(error.error.errors).flat().join(' ');
+    if ([409, 422].includes(error.status) && error.error?.errors) return Object.values(error.error.errors).flat().join(' ');
     if ([409, 422].includes(error.status)) return error.error?.message ?? 'Revisa los datos de la pérdida.';
     return 'No se pudo confirmar la respuesta. Reintenta la misma pérdida antes de registrar otra.';
   }

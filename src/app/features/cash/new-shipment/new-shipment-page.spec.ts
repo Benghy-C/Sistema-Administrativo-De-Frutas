@@ -40,6 +40,23 @@ describe('NewShipmentPage', () => {
     return fixture;
   }
 
+  it('pagina el detalle por lote de cinco en cinco sin cambiar los totales', async () => {
+    const fixture = await createPage();
+    const page = fixture.componentInstance as any;
+    const lots = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, codigo: 'LOT-' + (index + 1), fruta: 'Plátano', proveedor: 'Proveedor', cantidad: 1, tipoA: 1, tipoB: 0, tipoC: 0 }));
+    page.setStock(lots); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.stock-table tbody tr')).toHaveLength(5);
+    fixture.nativeElement.querySelector('.stock-pagination [aria-label="Página 2"]').click(); fixture.detectChanges();
+    expect(page.pagedStockLots().map((lot: any) => lot.id)).toEqual([6, 7, 8, 9, 10]);
+    page.goToStockPage(3); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.stock-table tbody tr')).toHaveLength(2);
+    expect(page.stockLots()).toHaveLength(12);
+    expect(fixture.nativeElement.querySelector('.stock-totals__item--a strong').textContent).toBe('29');
+    page.setStock(lots.slice(0, 3)); fixture.detectChanges();
+    expect(page.stockPage()).toBe(1);
+    TestBed.inject(HttpTestingController).verify();
+  });
+
   it('muestra los totales generales del servidor sin limitarlos a los lotes de la tabla', async () => {
     const fixture=await createPage();
     fixture.detectChanges();
@@ -271,8 +288,8 @@ describe('NewShipmentPage', () => {
     component.form.patchValue({client:'1',freight:'-1',stowage:'abc'});
     component.items.set([{id:1,fruitId:1,fruit:'Plátano',category:'A',quantity:1,unitPrice:12}]);
     component.save();
-    expect(component.errorFor('freight')).toContain('válido');
-    expect(component.errorFor('stowage')).toContain('válido');
+    expect(component.errorFor('freight')).toContain('con hasta dos decimales');
+    expect(component.errorFor('stowage')).toContain('con hasta dos decimales');
     TestBed.inject(HttpTestingController).expectNone('/api/venta/store');
   });
 

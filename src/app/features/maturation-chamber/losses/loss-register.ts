@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { NumericInput } from '../../../core/numeric-input';
+import { wholeBoxes, trimmedRequired } from '../../../core/form-validation';
+import { FormFeedback } from '../../../core/form-feedback';
+import { ChangeDetectionStrategy, Component, computed, effect, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -7,7 +10,7 @@ import { lossError, LossesService, LossRequest, lossToday } from './losses.servi
 
 @Component({
   selector: 'app-loss-register',
-  imports: [ReactiveFormsModule],
+  imports: [NumericInput, FormFeedback, ReactiveFormsModule],
   templateUrl: './loss-register.html',
   styleUrl: './loss-register.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,9 +31,9 @@ export class LossRegister {
   protected readonly pending = signal<LossRequest | null>(null);
   protected readonly form = this.builder.nonNullable.group({
     quality: ['A' as 'A' | 'B' | 'C', Validators.required],
-    quantity: [null as number | null, [Validators.required, Validators.min(1)]],
-    date: [this.today, Validators.required],
-    reason: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(500)]],
+    quantity: [null as number | null, [Validators.required, Validators.min(1), wholeBoxes]],
+    date: [this.today, [Validators.required, control => control.value > this.today ? { futureDate: true } : null]],
+    reason: ['', [trimmedRequired, Validators.minLength(3), Validators.maxLength(500)]],
   });
   protected readonly quality = signal<'A' | 'B' | 'C'>('A');
   protected readonly available = computed(() => this.detail()[`tipo${this.quality()}`]);
@@ -39,6 +42,13 @@ export class LossRegister {
   }
 
   constructor() {
+    effect(() => {
+      const entry = this.detail().fecha?.slice(0, 10);
+      this.form.controls.quantity.setValidators([Validators.required, Validators.min(1), wholeBoxes, Validators.max(this.available())]);
+      this.form.controls.quantity.updateValueAndValidity();
+      this.form.controls.date.setValidators([Validators.required, control => control.value > this.today ? { futureDate: true } : null, control => entry && control.value < entry ? { beforeEntry: true } : null]);
+      this.form.controls.date.updateValueAndValidity();
+    });
     try { this.pending.set(this.service.pending()); }
     catch (error) { this.error.set(lossError(error)); }
     this.form.controls.quality.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
@@ -52,12 +62,16 @@ export class LossRegister {
     if (this.form.invalid || !Number.isInteger(value.quantity)
       || Number(value.quantity) > this.available() || value.date > this.today
       || value.reason.trim().length < 3) {
-      this.error.set('Revisa la cantidad, la fecha y el motivo antes de registrar la pérdida.');
+      this.error.set(value.date < this.detail().fecha.slice(0, 10)
+        ? 'La fecha de la pérdida no puede ser anterior al ingreso del lote.'
+        : Number(value.quantity) > this.available()
+          ? `Solo quedan ${this.available()} cajas de calidad ${value.quality}.`
+          : 'Revisa los campos marcados antes de registrar la pérdida.');
       return;
     }
     const camaraId = this.detail().camaraId;
     if (!camaraId) {
-      this.error.set('Actualiza el backend y vuelve a consultar el lote antes de registrar pérdidas.');
+      this.error.set('No se pudo identificar el lote. Cierra el detalle y vuelve a consultarlo.');
       return;
     }
     this.submit({
@@ -79,7 +93,7 @@ export class LossRegister {
         takeUntilDestroyed(this.destroyRef),
         finalize(() => { this.saving.set(false); this.busyChange.emit(false); }),
       ).subscribe({
-        next: () => { this.pending.set(null); this.saved.emit(); },
+        next: () => { this.form.markAsPristine(); this.pending.set(null); this.saved.emit(); },
         error: error => { this.pending.set(this.service.pending()); this.error.set(lossError(error)); },
       });
     } catch (error) {

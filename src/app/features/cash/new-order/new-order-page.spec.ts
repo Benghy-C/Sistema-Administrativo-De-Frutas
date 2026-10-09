@@ -8,6 +8,42 @@ import { NewOrderPage } from './new-order-page';
 describe('NewOrderPage', () => {
   afterEach(() => vi.useRealTimers());
 
+  it('rechaza un precio vacío y acepta cero explícito sin asignar costo a calidades sin cajas', async () => {
+    const { fixture, http } = await createPage();
+    const page = fixture.componentInstance as any;
+    page.orderProducts.set([{ id: 1, name: 'Plátano', price: 0, quantity: 1 }]);
+    page.openQualityDialog(page.orderProducts()[0]);
+    page.selectSingleBoxQuality('a');
+    page.confirmQualityDistribution();
+    expect(page.qualityDialogProduct()).not.toBeNull();
+    expect(page.qualityPriceError('A')).toBe('Ingresa el precio por caja de la calidad A.');
+    page.qualityInputs.update((values: any) => ({ ...values, priceA: '0' }));
+    page.confirmQualityDistribution();
+    expect(page.qualityDialogProduct()).toBeNull();
+    expect(page.orderProducts()[0].priceA).toBe(0);
+    page.orderForm.patchValue({ provider: '1', fruit: '1' });
+    page.saveOrder();
+    const request = http.expectOne('/api/compra/store');
+    expect(request.request.body.s_precioA).toBe(0);
+    expect(request.request.body.s_total).toBe(0);
+    request.flush([[{ error: 0, numid: 1 }]]);
+    http.verify();
+  });
+
+  it('no convierte una cantidad negativa en una cantidad válida', async () => {
+    const { fixture, http } = await createPage();
+    const page = fixture.componentInstance as any;
+    page.orderProducts.set([{ id: 1, name: 'Plátano', price: 1, quantity: 1, qualityA: 1, qualityB: 0, qualityC: 0, priceA: 1 }]);
+    page.orderForm.patchValue({ provider: '1', fruit: '1' });
+    const input = document.createElement('input'); input.value = '-2';
+    page.changeQuantityInput(1, { target: input });
+    page.normalizeQuantityInput(1, { target: input });
+    page.saveOrder();
+    expect(page.quantityErrors()[1]).toBe(true);
+    http.expectNone('/api/compra/store');
+    http.verify();
+  });
+
   it('conserva el código tras un fallo y genera otro después de guardar', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 9, 9, 18, 53));
@@ -72,6 +108,7 @@ describe('NewOrderPage', () => {
 
     (fixture.nativeElement.querySelector('.quality-choice--a') as HTMLButtonElement).click();
     fixture.detectChanges();
+    component.qualityInputs.update((values: any) => ({ ...values, priceA: '12', priceB: '12', priceC: '12' }));
     (fixture.nativeElement.querySelector('.quality-confirm-button') as HTMLButtonElement).click();
 
     expect(component.orderProducts()[0]).toMatchObject({ qualityA: 1, qualityB: 0, qualityC: 0 });
@@ -90,6 +127,7 @@ describe('NewOrderPage', () => {
     setInputValue(inputs[1], '2');
     setInputValue(inputs[2], '1');
     fixture.detectChanges();
+    component.qualityInputs.update((values: any) => ({ ...values, priceA: '12', priceB: '12', priceC: '12' }));
     (fixture.nativeElement.querySelector('.quality-confirm-button') as HTMLButtonElement).click();
 
     expect(component.orderProducts()[0]).toMatchObject({ qualityA: 2, qualityB: 2, qualityC: 1 });

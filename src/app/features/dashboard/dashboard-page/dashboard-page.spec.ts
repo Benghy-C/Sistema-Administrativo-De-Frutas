@@ -54,6 +54,6 @@ describe('Indicadores reales', () => {
   it('rechaza el período invertido antes de consultar', () => {
     const page = TestBed.createComponent(DashboardPage).componentInstance as any;
     service.indicators.mockClear(); page.filters.patchValue({ desde: '2026-10-15', hasta: '2026-10-01' });
-    page.load(); expect(service.indicators).not.toHaveBeenCalled(); expect(page.error()).toContain('período');
+    page.load(); expect(service.indicators).not.toHaveBeenCalled(); expect(page.error()).toContain('fecha');
   });
 });

@@ -1,4 +1,4 @@
-<form class="loss-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+<form data-protect-changes class="loss-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
   <dl class="loss-context">
     <div><dt>Lote</dt><dd>LOT-{{ lot().id.toString().padStart(4, '0') }}</dd></div>
     <div><dt>Fruta</dt><dd>{{ detail().fruta }}</dd></div>
@@ -22,8 +22,8 @@
       }
     </div>
     <div class="loss-fields">
-      <label><span>Cajas perdidas *</span><input type="number" formControlName="quantity" min="1" [max]="available()" step="1" placeholder="Cantidad" inputmode="numeric" /><small>Máximo: {{ available() }} cajas de Calidad {{ quality() }}</small></label>
-      <label><span>Fecha de la pérdida *</span><input type="date" formControlName="date" [max]="today" /></label>
+      <label><span>Cajas perdidas *</span><input numericInput="integer" type="number" formControlName="quantity" min="1" [max]="available()" step="1" placeholder="Cantidad" inputmode="numeric" /><small>Máximo: {{ available() }} cajas de Calidad {{ quality() }}</small></label>
+      <label><span>Fecha de la pérdida *</span><input type="date" formControlName="date" [max]="today" [min]="detail().fecha.slice(0, 10)" /></label>
     </div>
     <label class="loss-reason"><span>Motivo de la pérdida *</span><textarea formControlName="reason" rows="3" maxlength="500" placeholder="Describe por qué se descartaron las cajas"></textarea></label>
     @if (form.controls.quantity.value && form.controls.quantity.value! > 0) {
@@ -33,6 +33,6 @@
   @if (error()) { <p class="loss-error" role="alert">{{ error() }}</p> }
   <footer>
     <button class="loss-secondary" type="button" (click)="back.emit()" [disabled]="saving()">Volver al detalle</button>
-    <button class="loss-primary" type="submit" [disabled]="saving() || !!pending() || form.invalid || available() === 0">{{ saving() ? 'Registrando…' : 'Registrar pérdida' }}</button>
+    <button class="loss-primary" type="submit" [disabled]="saving() || !!pending() || available() === 0">{{ saving() ? 'Registrando…' : 'Registrar pérdida' }}</button>
   </footer>
 </form>

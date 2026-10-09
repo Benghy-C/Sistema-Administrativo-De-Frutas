@@ -37,7 +37,7 @@ describe('Caja chica', () => {
   it('no consulta un período invertido', () => {
     const page = TestBed.createComponent(PettyCashPage).componentInstance as any;
     cash.listExpenses.mockClear(); page.filters.patchValue({ desde: '2026-10-15', hasta: '2026-10-01' });
-    page.loadExpenses(); expect(cash.listExpenses).not.toHaveBeenCalled(); expect(page.error()).toContain('período');
+    page.loadExpenses(); expect(cash.listExpenses).not.toHaveBeenCalled(); expect(page.error()).toContain('fecha de inicio');
   });
   it('no deja cifras anteriores visibles después de una consulta fallida', () => {
     const fixture = TestBed.createComponent(PettyCashPage); const page = fixture.componentInstance as any;

@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { finalize, Subject, takeUntil } from 'rxjs';
 import { TableSkeleton } from '../../../core/components/table-skeleton/table-skeleton';
@@ -22,6 +22,8 @@ export class Reports {
     tipo: 'compras', desde: this.today.slice(0, 8) + '01', hasta: this.today,
     buscar: '', calidad: '', proveedor_id: '', cliente_id: '', categoria_id: '', estado: '',
   });
+  private readonly currentFilters = toSignal(this.filters.valueChanges, { initialValue: this.filters.getRawValue() });
+  protected readonly filtersChanged = computed(() => !!this.result() && Object.entries(this.currentFilters()).some(([key, value]) => value !== this.applied()[key]));
   protected readonly kinds: Record<string, string> = {
     compras: 'Compras', envios: 'Envíos', existencias: 'Existencias', perdidas: 'Pérdidas', gastos: 'Gastos de caja chica',
   };
@@ -71,6 +73,7 @@ export class Reports {
   protected load(page?: number): void {
     this.closeDetail();
     const values = page == null ? this.filters.getRawValue() : this.applied();
+    if (String(values['buscar'] ?? '').length > 100) { this.error.set('La búsqueda admite hasta 100 caracteres.'); return; }
     const from = String(values['desde'] ?? '');
     const until = String(values['hasta'] ?? '');
     if (from && until && from > until) { this.error.set('Desde no puede ser posterior a Hasta.'); return; }
@@ -103,6 +106,10 @@ export class Reports {
     if (this.exporting() || this.loading() || !this.result()) return;
     const filters = { ...this.applied() };
     const label = this.filterLabel();
+    if (format === 'pdf' && (this.result()?.total ?? 0) > 5000) {
+      this.exportError.set('El PDF admite hasta 5000 registros. Reduce el período o aplica más filtros.');
+      return;
+    }
     this.exporting.set(true); this.exportError.set('');
     if (format === 'csv') {
       this.service.csv(filters).pipe(finalize(() => this.exporting.set(false))).subscribe({

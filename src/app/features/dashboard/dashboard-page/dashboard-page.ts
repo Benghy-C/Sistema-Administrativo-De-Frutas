@@ -109,8 +109,10 @@ export class DashboardPage {
   protected load(): void {
     const values = this.filters.getRawValue();
     if (!values.desde || !values.hasta || values.desde > values.hasta) {
-      this.error.set('Selecciona un período válido: Desde debe ser anterior o igual a Hasta.'); return;
+      this.error.set(!values.desde ? 'Indica la fecha de inicio.' : !values.hasta ? 'Indica la fecha de fin.' : 'La fecha de inicio no puede ser posterior a la fecha de fin.'); return;
     }
+    const months = (Number(values.hasta.slice(0, 4)) - Number(values.desde.slice(0, 4))) * 12 + Number(values.hasta.slice(5, 7)) - Number(values.desde.slice(5, 7));
+    if (months > 119) { this.error.set('Consulta un período de hasta 10 años.'); return; }
     this.reload.next(); this.loading.set(true); this.error.set('');
     this.service.indicators(values).pipe(
       takeUntil(this.reload), takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false)),

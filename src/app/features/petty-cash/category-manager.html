@@ -2,7 +2,7 @@
 <dialog #categoryDialog aria-labelledby="category-dialog-title" (cancel)="close($event)" (click)="backdrop($event)">
   <header><div><h2 id="category-dialog-title">Categorías de gastos</h2><p>Organiza las categorías disponibles al registrar un gasto.</p></div><button type="button" class="close-icon" aria-label="Cerrar categorías" (click)="close()" [disabled]="saving()">×</button></header>
   <div class="dialog-body">
-    <form [formGroup]="form" (ngSubmit)="save()">
+    <form data-protect-changes [formGroup]="form" (ngSubmit)="save()">
       <fieldset [disabled]="saving()">
         <label class="name-field">Nombre<input formControlName="nombre" maxlength="80" required autofocus /></label>
         <label class="category-check"><input type="checkbox" formControlName="activa" /> Activa</label>

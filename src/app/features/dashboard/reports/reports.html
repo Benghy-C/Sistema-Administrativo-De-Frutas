@@ -7,9 +7,10 @@
   @if (filters.controls.tipo.value === 'gastos') { <label>Categoría<select formControlName="categoria_id"><option value="">Todas</option><option value="0">Sin clasificar</option>@for (item of catalogs().categorias; track item.id) { <option [value]="item.id">{{ item.nombre }}</option> }</select></label> }
   @if (filters.controls.tipo.value !== 'gastos') { <label>Calidad<select formControlName="calidad"><option value="">Todas</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></label> }
   @if (['compras', 'envios'].includes(filters.controls.tipo.value)) { <label>Estado<select formControlName="estado"><option value="">Todos</option><option value="1">Vigentes</option><option value="0">Anulados / cancelados</option></select></label> }
-  <label>Buscar<input type="search" formControlName="buscar" placeholder="Código, nombre o descripción" /></label>
+  <label>Buscar<input type="search" formControlName="buscar" maxlength="100" placeholder="Código, nombre o descripción" /></label>
   <button class="primary" type="submit" [disabled]="loading()">Consultar</button>
 </form>
+@if (filtersChanged()) { <p role="status">Cambiaste los filtros. Pulsa Consultar para actualizar el reporte.</p> }
 @if (catalogError()) { <p class="error" role="alert">{{ catalogError() }} <button type="button" (click)="loadCatalogs()">Reintentar filtros</button></p> }
 @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 @if (exportError()) { <p class="error" role="alert">{{ exportError() }}</p> }

@@ -89,7 +89,8 @@ export class AuthService {
         const reason = error instanceof HttpErrorResponse && error.status === 401
           ? 'invalid-credentials'
           : error instanceof HttpErrorResponse && error.status === 0
-            ? 'server-unavailable' : 'unexpected-response';
+            ? 'server-unavailable' : error instanceof HttpErrorResponse && error.status === 429
+              ? 'too-many-attempts' : 'unexpected-response';
         return throwError(() => new AuthError(reason));
       }),
     );

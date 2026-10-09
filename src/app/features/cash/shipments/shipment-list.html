@@ -176,15 +176,15 @@
       }
     } @else { <p class="shipment-note shipment-legacy">Este envío no tiene lotes de origen registrados. Puedes consultar sus datos, pero no modificar su inventario desde aquí.</p> }
     @if (action(); as action) {
-      <form class="shipment-change" [formGroup]="edit" (ngSubmit)="save()">
+      <form class="shipment-change" data-protect-changes [formGroup]="edit" (ngSubmit)="save()">
         <header class="shipment-change__heading">
           <h3>{{ action === 'rectificar' ? 'Rectificar envío' : action === 'cancelar' ? 'Cancelar envío' : 'Registrar devolución' }}</h3>
           <p class="shipment-note">{{ action === 'cancelar' ? 'El envío quedará cancelado. Solo se repondrán las cajas que confirmes que regresaron a cámara.' : action === 'devolver' ? 'Registra las cajas que regresaron físicamente a cámara.' : 'Indica las cantidades que realmente salieron o regresaron a cámara.' }}</p>
         </header>
         <fieldset [disabled]="saving() || pending()">
           @if (action === 'rectificar') {
-            <div class="shipment-edit-grid"><label class="filter-field"><span>Cliente</span><select formControlName="client">@for (client of clients(); track client.id_clie) { <option [value]="client.id_clie">{{ client.nombre_clie }}</option> }</select></label><label class="filter-field"><span>Fecha del envío</span><input type="date" formControlName="date" required /></label><label class="filter-field"><span>Costo de flete (S/)</span><input type="number" min="0" step="0.01" formControlName="freight" required /></label><label class="filter-field"><span>Costo de estiba (S/)</span><input type="number" min="0" step="0.01" formControlName="stowage" required /></label></div>
-            <div class="shipment-quality-edit">@for (quality of qualities; track quality) { <div><strong>Calidad {{ quality }}</strong><label class="filter-field"><span>Cajas</span><input type="number" min="0" max="999999" step="1" [formControlName]="quality" required /></label><label class="filter-field"><span>Precio por caja (S/)</span><input type="number" min="0" step="0.01" [formControlName]="'price' + quality" required /></label></div> }</div>
+            <div class="shipment-edit-grid"><label class="filter-field"><span>Cliente</span><select formControlName="client">@for (client of clients(); track client.id_clie) { <option [value]="client.id_clie">{{ client.nombre_clie }}</option> }</select></label><label class="filter-field"><span>Fecha del envío</span><input type="date" formControlName="date" required /></label><label class="filter-field"><span>Costo de flete (S/)</span><input numericInput="decimal" type="number" min="0" step="0.01" formControlName="freight" required /></label><label class="filter-field"><span>Costo de estiba (S/)</span><input numericInput="decimal" type="number" min="0" step="0.01" formControlName="stowage" required /></label></div>
+            <div class="shipment-quality-edit">@for (quality of qualities; track quality) { <div><strong>Calidad {{ quality }}</strong><label class="filter-field"><span>Cajas</span><input numericInput="integer" type="number" min="0" max="999999" step="1" [formControlName]="quality" [attr.formControlName]="quality" required /></label><label class="filter-field"><span>Precio por caja (S/)</span><input numericInput="decimal" type="number" min="0" step="0.01" [formControlName]="'price' + quality" [attr.formControlName]="'price' + quality" required /></label></div> }</div>
             <label class="shipment-check"><input type="checkbox" formControlName="outboundConfirmed" /><span>Las cajas adicionales indicadas ya salieron de cámara.</span></label>
           }
           @if (returnLots().length) {
@@ -200,7 +200,7 @@
                     </div>
                     <label class="filter-field shipment-return-row__quantity">
                       <span>Cajas devueltas</span>
-                      <input type="number" min="0" [max]="lot.cantidad - lot.devuelta" step="1" [value]="returns()[lot.id] ?? 0" (input)="setReturn(lot.id, $event)" />
+                      <input numericInput="integer" type="number" min="0" [max]="lot.cantidad - lot.devuelta" step="1" [value]="returns()[lot.id] ?? 0" (input)="setReturn(lot.id, $event)" />
                     </label>
                   </div>
                 }
@@ -214,7 +214,7 @@
           <label class="filter-field shipment-change__reason"><span>{{ action === 'cancelar' ? 'Motivo de la cancelación' : action === 'devolver' ? 'Motivo de la devolución' : 'Motivo del cambio' }}</span><textarea formControlName="reason" minlength="3" maxlength="500" rows="3" required></textarea></label>
         </fieldset>
         @if (actionError()) { <p class="shipment-error" role="alert">{{ actionError() }}</p> }
-        <footer class="shipment-toolbar shipment-change__footer"><button class="clear-button" type="button" (click)="this.action.set(null)" [disabled]="saving() || pending()">Volver al detalle</button><button class="new-order-button" type="submit" [disabled]="saving() || pending() || !!returnError()">{{ saving() ? 'Guardando…' : action === 'cancelar' ? 'Confirmar cancelación' : action === 'devolver' ? 'Registrar devolución' : 'Guardar cambio' }}</button></footer>
+        <footer class="shipment-toolbar shipment-change__footer"><button class="clear-button" type="button" (click)="cancelAction()" [disabled]="saving() || pending()">Volver al detalle</button><button class="new-order-button" type="submit" [disabled]="saving() || pending() || !!returnError()">{{ saving() ? 'Guardando…' : action === 'cancelar' ? 'Confirmar cancelación' : action === 'devolver' ? 'Registrar devolución' : 'Guardar cambio' }}</button></footer>
       </form>
     }
     @if (detail.historial.length) {

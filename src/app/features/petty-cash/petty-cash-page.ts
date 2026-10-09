@@ -1,5 +1,8 @@
+import { NumericInput } from '../../core/numeric-input';
+import { confirmDiscard, decimalAmount, trimmedRequired } from '../../core/form-validation';
+import { FormFeedback } from '../../core/form-feedback';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Subject, takeUntil } from 'rxjs';
 import { LoadingLayout } from '../../core/components/loading-layout/loading-layout';
@@ -11,7 +14,7 @@ import { CreatePettyCashExpenseRequest, PettyCashExpense, PettyCashService } fro
 
 @Component({
   selector: 'app-petty-cash-page',
-  imports: [ReactiveFormsModule, LoadingLayout, CategoryManager],
+  imports: [NumericInput, FormFeedback, ReactiveFormsModule, LoadingLayout, CategoryManager],
   templateUrl: './petty-cash-page.html',
   styleUrls: ['./petty-cash-page.scss', '../../core/styles/select-fields.scss', '../../core/styles/list-density.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,7 +33,10 @@ export class PettyCashPage {
     desde: this.today, hasta: this.today, buscar: '', categoria_id: '',
   });
   protected readonly expenseForm = this.builder.nonNullable.group({
-    dateTime: this.now, description: '', amount: '', category: '',
+    dateTime: [this.now, [Validators.required, control => control.value > limaDateTime() ? { futureDate: true } : null]],
+    description: ['', [trimmedRequired, Validators.maxLength(120)]],
+    amount: ['', [Validators.required, decimalAmount(999999999, 0.01)]],
+    category: ['', Validators.required],
   });
   protected readonly expenses = signal<PettyCashExpense[]>([]);
   protected readonly categories = signal<ExpenseCategory[]>([]);
@@ -50,7 +56,7 @@ export class PettyCashPage {
   protected readonly date = (value: string) => value ? value.slice(0, 10).split('-').reverse().join('/') + ' ' + value.slice(11, 16) : 'Sin registrar';
 
   constructor() {
-    try { this.pending.set(this.service.pending()); } catch (error) { this.formError.set(operationError(error)); }
+    try { this.pending.set(this.service.pending()); } catch (error) { this.formError.set(operationError(error, 'No se pudo confirmar el gasto. Reintenta el registro para conocer el resultado.')); }
     this.loadCategories();
     this.loadExpenses();
   }
@@ -64,7 +70,7 @@ export class PettyCashPage {
   protected loadExpenses(): void {
     const filters = this.filters.getRawValue();
     if (!filters.desde || !filters.hasta || filters.desde > filters.hasta) {
-      this.error.set('Selecciona un período válido: Desde no puede ser posterior a Hasta.');
+      this.error.set(!filters.desde ? 'Indica la fecha de inicio.' : !filters.hasta ? 'Indica la fecha de fin.' : 'La fecha de inicio no puede ser posterior a la fecha de fin.');
       return;
     }
     this.reload.next();
@@ -85,13 +91,15 @@ export class PettyCashPage {
   protected saveExpense(): void {
     if (this.saving() || this.pending()) return;
     const value = this.expenseForm.getRawValue();
+    this.expenseForm.markAllAsTouched();
     const amount = Number(value.amount);
-    if (!value.dateTime || value.dateTime > limaDateTime()
+    if (this.expenseForm.invalid || !value.dateTime || value.dateTime > limaDateTime()
       || !value.description.trim() || value.description.trim().length > 120
       || !Number.isFinite(amount) || amount <= 0 || amount > 999999999
       || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.00001
       || !this.activeCategories().some(item => item.id === Number(value.category))) {
-      this.formError.set('Revisa fecha, descripción, categoría activa y monto positivo con hasta dos decimales.');
+      this.formError.set(!this.activeCategories().some(item => item.id === Number(value.category))
+        ? 'Selecciona una categoría activa para el gasto.' : 'Revisa los campos marcados antes de guardar el gasto.');
       return;
     }
     this.submit({
@@ -114,7 +122,7 @@ export class PettyCashPage {
         next: () => {
           this.saving.set(false);
           this.pending.set(null);
-          this.clearForm();
+          this.clearForm(false);
           this.filters.reset({
             desde: request.s_fecha.slice(0, 10), hasta: request.s_fecha.slice(0, 10),
             buscar: '', categoria_id: '',
@@ -124,13 +132,14 @@ export class PettyCashPage {
         },
         error: error => {
           this.pending.set(this.service.pending());
-          this.formError.set(operationError(error));
+          this.formError.set(operationError(error, 'No se pudo confirmar el gasto. Reintenta el registro para conocer el resultado.'));
         },
       });
-    } catch (error) { this.saving.set(false); this.formError.set(operationError(error)); }
+    } catch (error) { this.saving.set(false); this.formError.set(operationError(error, 'No se pudo confirmar el gasto. Reintenta el registro para conocer el resultado.')); }
   }
-  protected clearForm(): void {
+  protected async clearForm(ask = true): Promise<void> {
     if (this.saving() || this.pending()) return;
+    if (ask && this.expenseForm.dirty && !(await confirmDiscard(true))) return;
     this.expenseForm.reset({ dateTime: limaDateTime(), description: '', amount: '', category: '' });
     this.formError.set('');
   }

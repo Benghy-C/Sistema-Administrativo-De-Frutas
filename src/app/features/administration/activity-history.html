@@ -3,7 +3,7 @@
   <label>Hasta<input type="date" formControlName="hasta" /></label>
   <label>Sección<select formControlName="entidad"><option value="">Todas</option>@for (option of entityOptions; track option[0]) { <option [value]="option[0]">{{ option[1] }}</option> }</select></label>
   <label>Acción<select formControlName="accion"><option value="">Todas</option>@for (option of actionOptions; track option[0]) { <option [value]="option[0]">{{ option[1] }}</option> }</select></label>
-  <label class="history-search">Buscar<input type="search" formControlName="buscar" placeholder="Responsable, motivo o ID" /></label>
+  <label class="history-search">Buscar<input type="search" formControlName="buscar" maxlength="100" placeholder="Responsable, motivo o código" /></label>
   <div class="history-filter-actions"><button class="primary" type="submit" [disabled]="loading()">Consultar</button><button type="button" (click)="clear()">Limpiar filtros</button></div>
 </form>
 <section class="panel" aria-labelledby="history-title" [attr.aria-busy]="loading()">

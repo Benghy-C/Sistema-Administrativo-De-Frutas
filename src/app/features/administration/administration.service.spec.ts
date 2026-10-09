@@ -20,7 +20,7 @@ describe('AdministrationService', () => {
   afterEach(() => httpTesting.verify());
 
   it('envía el rol seleccionado junto con los datos de la nueva cuenta', () => {
-    const payload = { s_nombre: 'Prueba', s_email: 'test@example.invalid', s_password: 'Password-123', s_documento: '12345678', s_id_rol: 2 };
+    const payload = { s_nombre: 'Prueba', s_email: 'test@example.invalid', s_password: 'Password-123', s_password_confirmation: 'Password-123', s_documento: '12345678', s_id_rol: 2 };
     service.createUser(payload).subscribe();
     const request = httpTesting.expectOne('/api/auth/make/user');
     expect(request.request.body).toEqual(payload);

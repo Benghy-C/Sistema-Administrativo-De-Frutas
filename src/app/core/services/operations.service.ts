@@ -39,12 +39,22 @@ export function limaDateTime(): string {
   const part = (name: string) => parts.find(item => item.type === name)?.value ?? '';
   return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
 }
-export function operationError(error: any): string {
-  const errors = error?.error?.errors;
-  if (errors) return Object.values(errors).flat().join(' ');
-  if (error?.status === 403) return 'No tienes permiso para esta operación.';
-  if (error?.status === 0) return 'No se pudo conectar. Conservamos los datos para que puedas reintentar.';
-  return error?.error?.message ?? error?.message ?? 'No se pudo completar la operación.';
+export function operationError(error: any, fallback = 'No se pudo completar la operación. Inténtalo nuevamente.'): string {
+  const status = error?.status;
+  if (status === 401) return 'Tu sesión terminó. Vuelve a iniciar sesión para continuar.';
+  if (status === 403) return 'No tienes permiso para realizar esta acción.';
+  if (status === 404) return 'El registro ya no está disponible. Actualiza la consulta.';
+  if (status === 429) return 'Hay demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.';
+  if (status === 0 || status >= 500) return fallback;
+  if (status === 422 || status === 409) {
+    const errors = error?.error?.errors;
+    const messages = errors && typeof errors === 'object'
+      ? Object.values(errors).flat().filter((message): message is string => typeof message === 'string') : [];
+    if (messages.length) return messages.join(' ');
+    return error?.error?.mensaje ?? error?.error?.message ?? fallback;
+  }
+  if (error instanceof Error && !('status' in error) && !/http|sql|exception/i.test(error.message)) return error.message;
+  return fallback;
 }
 export function queryParams(values: Record<string, unknown>): HttpParams {
   let params = new HttpParams();

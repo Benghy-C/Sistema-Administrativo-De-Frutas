@@ -1,3 +1,4 @@
+import { unsavedChangesGuard } from './core/unsaved-changes';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth.guard';
 import { loginGuard } from './core/login.guard';
@@ -22,19 +23,19 @@ export const routes: Routes = [
         redirectTo: 'caja/pedidos',
       },
       {
-        path: 'caja/pedidos/:id/editar',
+        path: 'caja/pedidos/:id/editar', canDeactivate: [unsavedChangesGuard],
         data: { permission: 'update-compra' },
         loadComponent: () => import('./features/cash/new-order/new-order-page').then((component) => component.NewOrderPage),
       },
       {
-        path: 'caja/pedidos/nuevo',
+        path: 'caja/pedidos/nuevo', canDeactivate: [unsavedChangesGuard],
         data: { permission: 'create-compra' },
         loadComponent: () =>
           import('./features/cash/new-order/new-order-page').then(
             (component) => component.NewOrderPage,
           ),
       },
-      { path: 'caja/envios/nuevo', data: { permission: 'create-venta' }, loadComponent: () => import('./features/cash/new-shipment/new-shipment-page').then((component) => component.NewShipmentPage) },
+      { path: 'caja/envios/nuevo', canDeactivate: [unsavedChangesGuard], data: { permission: 'create-venta' }, loadComponent: () => import('./features/cash/new-shipment/new-shipment-page').then((component) => component.NewShipmentPage) },
       { path: 'caja/envios', data: { permission: 'read-venta' }, loadComponent: () => import('./features/cash/orders/orders-page').then(component => component.OrdersPage) },
       {
         path: 'caja/pedidos',
@@ -49,7 +50,7 @@ export const routes: Routes = [
         redirectTo: 'camara-maduracion/lotes',
       },
       {
-        path: 'camara-maduracion/:section',
+        path: 'camara-maduracion/:section', canDeactivate: [unsavedChangesGuard],
         canActivate: [sectionGuard('/camara-maduracion', ['lotes', 'perdidas'])],
         data: { permission: 'read-camara' },
         loadComponent: () =>
@@ -58,7 +59,7 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'caja-chica',
+        path: 'caja-chica', canDeactivate: [unsavedChangesGuard],
         data: { permission: 'read-caja' },
         loadComponent: () =>
           import('./features/petty-cash/petty-cash-page').then(
@@ -85,7 +86,7 @@ export const routes: Routes = [
         redirectTo: 'administracion/proveedores',
       },
       {
-        path: 'administracion/:section',
+        path: 'administracion/:section', canDeactivate: [unsavedChangesGuard],
         canActivate: [sectionGuard('/administracion', ['proveedores', 'clientes', 'usuarios', 'historial'])],
         data: { admin: true },
         loadComponent: () =>

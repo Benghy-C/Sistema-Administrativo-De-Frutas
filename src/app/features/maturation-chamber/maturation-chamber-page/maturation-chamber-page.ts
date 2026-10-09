@@ -1,3 +1,4 @@
+import { UnsavedChanges } from '../../../core/unsaved-changes';
 import { LoadingLayout } from '../../../core/components/loading-layout/loading-layout';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, inject, signal, ViewChild } from '@angular/core';
@@ -25,6 +26,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MaturationChamberPageComponent {
+  private readonly unsaved = inject(UnsavedChanges);
   @ViewChild('lotDetailDialog') private lotDetailDialog?: ElementRef<HTMLElement>;
 
   private readonly maturationService = inject(MaturationChamberService);
@@ -220,8 +222,8 @@ export class MaturationChamberPageComponent {
       });
   }
 
-  protected closeLotDetail(): void {
-    if (this.lossBusy()) return;
+  protected async closeLotDetail(): Promise<void> {
+    if (this.lossBusy() || !(await this.unsaved.confirm())) return;
     this.registeringLoss.set(false);
     this.selectedLot.set(null);
     this.lotDetail.set(null);
@@ -272,7 +274,8 @@ export class MaturationChamberPageComponent {
       .querySelector<HTMLInputElement>('app-loss-register input[type="radio"]')?.focus());
   }
 
-  protected backFromLoss(): void {
+  protected async backFromLoss(): Promise<void> {
+    if (!(await this.unsaved.confirm())) return;
     this.registeringLoss.set(false);
     setTimeout(() => this.focusLotDetailDialog());
   }
@@ -289,7 +292,7 @@ export class MaturationChamberPageComponent {
   protected lossSaved(): void {
     this.lossBusy.set(false);
     this.registeringLoss.set(false);
-    this.lossSuccess.set('Pérdida registrada. Las existencias se actualizaron.');
+    this.lossSuccess.set('Pérdida registrada.');
     this.retryLots();
     const lot = this.selectedLot();
     if (lot) {
@@ -298,7 +301,7 @@ export class MaturationChamberPageComponent {
         .pipe(finalize(() => this.detailLoading.set(false)))
         .subscribe({
           next: detail => this.lotDetail.set(detail),
-          error: () => this.detailLoadError.set(true),
+          error: () => { this.detailLoadError.set(true); this.lossSuccess.set('La pérdida se registró, pero no pudimos actualizar el saldo en pantalla. Vuelve a consultar el lote.'); },
         });
     }
     setTimeout(() => this.focusLotDetailDialog());

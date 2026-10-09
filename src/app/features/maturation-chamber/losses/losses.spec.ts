@@ -59,6 +59,14 @@ describe('Pérdidas de cámara', () => {
     return { fixture, component: fixture.componentInstance as any };
   }
 
+  it('rechaza una fecha anterior al ingreso sin enviar el registro', () => {
+    const { component } = register();
+    component.form.patchValue({ quality: 'B', quantity: 2, date: '2026-09-30', reason: 'Fruta deteriorada' });
+    component.save();
+    expect(component.error()).toContain('anterior al ingreso');
+    http.expectNone('/api/perdidas');
+  });
+
   it('rechaza cero, fracciones y exceso antes de enviar y utiliza el ID real de cámara', () => {
     const { component, fixture } = register();
     component.form.patchValue({ quality: 'B', date: '2026-10-01', reason: 'Fruta deteriorada' });

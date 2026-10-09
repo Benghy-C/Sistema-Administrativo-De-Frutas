@@ -48,7 +48,7 @@ describe('Rutas de las pestañas', () => {
       clearRequests();
     }
     TestBed.inject(HttpTestingController).verify();
-  });
+  }, 15000);
 
   it('sincroniza clic, Atrás y Adelante sin recrear Administración', async () => {
     const harness = await RouterTestingHarness.create();

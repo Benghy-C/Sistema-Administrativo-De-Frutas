@@ -61,6 +61,7 @@
       </span>
     </label>
 
+    @if (providerQuery().trim() && !filters().provider) { <small role="status">Selecciona un proveedor de la lista para aplicar este filtro.</small> }
     <button class="clear-button" type="button" [disabled]="!filtersActive()" (click)="clearFilters()">Limpiar filtros</button>
   </form>
 
@@ -151,6 +152,7 @@
       @if (detailLoading()) {
         <p class="lot-detail-dialog__state">Cargando detalle del lote…</p>
       } @else if (detailLoadError()) {
+          @if (lossSuccess()) { <p class="camera-success" role="status">{{ lossSuccess() }}</p> }
         <p class="lot-detail-dialog__state">No se pudo cargar el detalle del lote.</p>
       } @else if (lotDetail(); as detail) {
         @if (registeringLoss()) {
@@ -158,6 +160,7 @@
         } @else {
         <div class="lot-detail-content">
           @if (lossSuccess()) { <p class="camera-success" role="status">{{ lossSuccess() }}</p> }
+
           <dl class="lot-detail-summary"><div><dt>Pedido</dt><dd>{{ detail.codigo }}</dd></div><div><dt>Proveedor</dt><dd>{{ lot.proveedor }}</dd></div><div><dt>Fruta</dt><dd>{{ detail.fruta }}</dd></div><div><dt>Fecha de ingreso</dt><dd>{{ formatDate(detail.fecha) }}</dd></div></dl>
           <section class="quality-distribution" aria-labelledby="quality-distribution-title">
             <header><h3 id="quality-distribution-title">Cajas disponibles por calidad</h3><span>Total disponible: {{ formatQuantity(detail.cantidad) }} {{ detail.cantidad === 1 ? 'caja' : 'cajas' }}</span></header>
@@ -178,8 +181,9 @@
       }
       @if (!registeringLoss()) {
         <footer>
-          @if (canRegisterLoss && lotDetail()?.camaraId && lotDetail()!.cantidad > 0 && !detailLoading() && !detailLoadError()) {
-            <button class="camera-loss-button" type="button" (click)="beginLoss()">Registrar pérdida</button>
+          @if (canRegisterLoss && lotDetail()?.camaraId && !detailLoading() && !detailLoadError()) {
+            <button class="camera-loss-button" type="button" (click)="beginLoss()" [disabled]="lotDetail()!.cantidad === 0">Registrar pérdida</button>
+            @if (lotDetail()!.cantidad === 0) { <p>Este lote no tiene cajas disponibles para registrar pérdidas.</p> }
           }
           <button data-detail-dismiss type="button" (click)="closeLotDetail()">Cerrar</button>
         </footer>

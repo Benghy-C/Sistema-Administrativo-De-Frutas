@@ -102,7 +102,7 @@
               @if (loginForm.controls.password.hasError('required')) {
                 Ingresa tu contraseña.
               } @else {
-                La contraseña debe tener al menos 6 caracteres.
+                Ingresa tu contraseña.
               }
             </p>
           }
@@ -137,7 +137,7 @@
           [attr.role]="messageTone() === 'error' ? 'alert' : 'status'"
         >
           @if (recoveryNotice()) {
-            <p>La recuperación de contraseña se conectará en una próxima etapa.</p>
+            <p>Pide al administrador que restablezca tu contraseña.</p>
           }
           @if (resultMessage()) {
             <p>{{ resultMessage() }}</p>

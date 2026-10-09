@@ -93,7 +93,7 @@ export class AdministrationService {
     return this.http.get<RoleRecord[]>('/api/auth/roles');
   }
 
-  createUser(payload: { s_nombre: string; s_email: string; s_password: string; s_documento: string; s_id_rol: number }): Observable<BackendMessage[][]> {
+  createUser(payload: { s_nombre: string; s_email: string; s_password: string; s_password_confirmation: string; s_documento: string; s_id_rol: number }): Observable<BackendMessage[][]> {
     return this.http.post<BackendMessage[][]>('/api/auth/make/user', payload);
   }
 
