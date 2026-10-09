@@ -38,12 +38,17 @@ describe('AdministrationService', () => {
   });
 
   it('debe enviar la nueva contraseña al endpoint específico', () => {
-    service.changeUserPassword({ s_id_user: 2, s_password: 'nuevaClave8' }).subscribe();
+    const data = {
+      s_id_user: 2,
+      s_password: 'nuevaClave8',
+      s_password_confirmation: 'nuevaClave8',
+    };
+    service.changeUserPassword(data).subscribe();
 
     const request = httpTesting.expectOne('/api/auth/cambiar-contra/user');
 
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ s_id_user: 2, s_password: 'nuevaClave8' });
+    expect(request.request.body).toEqual(data);
     request.flush([[{ mensa: 'Contraseña actualizada correctamente', error: 0, numid: 2 }]]);
   });
 

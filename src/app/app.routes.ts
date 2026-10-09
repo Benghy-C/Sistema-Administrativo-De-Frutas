@@ -34,6 +34,7 @@ export const routes: Routes = [
           ),
       },
       { path: 'caja/envios/nuevo', data: { permission: 'create-venta' }, loadComponent: () => import('./features/cash/new-shipment/new-shipment-page').then((component) => component.NewShipmentPage) },
+      { path: 'caja/envios', data: { permission: 'read-venta' }, loadComponent: () => import('./features/cash/orders/orders-page').then(component => component.OrdersPage) },
       {
         path: 'caja/pedidos',
         data: { permission: 'read-compra' },

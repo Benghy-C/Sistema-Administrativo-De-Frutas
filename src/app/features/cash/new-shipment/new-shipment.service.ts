@@ -1,6 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { catchError, map, Observable, throwError } from 'rxjs';
+import { AuthService } from '../../../core/services/auth.service';
+import { formatShipmentNumber } from '../shipments/shipment-number';
 
 export interface ShipmentPayload {
   id_cliente: number | null;
@@ -21,10 +23,13 @@ export interface ShipmentPayload {
 
 export interface ShipmentResponse {
   codigoVenta?: string;
+  numero_envio?: string;
   error?: number;
   mensa?: string;
   mensaje?: string;
   numid?: number;
+  estado?: number;
+  version?: number;
 }
 
 export interface SaleRequest {
@@ -48,6 +53,16 @@ export interface SaleRequest {
 @Injectable({ providedIn: 'root' })
 export class NewShipmentService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+
+  pendingPayload(): ShipmentPayload | null {
+    return this.readPending()?.payload ?? null;
+  }
+
+  isRetry(payload: ShipmentPayload): boolean {
+    const pending = this.readPending();
+    return !!pending && JSON.stringify(pending.payload) === JSON.stringify(payload);
+  }
 
   createShipment(payload: ShipmentPayload): Observable<ShipmentResponse> {
     const first = payload.detalles[0];
@@ -94,7 +109,14 @@ export class NewShipmentService {
       s_precioB: prices.B,
       s_precioC: prices.C,
     };
-    return this.http.post<ShipmentResponse[][]>('/api/venta/store', request).pipe(
+    const pending = this.readPending();
+    if (pending && !this.isRetry(payload)) {
+      throw new Error('Hay un envío sin confirmar. Reintenta ese envío antes de registrar otro.');
+    }
+    const saved = pending ?? { payload, request };
+    localStorage.setItem(this.pendingKey(), JSON.stringify(saved));
+
+    return this.http.post<ShipmentResponse[][]>('/api/venta/store', saved.request).pipe(
       map((response) => {
         const result = response?.[0]?.[0];
 
@@ -102,8 +124,37 @@ export class NewShipmentService {
           throw new Error('El servicio de envíos devolvió una respuesta inválida.');
         }
 
-        return { ...result, codigoVenta: request.s_codigo };
+        if (Number(result.error) === 0 && (!Number.isInteger(Number(result.numid)) || Number(result.numid) <= 0)) {
+          throw new Error('El servicio no confirmó el identificador del envío.');
+        }
+        localStorage.removeItem(this.pendingKey());
+        return { ...result, codigoVenta: Number(result.error) === 0
+          ? result.numero_envio ?? formatShipmentNumber(Number(result.numid)) : undefined };
+      }),
+      catchError((error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 422) {
+          localStorage.removeItem(this.pendingKey());
+        }
+        return throwError(() => error);
       }),
     );
+  }
+
+  private pendingKey(): string {
+    return `sistema-frutas.envio-pendiente.${this.auth.currentUser()?.id ?? 'sin-sesion'}`;
+  }
+
+  private readPending(): { payload: ShipmentPayload; request: SaleRequest } | null {
+    const raw = localStorage.getItem(this.pendingKey());
+    if (!raw) return null;
+    try {
+      const saved = JSON.parse(raw);
+      if (!saved?.request?.s_codigo || !Array.isArray(saved?.payload?.detalles)) {
+        throw new Error('No se pudo recuperar el envío pendiente.');
+      }
+      return saved;
+    } catch {
+      throw new Error('No se pudo recuperar el envío pendiente. Revisa los envíos antes de volver a guardarlo.');
+    }
   }
 }

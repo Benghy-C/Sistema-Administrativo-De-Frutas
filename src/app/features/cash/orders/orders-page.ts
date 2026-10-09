@@ -10,6 +10,7 @@ import { TableSkeleton } from '../../../core/components/table-skeleton/table-ske
 import { ToastService } from '../../../core/services/toast.service';
 import { Order, OrderDetail, OrderSortField, OrderStatus, SortDirection } from './order.models';
 import { OrderListFilters, OrdersService } from './orders.service';
+import { ShipmentList } from '../shipments/shipment-list';
 
 type StatusFilter = OrderStatus | 'Todos';
 type CashSection = 'orders' | 'shipments';
@@ -19,7 +20,7 @@ interface OrderFilters { startDate: string; endDate: string; status: StatusFilte
 @Component({
   selector: 'app-orders-page',
   standalone: true,
-  imports: [ReactiveFormsModule, SummarySkeleton, TableSkeleton],
+  imports: [ReactiveFormsModule, SummarySkeleton, TableSkeleton, ShipmentList],
   templateUrl: './orders-page.html',
   styleUrl: './orders-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +33,7 @@ export class OrdersPage {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly ordersService = inject(OrdersService);
-  private readonly authService = inject(AuthService);
+  protected readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService);
   private readonly pageSize = 5;
   private detailRequestId = 0;
@@ -200,7 +201,9 @@ export class OrdersPage {
   });
 
   constructor() {
-    this.loadOrders();
+    if (this.router.url.startsWith('/caja/envios')) this.activeSection.set('shipments');
+    if (this.authService.hasPermission('read-compra')) this.loadOrders();
+    else this.ordersLoading.set(false);
   }
 
   protected loadOrders(filters: OrderFilters = this.appliedFilters()): void {
@@ -412,6 +415,7 @@ export class OrdersPage {
   }
 
   protected selectSection(section: CashSection): void {
+    if (!this.authService.hasPermission(section === 'orders' ? 'read-compra' : 'read-venta')) return;
     this.activeSection.set(section);
   }
 

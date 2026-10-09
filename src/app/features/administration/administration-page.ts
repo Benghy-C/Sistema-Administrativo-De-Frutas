@@ -455,7 +455,7 @@ export class AdministrationPage implements OnInit {
     this.passwordChangeMessage.set('');
     this.passwordChangeError.set(false);
     this.administrationService
-      .changeUserPassword({ s_id_user: userId, s_password: this.userForm.controls.password.value })
+      .changeUserPassword({ s_id_user: userId, s_password: this.userForm.controls.password.value, s_password_confirmation: this.userForm.controls.passwordConfirmation.value })
       .pipe(finalize(() => this.passwordChangeLoading.set(false)))
       .subscribe({
         next: (response) => {
@@ -723,7 +723,7 @@ export class AdministrationPage implements OnInit {
     this.userStatusError.set(false);
 
     this.administrationService
-      .changeUserPassword({ s_id_user: user.id, s_password: user.identificador })
+      .changeUserPassword({ s_id_user: user.id, s_password: user.identificador, s_password_confirmation: user.identificador })
       .pipe(finalize(() => this.userStatusUpdating.set(false)))
       .subscribe({
         next: (response: any) => {

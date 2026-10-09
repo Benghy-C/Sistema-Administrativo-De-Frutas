@@ -93,7 +93,7 @@
       <div class="table-container">
         <table>
           <caption class="visually-hidden">Lotes de frutas registrados en cámara de maduración</caption>
-          <thead><tr><th scope="col">Lote</th><th scope="col">Pedido</th><th scope="col">Proveedor</th><th scope="col">Fruta</th><th class="amount-column" scope="col">Cajas</th><th scope="col">Fecha de ingreso</th><th class="actions-column" scope="col">Acciones</th></tr></thead>
+          <thead><tr><th scope="col">Lote</th><th scope="col">Pedido</th><th scope="col">Proveedor</th><th scope="col">Fruta</th><th class="amount-column" scope="col">Cajas disponibles</th><th scope="col">Fecha de ingreso</th><th class="actions-column" scope="col">Acciones</th></tr></thead>
           <tbody>
             @for (lot of visibleLots(); track lot.id) {
               <tr>
@@ -145,7 +145,10 @@
         <div class="lot-detail-content">
           <dl class="lot-detail-summary"><div><dt>Pedido</dt><dd>{{ detail.codigo }}</dd></div><div><dt>Proveedor</dt><dd>{{ lot.proveedor }}</dd></div><div><dt>Fruta</dt><dd>{{ detail.fruta }}</dd></div><div><dt>Fecha de ingreso</dt><dd>{{ formatDate(detail.fecha) }}</dd></div></dl>
           <section class="quality-distribution" aria-labelledby="quality-distribution-title">
-            <header><h3 id="quality-distribution-title">Distribución por categoría</h3><span>Total: {{ formatQuantity(detail.cantidad) }} {{ detail.cantidad === 1 ? 'caja' : 'cajas' }}</span></header>
+            <header><h3 id="quality-distribution-title">Cajas disponibles por calidad</h3><span>Total disponible: {{ formatQuantity(detail.cantidad) }} {{ detail.cantidad === 1 ? 'caja' : 'cajas' }}</span></header>
+            @if (detail.cantidadOriginal !== undefined) {
+              <p class="lot-detail-original">Cantidad inicial del lote: {{ formatQuantity(detail.cantidadOriginal) }} {{ detail.cantidadOriginal === 1 ? 'caja' : 'cajas' }}.</p>
+            }
             <table class="lot-detail-distribution-table">
               <thead><tr><th scope="col">Categoría</th><th scope="col">Cajas</th><th scope="col">Porcentaje</th></tr></thead>
               <tbody>

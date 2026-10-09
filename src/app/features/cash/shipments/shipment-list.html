@@ -1,0 +1,251 @@
+<form class="filters shipment-filters" [formGroup]="filters" (ngSubmit)="load()" aria-label="Filtros de envíos">
+  <label class="filter-field"><span>Código o cliente</span><input type="search" formControlName="buscar" maxlength="100" placeholder="Buscar envío" /></label>
+  <label class="filter-field"><span>Desde</span><input type="date" formControlName="desde" /></label>
+  <label class="filter-field"><span>Hasta</span><input type="date" formControlName="hasta" [min]="filters.controls.desde.value" /></label>
+  <label class="filter-field"><span>Estado</span><select formControlName="estado"><option value="">Todos</option><option value="1">Registrado</option><option value="0">Cancelado</option></select></label>
+  <button class="new-order-button" type="submit" [disabled]="loading()">Filtrar</button>
+  <button class="clear-button" type="button" (click)="clear()">Limpiar</button>
+</form>
+@if (error()) { <p class="shipment-error" role="alert">{{ error() }} <button type="button" (click)="load()">Reintentar</button></p> }
+@if (pending()) {
+  <div class="shipment-pending" role="status"><p>Hay un cambio de envío sin confirmar. Reinténtalo para recuperar el resultado.</p><button class="new-order-button" type="button" (click)="retry()" [disabled]="saving()">{{ saving() ? 'Confirmando…' : 'Reintentar cambio' }}</button></div>
+}
+@if (loading()) {
+  <app-table-skeleton [columns]="7" label="Cargando envíos" />
+} @else if (page(); as page) {
+  <div class="summary-strip shipment-metrics" role="list" aria-label="Resumen de envíos filtrados">
+    <div role="listitem">
+      <span class="summary-icon summary-icon--completed" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 10h3l3 3v4h-6" /><circle cx="7" cy="19" r="1.25" /><circle cx="17" cy="19" r="1.25" /></svg>
+      </span>
+      <span class="summary-copy">
+        <span class="summary-label">Total de envíos</span>
+        <strong class="summary-value">{{ page.resumen.envios }}</strong>
+      </span>
+    </div>
+    <div role="listitem">
+      <span class="summary-icon shipment-metrics__boxes" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9M8 5.25l8 4.5" /></svg>
+      </span>
+      <span class="summary-copy">
+        <span class="summary-label">Cajas de envíos activos</span>
+        <strong class="summary-value">{{ page.resumen.cajas }}</strong>
+      </span>
+    </div>
+    <div role="listitem">
+      <span class="summary-icon summary-icon--completed" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="m8 12 2.6 2.6L16.5 9" /></svg>
+      </span>
+      <span class="summary-copy">
+        <span class="summary-label">Registrados</span>
+        <strong class="summary-value">{{ page.resumen.registrados }}</strong>
+      </span>
+    </div>
+    <div role="listitem">
+      <span class="summary-icon summary-icon--cancelled" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></svg>
+      </span>
+      <span class="summary-copy">
+        <span class="summary-label">Cancelados</span>
+        <strong class="summary-value">{{ page.resumen.cancelados }}</strong>
+      </span>
+    </div>
+  </div>
+  <section class="orders-list" aria-labelledby="shipment-list-title">
+    <header class="list-heading"><div><h2 id="shipment-list-title">Lista de envíos</h2><p>{{ page.total }} {{ page.total === 1 ? 'resultado' : 'resultados' }}</p></div></header>
+    @if (page.data.length) {
+      <div class="table-container"><table>
+        <caption class="visually-hidden">Envíos que coinciden con los filtros</caption>
+        <thead><tr><th scope="col">N.º de envío</th><th scope="col">Fecha</th><th scope="col">Cliente</th><th scope="col">Cajas</th><th scope="col">Total</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>@for (shipment of page.data; track shipment.pk_venta) {
+          <tr><td><strong>{{ shipment.numero_envio ?? shipmentNumber(shipment.pk_venta) }}</strong></td><td>{{ shipment.fecha_registro.slice(0, 10) }}</td><td>{{ shipment.cliente ?? 'Cliente sin registro' }}</td><td>{{ shipment.cant_ven }}</td><td>{{ money(shipment.total_ven) }}</td><td><span class="shipment-state" [class.shipment-state--cancelled]="shipment.estado === 0">{{ shipment.estado === 0 ? 'Cancelado' : 'Registrado' }}</span></td><td><button class="clear-button" type="button" (click)="open(shipment.pk_venta)" [disabled]="saving()">Ver detalle</button></td></tr>
+        }</tbody>
+      </table></div>
+      <nav class="pagination" aria-label="Páginas de envíos" [attr.aria-busy]="loading()">
+        <button
+          type="button"
+          aria-label="Página anterior"
+          [disabled]="loading() || page.current_page === 1"
+          (click)="load(page.current_page - 1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+        </button>
+        @for (number of pageNumbers(); track number) {
+          <button
+            type="button"
+            [class.pagination__page--active]="number === page.current_page"
+            [attr.aria-current]="number === page.current_page ? 'page' : null"
+            [attr.aria-label]="'Página ' + number"
+            [disabled]="loading()"
+            (click)="load(number)"
+          >
+            {{ number }}
+          </button>
+        }
+        <button
+          type="button"
+          aria-label="Página siguiente"
+          [disabled]="loading() || page.current_page === page.last_page"
+          (click)="load(page.current_page + 1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </button>
+      </nav>
+    } @else { <div class="empty-state"><h3>No hay envíos con estos filtros</h3><p>Prueba con otro código, cliente o rango de fechas.</p></div> }
+  </section>
+}
+<dialog
+  #shipmentDetailDialog
+  class="shipment-detail-dialog"
+  aria-labelledby="shipment-detail-title"
+  (cancel)="closeDetail($event)"
+>
+  <header class="shipment-dialog__header">
+    <div>
+      <h2 id="shipment-detail-title">Detalle del envío</h2>
+      @if (detail(); as detail) { <p>{{ detail.venta.numero_envio ?? shipmentNumber(detail.venta.pk_venta) }}</p> }
+    </div>
+    <button class="shipment-dialog__close" type="button" aria-label="Cerrar detalle" autofocus (click)="closeDetail()" [disabled]="saving()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+    </button>
+  </header>
+  <div class="shipment-dialog__body" [attr.aria-busy]="detailLoading() || saving()">
+@if (detailLoading()) { <p class="shipment-note" role="status">Cargando detalle del envío…</p> }
+@if (detailError()) { <p class="shipment-error" role="alert">{{ detailError() }}</p> }
+@if (detail(); as detail) {
+  <section class="shipment-detail">
+    <dl class="shipment-detail__info">
+      <div><dt>Cliente</dt><dd>{{ detail.venta.cliente ?? 'Cliente sin registro' }}</dd></div>
+      <div><dt>Fecha</dt><dd>{{ detail.venta.fecha_registro.slice(0, 10) }}</dd></div>
+      <div><dt>Cajas registradas</dt><dd>{{ detail.venta.cant_ven }}</dd></div>
+      <div><dt>Estado</dt><dd><span class="shipment-state" [class.shipment-state--cancelled]="detail.venta.estado === 0">{{ detail.venta.estado === 0 ? 'Cancelado' : 'Registrado' }}</span></dd></div>
+    </dl>
+    <div class="shipment-overview">
+      <div class="shipment-overview__fruit">
+    @for (row of detail.detalles; track row.pk_ventadeta) {
+      <section class="shipment-fruit" [attr.aria-label]="row.fruta">
+        <div class="shipment-fruit__heading">
+          <h3>{{ row.fruta }}</h3>
+          @if (detail.detalles.length > 1) { <p>Subtotal <strong>{{ money(row.subtotal) }}</strong></p> }
+        </div>
+        <div class="shipment-quality-grid">
+          <div class="shipment-quality shipment-quality--a"><span class="shipment-quality__label">Calidad A</span><strong>{{ row.canta }} {{ row.canta === 1 ? 'caja' : 'cajas' }}</strong><span>{{ money(row.precia) }} por caja</span></div>
+          <div class="shipment-quality shipment-quality--b"><span class="shipment-quality__label">Calidad B</span><strong>{{ row.cantb }} {{ row.cantb === 1 ? 'caja' : 'cajas' }}</strong><span>{{ money(row.precib) }} por caja</span></div>
+          <div class="shipment-quality shipment-quality--c"><span class="shipment-quality__label">Calidad C</span><strong>{{ row.cantc }} {{ row.cantc === 1 ? 'caja' : 'cajas' }}</strong><span>{{ money(row.precic) }} por caja</span></div>
+        </div>
+      </section>
+    }
+      </div>
+      <section class="shipment-financials" aria-labelledby="shipment-financials-title">
+        <h3 id="shipment-financials-title">Resumen del envío</h3>
+        <dl class="shipment-detail__amounts">
+          <div><dt>Subtotal</dt><dd>{{ money(detailSubtotal()) }}</dd></div>
+          <div><dt>Flete</dt><dd>{{ money(detail.venta.cost_flete) }}</dd></div>
+          <div><dt>Estiba</dt><dd>{{ money(detail.venta.cost_estiva) }}</dd></div>
+          <div class="shipment-detail__total"><dt>Total</dt><dd>{{ money(detail.venta.total_ven) }}</dd></div>
+        </dl>
+      </section>
+    </div>
+    @if (detail.trazabilidad) {
+      <div class="table-container shipment-lots">
+        <table>
+          <caption>Lotes de origen y devoluciones</caption>
+          <thead><tr><th scope="col">Lote</th><th scope="col">Calidad</th><th scope="col">Salieron</th><th scope="col">Regresaron</th><th scope="col">Fuera de cámara</th></tr></thead>
+          <tbody>
+            @for (lot of detail.lotes; track lot.id) {
+              <tr>
+                <td>{{ lot.lote }}</td>
+                <td><span class="shipment-lot-quality" [class.shipment-lot-quality--a]="lot.calidad === 'A'" [class.shipment-lot-quality--b]="lot.calidad === 'B'" [class.shipment-lot-quality--c]="lot.calidad === 'C'">{{ lot.calidad }}</span></td>
+                <td>{{ lot.cantidad }}</td><td>{{ lot.devuelta }}</td><td>{{ lot.cantidad - lot.devuelta }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!action()) {
+      <div class="shipment-toolbar shipment-detail-actions">
+        @if (detail.venta.estado === 1) {
+          @if (canEdit()) { <button class="clear-button" type="button" (click)="begin('rectificar')" [disabled]="saving() || pending()">Rectificar envío</button> }
+          @if (canCancel()) { <button class="clear-button shipment-danger" type="button" (click)="begin('cancelar')" [disabled]="saving() || pending()">Cancelar envío</button> }
+        } @else if (canEdit() && returnLots().length) { <button class="clear-button" type="button" (click)="begin('devolver')" [disabled]="saving() || pending()">Registrar devolución</button> }
+      </div>
+      }
+    } @else { <p class="shipment-note shipment-legacy">Este envío no tiene lotes de origen registrados. Puedes consultar sus datos, pero no modificar su inventario desde aquí.</p> }
+    @if (action(); as action) {
+      <form class="shipment-change" [formGroup]="edit" (ngSubmit)="save()">
+        <header class="shipment-change__heading">
+          <h3>{{ action === 'rectificar' ? 'Rectificar envío' : action === 'cancelar' ? 'Cancelar envío' : 'Registrar devolución' }}</h3>
+          <p class="shipment-note">{{ action === 'cancelar' ? 'El envío quedará cancelado. Solo se repondrán las cajas que confirmes que regresaron a cámara.' : action === 'devolver' ? 'Registra las cajas que regresaron físicamente a cámara.' : 'Indica las cantidades que realmente salieron o regresaron a cámara.' }}</p>
+        </header>
+        <fieldset [disabled]="saving() || pending()">
+          @if (action === 'rectificar') {
+            <div class="shipment-edit-grid"><label class="filter-field"><span>Cliente</span><select formControlName="client">@for (client of clients(); track client.id_clie) { <option [value]="client.id_clie">{{ client.nombre_clie }}</option> }</select></label><label class="filter-field"><span>Fecha del envío</span><input type="date" formControlName="date" required /></label><label class="filter-field"><span>Costo de flete (S/)</span><input type="number" min="0" step="0.01" formControlName="freight" required /></label><label class="filter-field"><span>Costo de estiba (S/)</span><input type="number" min="0" step="0.01" formControlName="stowage" required /></label></div>
+            <div class="shipment-quality-edit">@for (quality of qualities; track quality) { <div><strong>Calidad {{ quality }}</strong><label class="filter-field"><span>Cajas</span><input type="number" min="0" max="999999" step="1" [formControlName]="quality" required /></label><label class="filter-field"><span>Precio por caja (S/)</span><input type="number" min="0" step="0.01" [formControlName]="'price' + quality" required /></label></div> }</div>
+            <label class="shipment-check"><input type="checkbox" formControlName="outboundConfirmed" /><span>Las cajas adicionales indicadas ya salieron de cámara.</span></label>
+          }
+          @if (returnLots().length) {
+            <section class="shipment-returns" aria-labelledby="shipment-returns-title">
+              <h4 id="shipment-returns-title">Cajas que regresaron a cámara</h4>
+              <p class="shipment-note">{{ action === 'devolver' ? 'Indica las cajas que regresaron de cada lote. Debe haber al menos una caja devuelta; los demás lotes pueden quedar en cero.' : 'Si no regresaron cajas de un lote, deja su cantidad en cero.' }}</p>
+              <div class="shipment-return-grid">
+                @for (lot of returnLots(); track lot.id) {
+                  <div class="shipment-return-row">
+                    <div class="shipment-return-row__lot">
+                      <span class="shipment-lot-quality" [class.shipment-lot-quality--a]="lot.calidad === 'A'" [class.shipment-lot-quality--b]="lot.calidad === 'B'" [class.shipment-lot-quality--c]="lot.calidad === 'C'">{{ lot.calidad }}</span>
+                      <div><strong>{{ lot.lote }}</strong><small>Calidad {{ lot.calidad }} · Máximo: {{ lot.cantidad - lot.devuelta }} cajas</small></div>
+                    </div>
+                    <label class="filter-field shipment-return-row__quantity">
+                      <span>Cajas devueltas</span>
+                      <input type="number" min="0" [max]="lot.cantidad - lot.devuelta" step="1" [value]="returns()[lot.id] ?? 0" (input)="setReturn(lot.id, $event)" />
+                    </label>
+                  </div>
+                }
+              </div>
+              @if (returnedQuantity() > 0) {
+                <label class="shipment-check"><input type="checkbox" formControlName="returnConfirmed" /><span>Confirmo que las cajas indicadas regresaron físicamente a sus lotes de origen.</span></label>
+              }
+              @if (returnError()) { <p class="shipment-note" role="status">{{ returnError() }}</p> }
+            </section>
+          }
+          <label class="filter-field shipment-change__reason"><span>{{ action === 'cancelar' ? 'Motivo de la cancelación' : action === 'devolver' ? 'Motivo de la devolución' : 'Motivo del cambio' }}</span><textarea formControlName="reason" minlength="3" maxlength="500" rows="3" required></textarea></label>
+        </fieldset>
+        @if (actionError()) { <p class="shipment-error" role="alert">{{ actionError() }}</p> }
+        <footer class="shipment-toolbar shipment-change__footer"><button class="clear-button" type="button" (click)="this.action.set(null)" [disabled]="saving() || pending()">Volver al detalle</button><button class="new-order-button" type="submit" [disabled]="saving() || pending() || !!returnError()">{{ saving() ? 'Guardando…' : action === 'cancelar' ? 'Confirmar cancelación' : action === 'devolver' ? 'Registrar devolución' : 'Guardar cambio' }}</button></footer>
+      </form>
+    }
+    @if (detail.historial.length) {
+      <details class="shipment-history-section">
+        <summary>Historial de cambios <span>{{ detail.historial.length }}</span></summary>
+        <ul class="shipment-history">
+          @for (event of detail.historial; track event.id) {
+            <li><strong>{{ historyAction(event.accion) }}</strong><span>{{ historyDate(event.created_at) }} · Usuario {{ event.usuario_id }}</span>@if (event.motivo) { <p>{{ event.motivo }}</p> }</li>
+          }
+        </ul>
+      </details>
+    }
+  </section>
+}
+  </div>
+  <footer class="shipment-dialog__footer">
+    <div class="shipment-document" [attr.aria-busy]="pdfBusy()">
+      @if (detail()) {
+        <div class="shipment-document__buttons">
+          <button class="clear-button" type="button" (click)="exportPdf()" [disabled]="pdfBusy() || saving() || pending()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" /></svg>
+            {{ pdfBusy() ? 'Preparando PDF…' : 'Ver PDF' }}
+          </button>
+          <button class="clear-button" type="button" (click)="exportPdf(true)" [disabled]="pdfBusy() || saving() || pending()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" /></svg>
+            Descargar PDF
+          </button>
+        </div>
+      }
+      @if (pdfMessage()) { <p role="status">{{ pdfMessage() }}</p> }
+    </div>
+    <button class="clear-button" type="button" (click)="closeDetail()" [disabled]="saving()">Cerrar</button>
+  </footer>
+</dialog>

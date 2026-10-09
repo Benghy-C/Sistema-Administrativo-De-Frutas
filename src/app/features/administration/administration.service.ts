@@ -105,7 +105,7 @@ export class AdministrationService {
     return this.http.post<BackendMessage[][]>('/api/auth/cambiar-estado/user', { s_id_user: id });
   }
 
-  changeUserPassword(payload: { s_id_user: number; s_password: string }): Observable<BackendMessage[][]> {
+  changeUserPassword(payload: { s_id_user: number; s_password: string; s_password_confirmation: string }): Observable<BackendMessage[][]> {
     return this.http.post<BackendMessage[][]>('/api/auth/cambiar-contra/user', payload);
   }
 }

@@ -30,6 +30,7 @@ export interface MaturationLotDetail {
   id: number;
   codigo: string;
   cantidad: number;
+  cantidadOriginal?: number;
   fruta: string;
   tipoA: number;
   tipoB: number;
@@ -70,6 +71,7 @@ interface BackendMaturationLotDetail {
   id?: unknown;
   codigo?: unknown;
   cantidad?: unknown;
+  cantidad_original?: unknown;
   fruta?: unknown;
   tipoa?: unknown;
   tipob?: unknown;
@@ -162,6 +164,7 @@ export class MaturationChamberService {
           codigo: String(lot.codigo ?? '—'),
           cantidad: this.toNumber(lot.cantidad),
           fruta: String(lot.fruta ?? '—'),
+          ...(lot.cantidad_original == null ? {} : { cantidadOriginal: this.toNumber(lot.cantidad_original) }),
           tipoA: this.toNumber(lot.tipoa),
           tipoB: this.toNumber(lot.tipob),
           tipoC: this.toNumber(lot.tipoc),

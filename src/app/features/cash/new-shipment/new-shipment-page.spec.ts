@@ -9,6 +9,8 @@ import { ShipmentPdfService } from './shipment-pdf.service';
 import { vi } from 'vitest';
 
 describe('NewShipmentPage', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
   let pdf: {reserveTab: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; open: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn>};
   async function createPage(loadQualities=true,loadStats=true) {
     pdf={reserveTab:vi.fn(()=>({closed:false})),create:vi.fn(async()=> 'blob:receipt-test'),open:vi.fn(()=>true),close:vi.fn(),release:vi.fn()};
@@ -210,9 +212,9 @@ describe('NewShipmentPage', () => {
       s_flete:0,s_estiva:0,s_fecha:component.today,s_id_fru:1,s_subtotal:80,
       s_cantA:5,s_cantB:2,s_cantC:0,s_precioA:12,s_precioB:10,s_precioC:0,
     });
-    request.flush([[{error:0,mensa:'Venta registrada correctamente'}]]);
+    request.flush([[{error:0,numid:1,mensa:'Venta registrada correctamente'}]]);
     expect(component.items()).toEqual([]);
-    expect(pdf.create).toHaveBeenCalledWith(expect.objectContaining({code:request.request.body.s_codigo,client:'Cliente de prueba',items:expect.arrayContaining([expect.objectContaining({category:'A',quantity:5})])}));
+    expect(pdf.create).toHaveBeenCalledWith(expect.objectContaining({code:'ENV-000001',client:'Cliente de prueba',items:expect.arrayContaining([expect.objectContaining({category:'A',quantity:5})])}));
     await vi.waitFor(()=>expect(pdf.open).toHaveBeenCalledWith('blob:receipt-test',expect.anything()));
     expect(component.saving()).toBe(false);
     fixture.detectChanges();
@@ -244,7 +246,7 @@ describe('NewShipmentPage', () => {
     const request=http.expectOne('/api/venta/store');
     expect(request.request.body.s_flete).toBe(0);
     expect(request.request.body.s_estiva).toBe(0);
-    request.flush([[{error:0}]]);
+    request.flush([[{error:0,numid:1}]]);
     http.expectOne('/api/camara/index').flush([[]]);
     http.expectOne('/api/camara/cantidades').flush([[{}]]);
     fixture.detectChanges();
@@ -340,7 +342,7 @@ describe('NewShipmentPage', () => {
     component.items.set([{id:1,fruitId:1,fruit:'Plátano',category:'A',quantity:1,unitPrice:12}]);
     component.save();
     http.expectOne('/api/camara/index').flush([[{id:1,fruta:'Plátano',tipoa:8,tipob:12,tipoc:0}]]);
-    http.expectOne('/api/venta/store').flush([[{error:0}]]);
+    http.expectOne('/api/venta/store').flush([[{error:0,numid:1}]]);
     http.expectOne('/api/camara/index').flush([[]]);
     http.expectOne('/api/camara/cantidades').flush([[{}]]);
     await vi.waitFor(()=>expect(component.pdfState()).toBe('error'));

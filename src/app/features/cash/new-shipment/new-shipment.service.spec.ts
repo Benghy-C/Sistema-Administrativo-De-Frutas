@@ -2,11 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NewShipmentService, ShipmentPayload } from './new-shipment.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 describe('NewShipmentService', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
   function setup() {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { currentUser: () => ({ id: 1 }) } }],
     });
     return {
       service: TestBed.inject(NewShipmentService),
@@ -58,5 +62,34 @@ describe('NewShipmentService', () => {
     expect(() => service.createShipment(value)).toThrow('una sola fruta');
     http.expectNone('/api/venta/store');
     http.verify();
+  });
+  it('reutiliza el código tras perder la respuesta y lo libera después de confirmar', () => {
+    const { service, http } = setup();
+    service.createShipment(payload()).subscribe({ error: () => undefined });
+    const first = http.expectOne('/api/venta/store');
+    const code = first.request.body.s_codigo;
+    first.error(new ProgressEvent('error'));
+    expect(service.isRetry(payload())).toBe(true);
+    service.createShipment(payload()).subscribe();
+    const retry = http.expectOne('/api/venta/store');
+    expect(retry.request.body.s_codigo).toBe(code);
+    retry.flush([[{ error: 0, numid: 12 }]]);
+    expect(service.pendingPayload()).toBeNull();
+    service.createShipment(payload()).subscribe();
+    const next = http.expectOne('/api/venta/store');
+    expect(next.request.body.s_codigo).not.toBe(code);
+    next.flush([[{ error: 0, numid: 13 }]]);
+    http.verify();
+  });
+  it('conserva la solicitud entre instancias y bloquea cambios mientras no se confirma', () => {
+    const { service, http } = setup();
+    service.createShipment(payload()).subscribe({ error: () => undefined });
+    http.expectOne('/api/venta/store').flush({}, { status: 500, statusText: 'Error' });
+    TestBed.resetTestingModule();
+    const restored = setup();
+    expect(restored.service.pendingPayload()).toEqual(payload());
+    expect(() => restored.service.createShipment({ ...payload(), costo_flete: 1, total: 25 }))
+      .toThrow('sin confirmar');
+    restored.http.verify();
   });
 });

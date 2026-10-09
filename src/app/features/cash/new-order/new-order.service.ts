@@ -63,7 +63,7 @@ export class NewOrderService {
     return response.pipe(
       map((response) => ({
         providers: response.providers.filter((provider) => provider.estado === 1),
-        fruits: response.fruits.filter((fruit) => this.normalizeFruitName(fruit.descripcion) === 'platano'),
+        fruits: response.fruits,
         order: this.orders.mapDetail(response),
       })),
     );
@@ -77,11 +77,7 @@ export class NewOrderService {
 
   listOrderFruits(): Observable<OrderFruit[]> {
     return this.http.post<OrderFruit[][]>('/api/fruta/listar', {}).pipe(
-      map((response) =>
-        (response[0] ?? []).filter(
-          (fruit) => this.normalizeFruitName(fruit.descripcion) === 'platano',
-        ),
-      ),
+      map((response) => response[0] ?? []),
     );
   }
 

@@ -56,7 +56,7 @@ describe('MaturationChamberPageComponent', () => {
     request.flush([[{ id: 1, codigo: 'C-260820-001', cantidad: 12, fruta: 'Plátano', tipoa: 8, tipob: 3, tipoc: 1, fecha: '2026-08-20 10:30:00' }]]);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.lot-detail-dialog')?.textContent).toContain('Distribución por categoría');
+    expect(fixture.nativeElement.querySelector('.lot-detail-dialog')?.textContent).toContain('Cajas disponibles por calidad');
     expect(fixture.nativeElement.querySelector('.lot-detail-dialog')?.textContent).toContain('Plátano');
   });
 

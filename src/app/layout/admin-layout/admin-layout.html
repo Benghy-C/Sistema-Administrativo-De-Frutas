@@ -17,10 +17,10 @@
     </div>
 
     <nav #navigation id="main-navigation" class="navigation">
-      @if (authService.hasPermission('read-compra')) {
+      @if (authService.hasPermission('read-compra') || authService.hasPermission('read-venta')) {
       <a
         class="nav-item"
-        routerLink="/caja"
+        [routerLink]="authService.hasPermission('read-compra') ? '/caja' : '/caja/envios'"
         routerLinkActive="nav-item--active"
         [routerLinkActiveOptions]="{ exact: false }"
         (click)="closeMenu()"

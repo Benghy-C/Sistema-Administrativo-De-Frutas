@@ -3,9 +3,12 @@ export interface ShipmentReceipt {
   client: string;
   date: string;
   generatedAt: string;
-  items: { fruit: string; category: string; quantity: number; unitPrice: number }[];
+  items: { fruit: string; category: string; quantity: number; unitPrice: number | null }[];
   freight: number;
   stowage: number;
+  status?: string;
+  subtotal?: number;
+  total?: number;
 }
 
 /** Text remains selectable; rows wrap and continue on A4 pages. */
@@ -28,7 +31,7 @@ export async function createShipmentPdf(receipt: ShipmentReceipt): Promise<Array
   const date = /^\d{4}-\d{2}-\d{2}$/.test(receipt.date)
     ? receipt.date.split('-').reverse().join('/')
     : receipt.date;
-  const subtotal = receipt.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+  const subtotal = receipt.subtotal ?? receipt.items.reduce((sum, item) => sum + item.quantity * (item.unitPrice ?? 0), 0);
   const boxes = receipt.items.reduce((sum, item) => sum + item.quantity, 0);
   let y = 0;
   doc.setProperties({
@@ -44,7 +47,7 @@ export async function createShipmentPdf(receipt: ShipmentReceipt): Promise<Array
     doc.setTextColor(ink).setFontSize(18);
     doc.text(continued ? 'Resumen de envío (continuación)' : 'Resumen de envío', 18, 56);
     doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(muted);
-    const codeLines = doc.splitTextToSize(`Referencia de venta: ${text(receipt.code)}`, 174) as string[];
+    const codeLines = doc.splitTextToSize(`N.º de envío: ${text(receipt.code)}`, 174) as string[];
     doc.text(codeLines, 18, 64);
     y = 75 + (codeLines.length - 1) * 4;
   }
@@ -82,6 +85,10 @@ export async function createShipmentPdf(receipt: ShipmentReceipt): Promise<Array
     .setTextColor(muted)
     .text(`Fecha de envío: ${text(date)}`, 18, y);
   y += 12;
+  if (receipt.status) {
+    doc.text(`Estado: ${text(receipt.status)}`, 18, y);
+    y += 7;
+  }
   tableHeading();
   for (const item of receipt.items) {
     doc.setFont('helvetica', 'normal').setFontSize(10);
@@ -108,8 +115,8 @@ export async function createShipmentPdf(receipt: ShipmentReceipt): Promise<Array
       if (offset === 0) {
         doc.text(text(item.category), 94, y + 8, { align: 'center' });
         doc.text(String(item.quantity), 124, y + 8, { align: 'right' });
-        doc.text(money(item.unitPrice), 157, y + 8, { align: 'right' });
-        doc.text(money(item.quantity * item.unitPrice), 189, y + 8, { align: 'right' });
+        doc.text(item.unitPrice === null ? 'Sin registro' : money(item.unitPrice), 157, y + 8, { align: 'right' });
+        doc.text(item.unitPrice === null ? 'Sin registro' : money(item.quantity * item.unitPrice), 189, y + 8, { align: 'right' });
       }
       y += height;
       doc.setDrawColor('#d2d9ce').setLineWidth(0.2).line(18, y, 192, y);
@@ -133,7 +140,7 @@ export async function createShipmentPdf(receipt: ShipmentReceipt): Promise<Array
   doc.setFillColor('#f5eae6').roundedRect(115, y - 2, 77, 16, 2, 2, 'F');
   doc.setFont('helvetica', 'bold').setFontSize(12).setTextColor(terracotta);
   doc.text('TOTAL', 120, y + 8);
-  doc.text(money(subtotal + receipt.freight + receipt.stowage), 187, y + 8, { align: 'right' });
+  doc.text(money(receipt.total ?? subtotal + receipt.freight + receipt.stowage), 187, y + 8, { align: 'right' });
   const generated = new Intl.DateTimeFormat('es-PE', {
     dateStyle: 'short',
     timeStyle: 'short',

@@ -26,6 +26,7 @@
       [attr.aria-selected]="activeSection() === 'orders'"
       aria-controls="orders-panel"
       (click)="selectSection('orders')"
+      [disabled]="!authService.hasPermission('read-compra')"
     >
       Pedidos
     </button>
@@ -38,6 +39,7 @@
       [attr.aria-selected]="activeSection() === 'shipments'"
       aria-controls="shipments-panel"
       (click)="selectSection('shipments')"
+      [disabled]="!authService.hasPermission('read-venta')"
     >
       Envíos
     </button>
@@ -297,36 +299,7 @@
   </div>
   } @else {
     <div id="shipments-panel" class="shipments-panel" role="tabpanel" aria-labelledby="shipments-tab">
-      <form class="filters" aria-label="Filtros de envíos">
-        <label class="filter-field filter-field--search">
-          <span>Buscar</span>
-          <span class="control-shell">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
-            <input type="search" placeholder="Código o cliente" disabled />
-          </span>
-        </label>
-        <label class="filter-field"><span>Fecha de envío</span><input type="date" disabled /></label>
-        <label class="filter-field"><span>Estado</span><span class="select-shell"><select disabled><option>Todos</option></select><svg viewBox="0 0 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></span></label>
-        <button class="clear-button" type="button" disabled>Limpiar filtros</button>
-      </form>
-      <div class="summary-strip summary-strip--shipments" role="list" aria-label="Resumen de envíos">
-        <div role="listitem"><span class="summary-icon summary-icon--shipments" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 6.5h10v10h-10zM13.5 9.5h3l3 3v4h-6" /><circle cx="8" cy="18.5" r="1.25" /><circle cx="17" cy="18.5" r="1.25" /></svg></span><span class="summary-copy"><span class="summary-label">Total de envíos</span><strong class="summary-value summary-value--shipments">0</strong></span></div>
-        <div role="listitem"><span class="summary-icon summary-icon--boxes" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4-8-4Z" /><path d="M4 7v10l8 4 8-4V7M12 11v10" /></svg></span><span class="summary-copy"><span class="summary-label">Cajas enviadas</span><strong class="summary-value summary-value--boxes">0</strong></span></div>
-        <div role="listitem"><span class="summary-icon summary-icon--completed" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="m8 12 2.6 2.6L16.5 9" /></svg></span><span class="summary-copy"><span class="summary-label">Completados</span><strong class="summary-value summary-value--shipments-completed">0</strong></span></div>
-        <div role="listitem"><span class="summary-icon summary-icon--cancelled" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></svg></span><span class="summary-copy"><span class="summary-label">Cancelados</span><strong class="summary-value summary-value--shipments-cancelled">0</strong></span></div>
-      </div>
-
-      <section class="orders-list" aria-labelledby="shipments-list-title">
-        <header class="list-heading"><div><h2 id="shipments-list-title">Lista de envíos</h2><p>Sin registros disponibles</p></div></header>
-        <div class="shipment-table-placeholder">
-          <table>
-            <caption class="visually-hidden">Estructura del listado de envíos</caption>
-            <colgroup><col class="shipment-column--code" /><col class="shipment-column--date" /><col class="shipment-column--client" /><col class="shipment-column--boxes" /><col class="shipment-column--status" /><col class="shipment-column--actions" /></colgroup>
-            <thead><tr><th scope="col">N.º de envío</th><th scope="col">Fecha de envío</th><th scope="col">Cliente</th><th class="amount-column" scope="col">Total de cajas</th><th scope="col">Estado</th><th class="actions-column" scope="col">Acciones</th></tr></thead>
-          </table>
-          <div class="empty-state shipment-empty-state" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h10v10h-10zM13.5 9.5h3l3 3v4h-6" /><circle cx="8" cy="18.5" r="1.25" /><circle cx="17" cy="18.5" r="1.25" /></svg><h3>No hay envíos registrados</h3><p>Los envíos registrados aparecerán aquí.</p></div>
-        </div>
-      </section>
+      <app-shipment-list />
     </div>
   }
 </section>

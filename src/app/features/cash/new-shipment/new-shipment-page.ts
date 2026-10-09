@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, ViewChild, 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { EMPTY, Subject, finalize, switchMap, takeUntil, tap } from 'rxjs';
+import { EMPTY, Observable, Subject, finalize, of, switchMap, takeUntil, tap } from 'rxjs';
 
 import { NewOrderService, OrderFruit } from '../new-order/new-order.service';
 import { AdministrationService, ClientRecord } from '../../administration/administration.service';
@@ -47,7 +47,28 @@ export class NewShipmentPage {
   protected readonly totalBoxes=computed(()=>this.items().reduce((total,item)=>total+item.quantity,0));
   protected readonly subtotal=computed(()=>this.items().reduce((total,item)=>total+item.quantity*item.unitPrice,0));
   protected readonly total=computed(()=>this.subtotal()+this.freightAmount()+this.stowageAmount());
-  constructor() { this.loadFruits(); this.loadClients(); this.loadStock(); this.loadStockStats(); this.destroyRef.onDestroy(()=>{if(this.receiptUrl)this.shipmentPdf.release(this.receiptUrl);}); }
+  constructor() {
+    this.loadFruits(); this.loadClients(); this.loadStock(); this.loadStockStats();
+    this.restorePendingShipment();
+    this.destroyRef.onDestroy(()=>{if(this.receiptUrl)this.shipmentPdf.release(this.receiptUrl);});
+  }
+  private restorePendingShipment():void {
+    try {
+      const payload=this.newShipmentService.pendingPayload();
+      if(!payload)return;
+      this.form.patchValue({client:String(payload.id_cliente),date:payload.fecha_envio,
+        freight:payload.costo_flete.toFixed(2),stowage:payload.costo_estiba.toFixed(2)});
+      this.freightAmount.set(payload.costo_flete);
+      this.stowageAmount.set(payload.costo_estiba);
+      this.items.set(payload.detalles.map(item=>({id:++this.nextItemId,
+        fruitId:item.id_fruta,fruit:'',category:item.categoria,
+        quantity:item.cantidad_cajas,unitPrice:item.precio_por_caja})));
+      this.rowPriceInputs.set(Object.fromEntries(this.items().map(item=>[item.id,item.unitPrice.toFixed(2)])));
+      this.toastService.info('Hay un envío sin confirmar. Pulsa Guardar envío para recuperar su resultado.');
+    } catch(error) {
+      this.toastService.error(error instanceof Error?error.message:'No se pudo recuperar el envío pendiente.');
+    }
+  }
   protected loadStockStats():void {
     this.stockStatsLoading.set(true);
     this.stockStatsError.set(false);
@@ -56,7 +77,7 @@ export class NewShipmentPage {
       error:()=>{ this.stockStats.set(null); this.stockStatsError.set(true); this.stockStatsLoading.set(false); },
     });
   }
-  protected loadFruits():void { this.fruitsLoading.set(true); this.fruitsLoadError.set(false); this.newOrderService.listOrderFruits().pipe(finalize(()=>this.fruitsLoading.set(false))).subscribe({next:(fruits)=>this.fruits.set(fruits),error:()=>{this.fruits.set([]); this.fruitsLoadError.set(true);}}); }
+  protected loadFruits():void { this.fruitsLoading.set(true); this.fruitsLoadError.set(false); this.newOrderService.listOrderFruits().pipe(finalize(()=>this.fruitsLoading.set(false))).subscribe({next:(fruits)=>{this.fruits.set(fruits);this.items.update(items=>items.map(item=>({...item,fruit:fruits.find(fruit=>fruit.id===item.fruitId)?.descripcion??item.fruit})));},error:()=>{this.fruits.set([]); this.fruitsLoadError.set(true);}}); }
   protected loadClients():void { this.clientsLoading.set(true); this.clientsLoadError.set(false); this.administrationService.listClients().pipe(finalize(()=>this.clientsLoading.set(false))).subscribe({next:(response)=>this.clients.set(response?.[0]??[]),error:()=>{this.clients.set([]);this.clientsLoadError.set(true);}}); }
   protected loadStock():void {
     this.stockReload.next();
@@ -164,16 +185,16 @@ export class NewShipmentPage {
       return;
     }
     this.errors.set({});
-    // Reserve synchronously during the click; browsers block tabs opened after HTTP awaits.
     const receiptTab=this.shipmentPdf.reserveTab();
     let receiptHandedOff=false;
     const receiptItems=this.items().map(item=>({...item}));
-    const receiptClient=this.clients().find(client=>Number(client.id_clie)===payload.id_cliente)!.nombre_clie;
+    const receiptClient=this.clients().find(client=>Number(client.id_clie)===payload.id_cliente)?.nombre_clie??`Cliente ${payload.id_cliente}`;
     this.saving.set(true);
     this.verifyingStock.set(true);
     this.stockReload.next();
-    this.maturationChamberService.getStockLots().pipe(
-      tap(lots=>this.setStock(lots)),
+    const stock:Observable<MaturationStockLot[]|null>=this.newShipmentService.isRetry(payload)?of(null):this.maturationChamberService.getStockLots();
+    stock.pipe(
+      tap(lots=>{if(lots)this.setStock(lots);}),
       switchMap(()=>{
         const freshErrors=this.validateForSave(value,payload);
         if(Object.keys(freshErrors).length){this.setErrors(freshErrors);return EMPTY;}
@@ -186,6 +207,12 @@ export class NewShipmentPage {
       next:(response)=>{
         if (response.error !== undefined && Number(response.error)!==0) {
           this.toastService.error(String(response.mensa??response.mensaje??'No se pudo guardar el envío.'));
+          this.loadStock();this.loadStockStats();
+          return;
+        }
+        if(response.estado===0||(response.version??1)>1){
+          this.items.set([]);this.rowPriceInputs.set({});this.quantityMessages.set({});
+          this.toastService.info('Este envío ya estaba registrado y tuvo cambios. Consulta su detalle en Envíos.');
           this.loadStock();this.loadStockStats();
           return;
         }
@@ -251,17 +278,18 @@ export class NewShipmentPage {
   private formatAmount(value:number):string{return value>0?value.toFixed(2):'';}
   private validateForSave(value:{client:string;date:string;freight:string;stowage:string;fruit:string;category:string;price:string},payload:ShipmentPayload):Partial<Record<ShipmentField,string>> {
     const errors:Partial<Record<ShipmentField,string>>={};
-    if (!payload.id_cliente || !this.clients().some(client=>Number(client.id_clie)===payload.id_cliente)) errors.client=this.clientsLoadError()?'No se pudieron cargar los clientes. Reintenta la consulta.':this.clients().length?'Selecciona un cliente.':'No hay clientes disponibles para registrar un envío.';
+    if (!payload.id_cliente || (!this.newShipmentService.isRetry(payload)&&!this.clients().some(client=>Number(client.id_clie)===payload.id_cliente))) errors.client=this.clientsLoadError()?'No se pudieron cargar los clientes. Reintenta la consulta.':this.clients().length?'Selecciona un cliente.':'No hay clientes disponibles para registrar un envío.';
     if (!value.date) errors.date='Selecciona la fecha de envío.';
     if (!payload.detalles.length) errors.items='Agrega al menos una fruta al envío.';
     if(value.date>this.today)errors.date='La fecha de envío no puede ser futura.';
     if(!Number.isFinite(Number(value.freight))||Number(value.freight)<0)errors.freight='Ingresa un costo de flete válido.';
     if(!Number.isFinite(Number(value.stowage))||Number(value.stowage)<0)errors.stowage='Ingresa un costo de estiba válido.';
     if(new Set(payload.detalles.map(item=>item.id_fruta)).size>1)errors.items='Registra una sola fruta por envío.';
+    const retry=this.newShipmentService.isRetry(payload);
     for(const item of this.items()){
       const max=this.maxQuantity(item);
-      if(max===null)errors.items='No se pudo verificar el stock de la fruta. Reintenta la consulta de Cámara.';
-      else if(!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>max)errors.items=`Stock insuficiente para ${item.fruit}, calidad ${item.category}. Disponible: ${max} cajas para esta fila. Ajusta la cantidad.`;
+      if(!retry&&max===null)errors.items='No se pudo verificar el stock de la fruta. Reintenta la consulta de Cámara.';
+      else if(!Number.isInteger(item.quantity)||item.quantity<1||(!retry&&max!==null&&item.quantity>max))errors.items=`Stock insuficiente para ${item.fruit}, calidad ${item.category}. Disponible: ${max} cajas para esta fila. Ajusta la cantidad.`;
       const price=Number(this.rowPriceInput(item.id,item.unitPrice));
       if(!Number.isFinite(price)||price<=0)errors.items='Todas las calidades seleccionadas deben tener un precio mayor que cero.';
     }
