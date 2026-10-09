@@ -2107,3 +2107,62 @@ app-new-shipment-page .shipment-success-dialog button:focus-visible { outline: 3
 
 html:has(.shipment-success-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .main-content:has(.shipment-success-dialog[open]) { overflow-y: hidden; }
+
+app-maturation-chamber-page {
+  .camera-tabs {
+    display: flex;
+    gap: .25rem;
+    border-bottom: 1px solid var(--border-default);
+    margin-bottom: 1.25rem;
+  }
+  .camera-tabs button {
+    min-height: 2.75rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: .65rem 1rem;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: .875rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .camera-tabs button.is-active {
+    border-bottom-color: var(--brand-terracotta);
+    color: var(--brand-terracotta);
+  }
+  .camera-tabs button:focus-visible {
+    outline: 2px solid var(--brand-green);
+    outline-offset: -4px;
+  }
+  .camera-success {
+    color: var(--green-deep);
+    line-height: 1.5;
+    margin: 0 0 1.5rem;
+  }
+  .lot-detail-dialog > footer {
+    gap: .75rem;
+    flex-wrap: wrap;
+  }
+  .lot-detail-dialog > footer .camera-loss-button {
+    background: var(--brand-terracotta);
+    color: white;
+    border-color: var(--brand-terracotta);
+  }
+  .lot-detail-dialog.lot-detail-dialog--loss {
+    width: min(48rem, calc(100vw - 2rem));
+    padding: 0;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+  }
+  .lot-detail-dialog--loss > header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 1.5rem 2rem;
+    background: var(--surface-panel);
+  }
+  @media (max-width: 48rem) {
+    .lot-detail-dialog--loss > header { padding: 1.25rem; }
+  }
+}

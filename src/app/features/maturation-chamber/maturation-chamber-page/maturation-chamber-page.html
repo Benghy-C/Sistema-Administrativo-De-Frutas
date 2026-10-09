@@ -6,6 +6,15 @@
     </div>
   </header>
 
+  <div class="camera-tabs" role="tablist" aria-label="Secciones de Cámara" (keydown)="handleTabKey($event)">
+    <button id="camera-lots-tab" type="button" role="tab" aria-controls="camera-lots-panel" [attr.aria-selected]="activeSection() === 'lots'" [attr.tabindex]="activeSection() === 'lots' ? 0 : -1" [class.is-active]="activeSection() === 'lots'" (click)="selectSection('lots')">Lotes</button>
+    <button id="camera-losses-tab" type="button" role="tab" aria-controls="camera-losses-panel" [attr.aria-selected]="activeSection() === 'losses'" [attr.tabindex]="activeSection() === 'losses' ? 0 : -1" [class.is-active]="activeSection() === 'losses'" (click)="selectSection('losses')">Pérdidas</button>
+  </div>
+  @if (activeSection() === 'losses') {
+    <div id="camera-losses-panel" role="tabpanel" aria-labelledby="camera-losses-tab"><app-loss-list (stockChanged)="retryLots()" /></div>
+  } @else {
+  <div id="camera-lots-panel" role="tabpanel" aria-labelledby="camera-lots-tab">
+
   <form class="filters" aria-label="Filtros de lotes" (submit)="$event.preventDefault()">
     <label class="filter-field filter-field--search">
       <span>Buscar</span>
@@ -131,18 +140,24 @@
       </div>
     }
   </section>
+  </div>
+  }
 </section>
 
 @if (selectedLot(); as lot) {
   <div class="lot-detail-dialog-backdrop" (click)="closeLotDetail()">
-    <section #lotDetailDialog class="lot-detail-dialog detail-view-dialog" role="dialog" aria-modal="true" aria-labelledby="lot-detail-title" (keydown)="handleLotDetailKeydown($event)" (click)="$event.stopPropagation()">
-      <header><div><p>Detalle de lote</p><h2 id="lot-detail-title">{{ formatLotCode(lot.id) }}</h2></div><button data-detail-close type="button" (click)="closeLotDetail()" aria-label="Cerrar detalle">×</button></header>
+    <section #lotDetailDialog class="lot-detail-dialog detail-view-dialog" [class.lot-detail-dialog--loss]="registeringLoss()" role="dialog" aria-modal="true" aria-labelledby="lot-detail-title" (keydown)="handleLotDetailKeydown($event)" (click)="$event.stopPropagation()">
+      <header><div><h2 id="lot-detail-title">{{ registeringLoss() ? 'Registrar pérdida' : formatLotCode(lot.id) }}</h2></div><button data-detail-close type="button" (click)="closeLotDetail()" [disabled]="lossBusy()" aria-label="Cerrar detalle">×</button></header>
       @if (detailLoading()) {
         <p class="lot-detail-dialog__state">Cargando detalle del lote…</p>
       } @else if (detailLoadError()) {
         <p class="lot-detail-dialog__state">No se pudo cargar el detalle del lote.</p>
       } @else if (lotDetail(); as detail) {
+        @if (registeringLoss()) {
+          <app-loss-register [lot]="lot" [detail]="detail" (saved)="lossSaved()" (back)="backFromLoss()" (busyChange)="lossBusy.set($event)" />
+        } @else {
         <div class="lot-detail-content">
+          @if (lossSuccess()) { <p class="camera-success" role="status">{{ lossSuccess() }}</p> }
           <dl class="lot-detail-summary"><div><dt>Pedido</dt><dd>{{ detail.codigo }}</dd></div><div><dt>Proveedor</dt><dd>{{ lot.proveedor }}</dd></div><div><dt>Fruta</dt><dd>{{ detail.fruta }}</dd></div><div><dt>Fecha de ingreso</dt><dd>{{ formatDate(detail.fecha) }}</dd></div></dl>
           <section class="quality-distribution" aria-labelledby="quality-distribution-title">
             <header><h3 id="quality-distribution-title">Cajas disponibles por calidad</h3><span>Total disponible: {{ formatQuantity(detail.cantidad) }} {{ detail.cantidad === 1 ? 'caja' : 'cajas' }}</span></header>
@@ -159,8 +174,16 @@
             </table>
           </section>
         </div>
+        }
       }
-      <footer><button data-detail-dismiss type="button" (click)="closeLotDetail()">Cerrar</button></footer>
+      @if (!registeringLoss()) {
+        <footer>
+          @if (canRegisterLoss && lotDetail()?.camaraId && lotDetail()!.cantidad > 0 && !detailLoading() && !detailLoadError()) {
+            <button class="camera-loss-button" type="button" (click)="beginLoss()">Registrar pérdida</button>
+          }
+          <button data-detail-dismiss type="button" (click)="closeLotDetail()">Cerrar</button>
+        </footer>
+      }
     </section>
   </div>
 }

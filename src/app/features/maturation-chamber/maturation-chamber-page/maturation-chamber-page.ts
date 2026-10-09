@@ -3,6 +3,9 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { AuthService } from '../../../core/services/auth.service';
+import { LossList } from '../losses/loss-list';
+import { LossRegister } from '../losses/loss-register';
 
 import {
   MaturationChamberService,
@@ -15,7 +18,7 @@ import {
 @Component({
   selector: 'app-maturation-chamber-page',
   standalone: true,
-  imports: [FormsModule, LoadingLayout],
+  imports: [FormsModule, LoadingLayout, LossList, LossRegister],
   templateUrl: './maturation-chamber-page.html',
   styleUrl: './maturation-chamber-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +28,12 @@ export class MaturationChamberPageComponent {
 
   private readonly maturationService = inject(MaturationChamberService);
   private readonly document = inject(DOCUMENT);
+  private readonly auth = inject(AuthService);
+  protected readonly canRegisterLoss = this.auth.isAdmin();
+  protected readonly activeSection = signal<'lots' | 'losses'>('lots');
+  protected readonly registeringLoss = signal(false);
+  protected readonly lossBusy = signal(false);
+  protected readonly lossSuccess = signal('');
   private readonly pageSize = 5;
   private lotDetailTrigger: HTMLElement | null = null;
 
@@ -190,6 +199,8 @@ export class MaturationChamberPageComponent {
     if (this.detailLoading()) return;
 
     this.lotDetailTrigger = trigger instanceof HTMLElement ? trigger : null;
+    this.registeringLoss.set(false);
+    this.lossSuccess.set('');
     this.selectedLot.set(lot);
     this.lotDetail.set(null);
     this.detailLoadError.set(false);
@@ -205,6 +216,8 @@ export class MaturationChamberPageComponent {
   }
 
   protected closeLotDetail(): void {
+    if (this.lossBusy()) return;
+    this.registeringLoss.set(false);
     this.selectedLot.set(null);
     this.lotDetail.set(null);
     this.detailLoadError.set(false);
@@ -241,6 +254,50 @@ export class MaturationChamberPageComponent {
   protected retryLots(): void {
     this.loadLots();
     this.loadStats();
+  }
+
+  protected selectSection(section: 'lots' | 'losses'): void {
+    if (this.activeSection() === section) return;
+    this.activeSection.set(section);
+    if (section === 'lots') this.retryLots();
+  }
+
+  protected beginLoss(): void {
+    this.registeringLoss.set(true);
+    setTimeout(() => this.lotDetailDialog?.nativeElement
+      .querySelector<HTMLInputElement>('app-loss-register input[type="radio"]')?.focus());
+  }
+
+  protected backFromLoss(): void {
+    this.registeringLoss.set(false);
+    setTimeout(() => this.focusLotDetailDialog());
+  }
+
+  protected handleTabKey(event: KeyboardEvent): void {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const section = event.key === 'Home' ? 'lots' : event.key === 'End' ? 'losses'
+      : this.activeSection() === 'lots' ? 'losses' : 'lots';
+    this.selectSection(section);
+    this.document.getElementById(`camera-${section}-tab`)?.focus();
+  }
+
+  protected lossSaved(): void {
+    this.lossBusy.set(false);
+    this.registeringLoss.set(false);
+    this.lossSuccess.set('Pérdida registrada. Las existencias se actualizaron.');
+    this.retryLots();
+    const lot = this.selectedLot();
+    if (lot) {
+      this.detailLoading.set(true);
+      this.maturationService.getLotDetail(lot.id)
+        .pipe(finalize(() => this.detailLoading.set(false)))
+        .subscribe({
+          next: detail => this.lotDetail.set(detail),
+          error: () => this.detailLoadError.set(true),
+        });
+    }
+    setTimeout(() => this.focusLotDetailDialog());
   }
 
   protected formatDate(value: string): string {

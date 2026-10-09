@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { AuthService } from '../../../core/services/auth.service';
 
 import { MaturationChamberPageComponent } from './maturation-chamber-page';
 
@@ -10,7 +11,9 @@ describe('MaturationChamberPageComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MaturationChamberPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { isAdmin: () => true, currentUser: () => ({ id: 1 }) } },
+      ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -58,6 +61,45 @@ describe('MaturationChamberPageComponent', () => {
 
     expect(fixture.nativeElement.querySelector('.lot-detail-dialog')?.textContent).toContain('Cajas disponibles por calidad');
     expect(fixture.nativeElement.querySelector('.lot-detail-dialog')?.textContent).toContain('Plátano');
+  });
+
+  it('registra una pérdida desde el lote y vuelve a consultar tabla, detalle y totales', () => {
+    localStorage.clear();
+    const fixture = createPage();
+    const component = fixture.componentInstance as any;
+    fixture.nativeElement.querySelector('.actions-cell .order-action').click();
+    http.expectOne('/api/camara/one-lote').flush([[{
+      id: 1, camara_id: 9, codigo: 'C-260820-001', cantidad: 12,
+      fruta: 'Plátano', tipoa: 8, tipob: 3, tipoc: 1, fecha: '2026-08-20',
+    }]]);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.camera-loss-button').click();
+    fixture.detectChanges();
+    const quantity = fixture.nativeElement.querySelector('app-loss-register input[type="number"]');
+    quantity.value = '2'; quantity.dispatchEvent(new Event('input'));
+    const reason = fixture.nativeElement.querySelector('app-loss-register textarea');
+    reason.value = 'Fruta deteriorada'; reason.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('app-loss-register form').dispatchEvent(new Event('submit'));
+    const post = http.expectOne('/api/perdidas');
+    expect(post.request.body.camara_id).toBe(9);
+    expect(post.request.body.cantidad).toBe(2);
+    component.closeLotDetail();
+    expect(component.selectedLot()).not.toBeNull();
+    post.flush({ id: 1, mensaje: 'Pérdida registrada.' });
+    http.expectOne('/api/camara/index').flush([[]]);
+    http.expectOne('/api/camara/cantidades').flush([[{ cantidada: 6, cantidadb: 3, cantidadc: 1, totallotes: 1 }]]);
+    http.expectOne('/api/camara/one-lote').flush([[{
+      id: 1, camara_id: 9, codigo: 'C-260820-001', cantidad: 10,
+      fruta: 'Plátano', tipoa: 6, tipob: 3, tipoc: 1, fecha: '2026-08-20',
+    }]]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.lot-detail-dialog')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('app-loss-register')).toBeNull();
+    expect(component.stats().totalCajas).toBe(10);
+    expect(component.lotDetail().tipoA).toBe(6);
+    expect(fixture.nativeElement.querySelector('.camera-success').textContent).toContain('Pérdida registrada');
+    localStorage.clear();
   });
 
   it('permite seleccionar proveedor con teclado y anunciar los resultados', () => {

@@ -1,0 +1,47 @@
+:host { display: block; }
+.filters.loss-filters { grid-template-columns: minmax(12rem, 2fr) repeat(3, minmax(8rem, 1fr)) auto auto; gap: 1rem; margin-bottom: 1.25rem; padding: 1.15rem; }
+.summary-strip.loss-summary { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.loss-summary > div { display: flex; justify-content: center; gap: .85rem; padding: 1rem 1.15rem; }
+.loss-summary .summary-icon { width: 2.75rem; height: 2.75rem; }
+.loss-summary > div:first-child .summary-icon { background: var(--green-soft); color: var(--brand-green); }
+.loss-summary .summary-value { color: var(--brand-green); }
+.loss-summary > div:nth-child(2) .summary-value { color: var(--terracotta-dark); }
+.summary-strip.loss-summary > div.loss-summary-a .summary-value { color: var(--brand-green); }
+.summary-strip.loss-summary > div.loss-summary-b .summary-value { color: var(--brand-ochre); }
+.summary-strip.loss-summary > div.loss-summary-c .summary-value { color: var(--error); }
+.loss-summary .summary-icon--letter { font-size: 1.25rem; font-weight: 800; }
+.loss-summary .loss-total { background: var(--terracotta-soft); color: var(--terracotta-dark); }
+.loss-summary .loss-a { background: var(--green-soft); color: var(--brand-green); }
+.loss-summary .loss-b { background: var(--ochre-soft); color: var(--brand-ochre); }
+.loss-summary .loss-c { background: var(--terracotta-soft); color: var(--error); }
+.loss-list { margin-top: 0; }
+.loss-list .list-heading { padding: 1rem 1.25rem; }
+.loss-list th, .loss-list td { padding: .72rem 1.25rem; }
+.loss-list tbody tr { height: 4.19rem; }
+.loss-list .pagination { padding: .9rem 1.25rem; }
+.loss-list .table-container { display: block; overflow-x: auto; }
+.loss-list table { min-width: 54rem; }
+.loss-list small { display: block; font-size: .8rem; margin-top: .375rem; color: var(--text-muted); }
+.loss-list td.loss-reason { min-width: 15rem; max-width: 25rem; white-space: normal; text-align: start; overflow-wrap: anywhere; line-height: 1.6; }
+.loss-quality { display: inline-grid; place-items: center; min-width: 2.5rem; height: 2.5rem; border-radius: .5rem; background: var(--brand-green); color: white; font-size: 1.125rem; font-weight: 700; line-height: 1; }
+.loss-quality[data-quality="B"] { background: var(--brand-sand); }
+.loss-quality[data-quality="C"] { background: var(--brand-terracotta); }
+.loss-error { color: var(--error); line-height: 1.5; }
+.loss-success { color: var(--green-deep); }
+.loss-pending { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem; margin-block: 1rem; background: var(--sand-light); border-radius: .5rem; }
+.loss-pending p { flex: 1; min-width: 15rem; margin: 0; line-height: 1.5; }
+@media (max-width: 80rem) { .filters.loss-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 42rem) {
+  .filters.loss-filters { grid-template-columns: 1fr; padding: 1rem; }
+  .summary-strip.loss-summary { grid-template-columns: 1fr; }
+  .loss-summary > div { justify-content: flex-start; }
+  .loss-list .table-container { max-height: none; overflow: visible; }
+  .loss-list table { min-width: 0; width: 100%; }
+  .loss-list thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .loss-list tbody { display: grid; gap: .75rem; padding: .75rem; }
+  .loss-list tbody tr { display: block; height: auto; overflow: hidden; padding: .35rem 0; border: 1px solid var(--border-default); border-radius: .65rem; background: var(--surface-panel); }
+  .loss-list td, .loss-list td.loss-reason { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; gap: 1rem; padding: .55rem .75rem; border: 0; min-width: 0; max-width: none; text-align: end; white-space: normal; overflow-wrap: anywhere; }
+  .loss-list td::before { content: attr(data-label); color: var(--text-strong); font-size: .78rem; font-weight: 700; text-align: start; }
+  .loss-list td small { grid-column: 2; margin: -.25rem 0 0; }
+  .loss-quality { justify-self: end; }
+}

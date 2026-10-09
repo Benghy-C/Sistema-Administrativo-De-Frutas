@@ -1,0 +1,53 @@
+<form class="filters loss-filters" [formGroup]="filters" (ngSubmit)="load()">
+  <label class="filter-field"><span>Buscar</span><input type="search" formControlName="buscar" placeholder="Lote, pedido o fruta" /></label>
+  <label class="filter-field"><span>Desde</span><input type="date" formControlName="desde" /></label>
+  <label class="filter-field"><span>Hasta</span><input type="date" formControlName="hasta" /></label>
+  <label class="filter-field"><span>Calidad</span><select formControlName="calidad"><option value="">Todas</option><option value="A">Calidad A</option><option value="B">Calidad B</option><option value="C">Calidad C</option></select></label>
+  <button class="clear-button" type="submit" [disabled]="loading()">Buscar</button>
+  <button class="clear-button" type="button" (click)="clear()">Limpiar filtros</button>
+</form>
+@if (pending(); as pending) {
+  <div class="loss-pending" role="status"><p>Hay una pérdida sin confirmar de {{ pending.cantidad }} cajas de Calidad {{ pending.calidad }}. Reinténtala antes de registrar otra.</p><button class="clear-button" type="button" (click)="retry()" [disabled]="saving() || !canRegister">{{ saving() ? 'Confirmando…' : 'Reintentar registro' }}</button></div>
+}
+@if (success()) { <p class="loss-success" role="status">{{ success() }}</p> }
+@if (error()) { <p class="loss-error" role="alert">{{ error() }}</p> }
+@if (loading()) {
+  <app-loading-layout variant="chamber" part="summary" label="Cargando resumen de pérdidas" />
+} @else if (page(); as page) {
+  <section class="summary-strip loss-summary" aria-label="Pérdidas de la consulta">
+    <div><span class="summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3" /></svg></span><span><span class="summary-label">Registros de pérdida</span><strong class="summary-value">{{ page.resumen.registros }}</strong></span></div>
+    <div><span class="summary-icon loss-total"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 10v9M3 8l9 5 9-5" /></svg></span><span><span class="summary-label">Cajas perdidas</span><strong class="summary-value">{{ page.resumen.cajas }}</strong></span></div>
+    <div class="loss-summary-a"><span class="summary-icon summary-icon--letter loss-a" aria-hidden="true">A</span><span><span class="summary-label">Calidad A</span><strong class="summary-value">{{ page.resumen.a }}</strong></span></div>
+    <div class="loss-summary-b"><span class="summary-icon summary-icon--letter loss-b" aria-hidden="true">B</span><span><span class="summary-label">Calidad B</span><strong class="summary-value">{{ page.resumen.b }}</strong></span></div>
+    <div class="loss-summary-c"><span class="summary-icon summary-icon--letter loss-c" aria-hidden="true">C</span><span><span class="summary-label">Calidad C</span><strong class="summary-value">{{ page.resumen.c }}</strong></span></div>
+  </section>
+}
+<section class="orders-list loss-list" aria-labelledby="loss-list-title" [attr.aria-busy]="loading()">
+  <header class="list-heading"><div><h2 id="loss-list-title">Pérdidas registradas</h2><p aria-live="polite">{{ loading() ? 'Cargando registros…' : (page()?.total ?? 0) + ' resultados' }}</p></div></header>
+  @if (loading()) {
+    <app-loading-layout variant="chamber" part="lots" label="Cargando pérdidas de cámara" />
+  } @else if (page()?.data?.length) {
+    <div class="table-container"><table>
+      <caption class="visually-hidden">Pérdidas de frutas registradas en cámara de maduración</caption>
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Lote</th><th scope="col">Fruta</th><th scope="col">Calidad</th><th scope="col">Cajas</th><th scope="col">Motivo</th><th scope="col">Responsable</th></tr></thead>
+      <tbody>@for (loss of page()!.data; track loss.id) {
+        <tr>
+          <td data-label="Fecha">{{ date(loss.fecha) }}</td>
+          <td data-label="Lote"><strong>{{ lotCode(loss.compra_id) }}</strong><small>{{ loss.lote }}</small></td>
+          <td data-label="Fruta">{{ loss.fruta }}</td>
+          <td data-label="Calidad"><span class="loss-quality" [attr.data-quality]="loss.calidad">{{ loss.calidad }}</span></td>
+          <td data-label="Cajas"><strong>{{ loss.cantidad }}</strong></td>
+          <td data-label="Motivo" class="loss-reason">{{ loss.motivo }}</td>
+          <td data-label="Responsable">{{ loss.responsable ?? 'Sin responsable disponible' }}</td>
+        </tr>
+      }</tbody>
+    </table></div>
+    <nav class="pagination" aria-label="Páginas de pérdidas">
+      <button type="button" aria-label="Página anterior" [disabled]="page()!.current_page === 1" (click)="load(page()!.current_page - 1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg></button>
+      @for (number of pages(); track number) { <button type="button" [class.pagination__page--active]="number === page()!.current_page" [attr.aria-current]="number === page()!.current_page ? 'page' : null" [attr.aria-label]="'Página ' + number" (click)="load(number)">{{ number }}</button> }
+      <button type="button" aria-label="Página siguiente" [disabled]="page()!.current_page === page()!.last_page" (click)="load(page()!.current_page + 1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg></button>
+    </nav>
+  } @else if (!error()) {
+    <div class="empty-state"><h3>No hay pérdidas registradas</h3><p>Las pérdidas se registran desde el detalle de cada lote en Cámara.</p></div>
+  } @else { <div class="empty-state"><button class="clear-button" type="button" (click)="load()">Reintentar consulta</button></div> }
+</section>

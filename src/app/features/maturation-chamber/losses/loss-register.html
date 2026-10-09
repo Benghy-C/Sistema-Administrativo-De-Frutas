@@ -1,0 +1,38 @@
+<form class="loss-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <dl class="loss-context">
+    <div><dt>Lote</dt><dd>LOT-{{ lot().id.toString().padStart(4, '0') }}</dd></div>
+    <div><dt>Fruta</dt><dd>{{ detail().fruta }}</dd></div>
+    <div><dt>Proveedor</dt><dd>{{ lot().proveedor }}</dd></div>
+  </dl>
+  @if (pending(); as pending) {
+    <div class="loss-pending" role="status">
+      <p>Hay una pérdida sin confirmar: Calidad {{ pending.calidad }}, {{ pending.cantidad }} cajas. Reinténtala para conocer el resultado.</p>
+      <button type="button" (click)="retry()" [disabled]="saving()">{{ saving() ? 'Confirmando…' : 'Reintentar registro' }}</button>
+    </div>
+  }
+  <fieldset [disabled]="saving() || !!pending()">
+    <legend>Calidad de las cajas descartadas</legend>
+    <div class="loss-qualities">
+      @for (quality of qualities; track quality) {
+        <label [class.is-selected]="form.controls.quality.value === quality" [attr.data-quality]="quality">
+          <input type="radio" formControlName="quality" [value]="quality" />
+          <span class="loss-quality" [attr.data-quality]="quality">{{ quality }}</span>
+          <span>Calidad {{ quality }}<small>{{ quantity(quality) }} cajas disponibles</small></span>
+        </label>
+      }
+    </div>
+    <div class="loss-fields">
+      <label><span>Cajas perdidas *</span><input type="number" formControlName="quantity" min="1" [max]="available()" step="1" placeholder="Cantidad" inputmode="numeric" /><small>Máximo: {{ available() }} cajas de Calidad {{ quality() }}</small></label>
+      <label><span>Fecha de la pérdida *</span><input type="date" formControlName="date" [max]="today" /></label>
+    </div>
+    <label class="loss-reason"><span>Motivo de la pérdida *</span><textarea formControlName="reason" rows="3" maxlength="500" placeholder="Describe por qué se descartaron las cajas"></textarea></label>
+    @if (form.controls.quantity.value && form.controls.quantity.value! > 0) {
+      <p class="loss-confirmation">Se descontarán {{ form.controls.quantity.value }} cajas de Calidad {{ quality() }} del saldo disponible de este lote.</p>
+    }
+  </fieldset>
+  @if (error()) { <p class="loss-error" role="alert">{{ error() }}</p> }
+  <footer>
+    <button class="loss-secondary" type="button" (click)="back.emit()" [disabled]="saving()">Volver al detalle</button>
+    <button class="loss-primary" type="submit" [disabled]="saving() || !!pending() || form.invalid || available() === 0">{{ saving() ? 'Registrando…' : 'Registrar pérdida' }}</button>
+  </footer>
+</form>

@@ -1110,6 +1110,29 @@
 /* Foco global: verde para interacción; terracota queda reservado para acciones y alertas. */
 
 /* Detalle de pedido: la tabla se transforma en fichas legibles en móvil. */
+
+.loading-page--chamber .camera-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border-default);
+  margin-bottom: 1.25rem;
+}
+.loading-page--chamber .camera-tabs button {
+  min-height: 2.75rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0.65rem 1rem;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.loading-page--chamber .camera-tabs button:focus-visible {
+  outline: 2px solid var(--brand-green);
+  outline-offset: -4px;
+}
 .loading-page--cash {
   display: block;
 }
