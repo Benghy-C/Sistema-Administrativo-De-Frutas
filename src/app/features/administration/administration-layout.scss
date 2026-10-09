@@ -6,6 +6,19 @@
 .provider-filters > .filter-field__error { grid-column: 1 / -1; margin: 0; }
 .filter-field input, .filter-field select { font-family: inherit; font-weight: 400; }
 .filter-field select { cursor: pointer; }
+.filters.users-filters { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.filters.users-filters .clear-button { margin-top: 0; align-self: end; }
+@media (min-width: 38.0625rem) {
+  #administration-users-panel table { table-layout: fixed; min-width: 0; }
+  #administration-users-panel :is(th, td) { text-align: center; vertical-align: middle; overflow-wrap: anywhere; }
+  #administration-users-panel th:first-child { width: 7%; }
+  #administration-users-panel th:nth-child(2) { width: 20%; }
+  #administration-users-panel th:nth-child(3) { width: 26%; }
+  #administration-users-panel th:nth-child(4) { width: 15%; }
+  #administration-users-panel th:nth-child(5) { width: 12%; }
+  #administration-users-panel th:last-child { width: 20%; }
+  #administration-users-panel .order-actions { justify-content: center; }
+}
 #administration-providers-panel table { table-layout: fixed; min-width: 0; }
 #administration-providers-panel th, #administration-providers-panel td {
   padding-inline: .65rem;
@@ -59,3 +72,8 @@
   #administration-providers-panel td > strong { max-width: 65%; }
 }
 
+
+.reset-password-help { display: block; margin-top: .75rem; color: var(--text-muted); font-size: .8rem; line-height: 1.5; }
+.reset-password-help.form-field-error { color: var(--error); }
+
+@media (max-width: 38rem) { .filters.users-filters { grid-template-columns: 1fr; } }

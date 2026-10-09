@@ -43,3 +43,6 @@
 .category-empty { font-size: .875rem; color: var(--text-muted); line-height: 1.5; }
 @media (max-width: 80rem) { .expense-filters.filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 48rem) { .expense-filters.filters { grid-template-columns: 1fr; } }
+
+.expense-form-heading { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.expense-form-heading > div { flex: 1 1 12rem; }

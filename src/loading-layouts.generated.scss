@@ -510,6 +510,48 @@
   cursor: pointer;
 }
 
+.loading-page--administration .filters.users-filters {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.loading-page--administration .filters.users-filters .clear-button {
+  margin-top: 0;
+  align-self: end;
+}
+
+@media (min-width: 38.0625rem) {
+  .loading-page--administration #administration-users-panel table {
+    table-layout: fixed;
+    min-width: 0;
+  }
+  .loading-page--administration #administration-users-panel :is(th, td) {
+    text-align: center;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+  .loading-page--administration #administration-users-panel th:first-child {
+    width: 7%;
+  }
+  .loading-page--administration #administration-users-panel th:nth-child(2) {
+    width: 20%;
+  }
+  .loading-page--administration #administration-users-panel th:nth-child(3) {
+    width: 26%;
+  }
+  .loading-page--administration #administration-users-panel th:nth-child(4) {
+    width: 15%;
+  }
+  .loading-page--administration #administration-users-panel th:nth-child(5) {
+    width: 12%;
+  }
+  .loading-page--administration #administration-users-panel th:last-child {
+    width: 20%;
+  }
+  .loading-page--administration #administration-users-panel .order-actions {
+    justify-content: center;
+  }
+}
 .loading-page--administration #administration-providers-panel table {
   table-layout: fixed;
   min-width: 0;
@@ -634,6 +676,44 @@
   }
   .loading-page--administration #administration-providers-panel td > strong {
     max-width: 65%;
+  }
+}
+
+@media (max-width: 38rem) {
+  .loading-page--administration .filters.users-filters {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 64.0625rem) and (max-height: 60rem) {
+  .loading-page--administration .page-heading,
+  .loading-page--administration .summary-strip.summary-strip {
+    margin-bottom: 0.85rem;
+  }
+  .loading-page--administration .section-tabs {
+    margin-bottom: 0.75rem;
+  }
+  .loading-page--administration .filters.filters {
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+    padding: 0.9rem;
+  }
+  .loading-page--administration .summary-strip.summary-strip > div {
+    padding-block: 0.75rem;
+  }
+  .loading-page--administration .panel-heading.panel-heading {
+    padding-block: 0.8rem;
+  }
+}
+@media (min-width: 64.0625rem) and (max-height: 50rem) {
+  .loading-page--administration .page-heading,
+  .loading-page--administration .summary-strip.summary-strip {
+    margin-bottom: 0.65rem;
+  }
+  .loading-page--administration .filters.filters {
+    padding: 0.75rem;
+  }
+  .loading-page--administration .panel-heading.panel-heading {
+    padding-block: 0.5rem;
   }
 }
 /* The loading components inherit the same compact spacing as the Caja list. */
@@ -799,7 +879,7 @@
 }
 
 .loading-page--chamber .page-heading p {
-  max-width: 56ch;
+  max-width: none;
   margin: 0.45rem 0 0;
   color: var(--text-muted);
   font-size: 0.95rem;
@@ -1257,6 +1337,38 @@
   .loading-page--chamber .amount-column,
   .loading-page--chamber td.amount {
     text-align: right;
+  }
+}
+@media (min-width: 64.0625rem) and (max-height: 60rem) {
+  .loading-page--chamber .page-heading,
+  .loading-page--chamber .summary-strip.summary-strip {
+    margin-bottom: 0.85rem;
+  }
+  .loading-page--chamber .camera-tabs {
+    margin-bottom: 0.75rem;
+  }
+  .loading-page--chamber .filters.filters {
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+    padding: 0.9rem;
+  }
+  .loading-page--chamber .summary-strip.summary-strip > div {
+    padding-block: 0.75rem;
+  }
+  .loading-page--chamber .list-heading.list-heading {
+    padding-block: 0.8rem;
+  }
+}
+@media (min-width: 64.0625rem) and (max-height: 50rem) {
+  .loading-page--chamber .page-heading,
+  .loading-page--chamber .summary-strip.summary-strip {
+    margin-bottom: 0.65rem;
+  }
+  .loading-page--chamber .filters.filters {
+    padding: 0.75rem;
+  }
+  .loading-page--chamber .list-heading.list-heading {
+    padding-block: 0.5rem;
   }
 }
 /* The loading components inherit the same compact spacing as the Caja list. */
@@ -1769,6 +1881,17 @@
     grid-template-columns: 1fr;
   }
 }
+.loading-page--cash .expense-form-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.loading-page--cash .expense-form-heading > div {
+  flex: 1 1 12rem;
+}
 .loading-page--cash .expense-filters select,
 .loading-page--cash .expense-form-card select {
   appearance: none;
@@ -1778,6 +1901,35 @@
   background-repeat: no-repeat;
   background-position: right 0.9rem center;
   background-size: 1rem;
+}
+@media (min-width: 64.0625rem) and (max-height: 60rem) {
+  .loading-page--cash .page-heading,
+  .loading-page--cash .summary-strip.summary-strip {
+    margin-bottom: 0.85rem;
+  }
+  .loading-page--cash .filters.filters {
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+    padding: 0.9rem;
+  }
+  .loading-page--cash .summary-strip.summary-strip > div {
+    padding-block: 0.75rem;
+  }
+  .loading-page--cash .list-heading.list-heading {
+    padding-block: 0.8rem;
+  }
+}
+@media (min-width: 64.0625rem) and (max-height: 50rem) {
+  .loading-page--cash .page-heading,
+  .loading-page--cash .summary-strip.summary-strip {
+    margin-bottom: 0.65rem;
+  }
+  .loading-page--cash .filters.filters {
+    padding: 0.75rem;
+  }
+  .loading-page--cash .list-heading.list-heading {
+    padding-block: 0.5rem;
+  }
 }
 /* The loading components inherit the same compact spacing as the Caja list. */
 
@@ -1969,6 +2121,12 @@
   height: 16rem;
 }
 
+.loading-page--dashboard .chart-container--round {
+  width: min(100%, 15rem);
+  height: 15rem;
+  margin: 0 auto 1rem;
+}
+
 .loading-page--dashboard .distribution-list {
   display: grid;
   margin: 0;
@@ -2155,6 +2313,10 @@
   font-size: 0.94rem;
 }
 
+.loading-page--dashboard .distribution-list .quality-badge {
+  flex: 0 0 auto;
+}
+
 .loading-page--dashboard .chart-data th, .loading-page--dashboard .chart-data td, .loading-page--dashboard .chart-data th:first-child {
   text-align: center;
 }
@@ -2163,6 +2325,35 @@
   .loading-page--dashboard .dashboard-page > .filters {
     grid-template-columns: 1fr;
   }
+}
+.loading-page--dashboard .chart-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.loading-page--dashboard .chart-legend button:hover {
+  background: var(--surface-raised);
+  border-color: var(--border-default);
+}
+
+.loading-page--dashboard .chart-legend button[aria-pressed=false] {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.loading-page--dashboard .chart-legend button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 .loading-page--dashboard {
   display: block;
@@ -2259,17 +2450,6 @@
   color: var(--text-body);
 }
 
-.loading-page--dashboard .empty {
-  padding: 2.5rem 1.25rem;
-  min-height: 12rem;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 1rem;
-  text-align: center;
-  color: var(--text-muted);
-}
-
 .loading-page--dashboard details {
   min-width: 12rem;
 }
@@ -2321,6 +2501,26 @@
 .loading-page--dashboard .filters > button {
   justify-self: end;
   min-width: 8rem;
+}
+
+.loading-page--dashboard .quality-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.55rem;
+  background: var(--brand-green);
+  color: white;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.loading-page--dashboard .quality-badge[data-quality=B] {
+  background: var(--brand-sand);
+}
+
+.loading-page--dashboard .quality-badge[data-quality=C] {
+  background: var(--brand-terracotta);
 }
 
 @media (max-width: 70rem) {
@@ -3838,5 +4038,6 @@ html[data-startup-public] #app-startup:not([data-error]) { display: none; }
 .loading-surface td::before, .loading-surface th::before { color: transparent !important; background: var(--green-mist); }
 .loading-inline > .new-order-page { padding-bottom: 0; }
 .loading-inline > .new-shipment-page { padding-bottom: 0; }
+.loading-inline > .dashboard-page { padding: 0; }
 .loading-surface .chart-container { border-radius: .3rem; }
 .loading-page--cash .loading-expenses-reference { min-height: 17rem; }

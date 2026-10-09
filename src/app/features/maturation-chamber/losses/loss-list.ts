@@ -10,7 +10,7 @@ import { lossError, LossesService, LossPage, LossRequest } from './losses.servic
   selector: 'app-loss-list',
   imports: [ReactiveFormsModule, LoadingLayout],
   templateUrl: './loss-list.html',
-  styleUrls: ['../../cash/orders/orders-page.scss', './loss-list.scss', '../../../core/styles/select-fields.scss'],
+  styleUrls: ['../../cash/orders/orders-page.scss', './loss-list.scss', '../../../core/styles/select-fields.scss', '../../../core/styles/list-density.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LossList {

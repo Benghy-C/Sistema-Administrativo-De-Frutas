@@ -2,7 +2,7 @@
   <header class="page-heading">
     <div>
       <h1 id="administration-title">Administración</h1>
-      <p>Gestiona proveedores, clientes y usuarios con la información disponible en el sistema.</p>
+      <p>Gestiona proveedores, clientes y usuarios, y consulta el historial de operaciones.</p>
     </div>
     @if (activeTab() === 'providers') {
       <button class="new-order-button" type="button" (click)="openProviderDialog($event.currentTarget)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Nuevo proveedor</button>
@@ -161,9 +161,14 @@
   <div class="dialog-backdrop user-task-backdrop" (click)="closeUserPasswordResetDialog()"><section #userResetDialog class="provider-dialog status-editor-dialog user-task-dialog" role="dialog" aria-modal="true" aria-labelledby="user-reset-title" [attr.aria-busy]="userStatusUpdating()" (keydown)="handleUserDialogKeydown($event, 'reset')" (click)="$event.stopPropagation()">
     <div class="dialog-heading"><div><p class="eyebrow">Administración</p><h2 id="user-reset-title">Restablecer contraseña</h2></div><button class="dialog-close" type="button" aria-label="Cerrar" [disabled]="userStatusUpdating()" (click)="closeUserPasswordResetDialog()">×</button></div>
     <div class="user-status-identity"><div><strong>{{ user.name || user.email || 'Este usuario' }}</strong></div></div>
-    <p class="status-editor-copy">¿Estás seguro de que deseas restablecer la contraseña de este usuario? Se asignará su DNI (<strong>{{ user.identificador }}</strong>) como su nueva contraseña.</p>
+    <p class="status-editor-copy">Ingresa una nueva contraseña. Al confirmarla, se cerrarán las sesiones anteriores de este usuario.</p>
+    <div [formGroup]="userForm" class="form-grid">
+      <label><span>Nueva contraseña <b>*</b></span><div class="password-control"><input data-password-input formControlName="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" maxlength="4096" [attr.aria-invalid]="passwordChangeHasError()" aria-describedby="reset-password-help" /><button class="password-toggle" type="button" (click)="togglePasswordVisibility()" [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5Z" /><circle cx="12" cy="12" r="2.5" />@if (showPassword()) { <path d="m4 4 16 16" /> }</svg></button></div></label>
+      <label><span>Confirmar contraseña <b>*</b></span><input formControlName="passwordConfirmation" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" maxlength="4096" [attr.aria-invalid]="passwordChangeHasError()" aria-describedby="reset-password-help" /></label>
+    </div>
+    <small id="reset-password-help" class="reset-password-help" [class.form-field-error]="passwordChangeHasError()">@if (passwordChangeHasError()) { Las contraseñas deben coincidir y tener entre 8 y 4096 caracteres. } @else { Usa al menos 8 caracteres. }</small>
     @if (userStatusMessage()) { <p class="response" [class.response--error]="userStatusError()" aria-live="polite">{{ userStatusMessage() }}</p> }
-    <div class="dialog-actions"><button class="button button--quiet" type="button" [disabled]="userStatusUpdating()" (click)="closeUserPasswordResetDialog()">Cancelar</button><button class="button button--primary" type="button" [disabled]="userStatusUpdating()" (click)="confirmUserPasswordReset()">{{ userStatusUpdating() ? 'Actualizando…' : 'Restablecer contraseña' }}</button></div>
+    <div class="dialog-actions"><button class="button button--quiet" type="button" [disabled]="userStatusUpdating()" (click)="closeUserPasswordResetDialog()">Cancelar</button><button class="button button--primary" type="button" [disabled]="userStatusUpdating() || passwordChangeInvalid()" (click)="confirmUserPasswordReset()">{{ userStatusUpdating() ? 'Actualizando…' : 'Restablecer contraseña' }}</button></div>
   </section></div>
 }
 

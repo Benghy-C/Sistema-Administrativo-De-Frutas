@@ -23,7 +23,10 @@ function branchIsVisible(expression, variant, tab) {
   if (!expression) return true;
   if (variant === 'cash' && expression === '!error()') return true;
   if (variant === 'dashboard' && expression === 'data()') return true;
+  if (variant === 'dashboard' && ['qualityTotal()', 'result.proveedores.length', 'result.categorias.length', 'result.totales.perdidas && hasLossBreakdown()'].includes(expression)) return true;
   if (expression.includes('activeTab()')) return expression.includes(`'${tab}'`);
+  if (expression.includes('activeSection()')) return expression.includes(`'${tab === 'losses' ? 'losses' : 'lots'}'`);
+  if (expression.includes('tab()')) return expression.includes(`'${tab === 'reportes' ? 'reportes' : 'indicadores'}'`);
   if (expression === 'visibleExpenses().length') return variant !== 'cash-empty';
   if (['visibleLots().length', 'stockLots().length'].includes(expression)) return true;
   if (variant === 'shipment' && expression === 'quality') return true;
@@ -55,8 +58,8 @@ function render(nodes, variant, tab) {
         if (variant === 'shipment' && expression === 'stockLots()') {
           return Array.from({ length: 3 }, () => render(node.children, variant, tab)).join('');
         }
-        if (variant === 'dashboard' && ['qualityRows', 'expenseRows'].includes(expression)) {
-          return Array.from({ length: expression === 'qualityRows' ? 3 : 4 }, () => render(node.children, variant, tab)).join('');
+        if (variant === 'dashboard' && ['qualities()', 'result.proveedores', 'result.categorias'].includes(expression)) {
+          return Array.from({ length: 3 }, () => render(node.children, variant, tab)).join('');
         }
         if (/Providers\(|Clients\(|Users\(|Expenses\(|Lots\(/.test(expression) && !/filteredProviderOptions/.test(expression)) {
           return Array.from({ length: 5 }, () => render(node.children, variant, tab)).join('');
@@ -130,6 +133,11 @@ for (const [variant, [path, host]] of Object.entries(screens)) {
     page.querySelector('.mobile-expenses').classList.add('loading-expenses-reference');
   }
   layouts[variant] = page.outerHTML;
+  if (variant === 'administration') {
+    for (const tab of ['clients', 'users', 'history']) layouts[`administration-${tab}`] = makePreview(path, variant, tab).outerHTML;
+  }
+  if (variant === 'chamber') layouts['chamber-losses'] = makePreview(path, variant, 'losses').outerHTML;
+  if (variant === 'dashboard') layouts['dashboard-reportes'] = makePreview(path, variant, 'reportes').outerHTML;
   if (variant === 'order') layouts['new-order'] = makePreview(path, 'new-order').outerHTML;
   parts[variant] = {};
   const fragment = (key, elements, root = page) => {
@@ -138,6 +146,7 @@ for (const [variant, [path, host]] of Object.entries(screens)) {
     parts[variant][key] = wrapper.outerHTML;
   };
   if (variant === 'order') fragment('editor', [...page.children].filter(element => !element.matches('header')));
+  if (variant === 'dashboard') fragment('indicators', [page.querySelector('.indicator-content')]);
   if (variant === 'cash') {
     fragment('summary', [page.querySelector('.summary-strip')]);
     fragment('expenses', [page.querySelector('.table-container'), page.querySelector('.mobile-expenses'), page.querySelector('[data-loading-empty-expenses]')]);
@@ -207,6 +216,7 @@ html[data-startup-public] #app-startup:not([data-error]) { display: none; }
 .loading-surface td::before, .loading-surface th::before { color: transparent !important; background: var(--green-mist); }
 .loading-inline > .new-order-page { padding-bottom: 0; }
 .loading-inline > .new-shipment-page { padding-bottom: 0; }
+.loading-inline > .dashboard-page { padding: 0; }
 .loading-surface .chart-container { border-radius: .3rem; }
 .loading-page--cash .loading-expenses-reference { min-height: 17rem; }
 `;
@@ -224,11 +234,20 @@ const path = location.pathname.replace(/\\/$/, '');
 const variant = /^\\/caja\\/pedidos\\/[^/]+\\/editar$/.test(path) ? 'order' : ({
  '/caja/pedidos/nuevo': 'order', '/caja/envios/nuevo': 'shipment',
  '/caja-chica': 'cash', '/camara-maduracion': 'chamber',
+ '/camara-maduracion/lotes': 'chamber', '/camara-maduracion/perdidas': 'chamber',
+ '/administracion/proveedores': 'administration', '/administracion/clientes': 'administration',
+ '/administracion/usuarios': 'administration', '/administracion/historial': 'administration',
+ '/dashboard/indicadores': 'dashboard', '/dashboard/reportes': 'dashboard',
  '/administracion': 'administration', '/dashboard': 'dashboard'
 })[path] || (/^\\/caja(?:\\/pedidos)?$/.test(path) ? 'orders' : null);
 if (!variant) document.documentElement.setAttribute('data-startup-public', '');
 const layouts = ${JSON.stringify(layouts)};
-window.__florenciaStartup = { variant, markup: FlorenciaLoadingGeometry.restoreLoadingGeometry(layouts[path === '/caja/pedidos/nuevo' ? 'new-order' : variant], path) };
+const alternate = {
+ '/administracion/clientes': 'administration-clients', '/administracion/usuarios': 'administration-users',
+ '/administracion/historial': 'administration-history', '/camara-maduracion/perdidas': 'chamber-losses',
+ '/dashboard/reportes': 'dashboard-reportes'
+}[path];
+window.__florenciaStartup = { variant, markup: FlorenciaLoadingGeometry.restoreLoadingGeometry(layouts[alternate || (path === '/caja/pedidos/nuevo' ? 'new-order' : variant)], path) };
 })();
 `;
 const mount = `

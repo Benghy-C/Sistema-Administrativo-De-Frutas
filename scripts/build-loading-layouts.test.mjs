@@ -8,6 +8,28 @@ function startup(route) {
   return new JSDOM(index, { url: `https://florencia.example${route}`, runScripts: 'dangerously' }).window.document;
 }
 
+test('las rutas de pestañas conservan el marco y no muestran otra sección al recargar', () => {
+  for (const [route, kind] of [
+    ['/administracion/clientes', 'administration'],
+    ['/administracion/usuarios', 'administration'],
+    ['/administracion/historial', 'administration'],
+    ['/camara-maduracion/lotes', 'chamber'],
+    ['/camara-maduracion/perdidas', 'chamber'],
+    ['/dashboard/indicadores', 'dashboard'],
+  ]) {
+    const document = startup(route);
+    assert.equal(document.querySelector('#app-startup').dataset.page, kind);
+    assert.ok(document.querySelector('.startup-page .admin-page'), route);
+    if (route.startsWith('/administracion/') && !route.endsWith('/proveedores')) {
+      assert.equal(document.querySelector('.startup-page .provider-filters'), null, route);
+    }
+    if (route === '/camara-maduracion/perdidas') assert.equal(document.querySelector('.startup-page .orders-list'), null);
+  }
+  const reports = startup('/dashboard/reportes');
+  assert.equal(reports.querySelector('#app-startup').dataset.page, 'dashboard');
+  assert.equal(reports.querySelector('.startup-page .indicator-content'), null);
+});
+
 test('el login y las rutas públicas no muestran tarjetas ni el marco de los módulos', () => {
   for (const route of ['/login', '/login/', '/', '/ruta-inexistente']) {
     const document = startup(route);
@@ -28,7 +50,7 @@ test('cada ruta abre su propia estructura y Pedidos conserva su carga', () => {
     ['/caja-chica', 'cash', '.summary-strip > div', 3],
     ['/camara-maduracion', 'chamber', '.summary-strip > div', 5],
     ['/administracion', 'administration', '.summary-strip > div', 3],
-    ['/dashboard', 'dashboard', '.dashboard-card', 4],
+    ['/dashboard', 'dashboard', '.dashboard-card', 5],
     ['/caja/pedidos/nuevo', 'order', '.form-card', 4],
     ['/caja/pedidos/12/editar', 'order', '.form-card', 4],
     ['/caja/envios/nuevo', 'shipment', '.form-card', 5],
@@ -61,11 +83,11 @@ test('nuevo pedido y edición conservan estados distintos de productos', () => {
   assert.match(editOrder.querySelector('.back-link').textContent, /Editar pedido/);
 });
 
-test('Cámara, proveedores y stock mantienen sus columnas y cinco filas de referencia', () => {
-  for (const [route, columns] of [['/camara-maduracion', 7], ['/administracion', 8], ['/caja/envios/nuevo', 4]]) {
+test('Cámara, proveedores y stock mantienen sus columnas y filas de referencia', () => {
+  for (const [route, columns, rows] of [['/camara-maduracion', 7, 5], ['/administracion', 8, 5], ['/caja/envios/nuevo', 5, 3]]) {
     const table = startup(route).querySelector('.loading-surface table');
     assert.equal(table.querySelectorAll('thead th').length, columns, route);
-    assert.equal(table.querySelectorAll('tbody tr').length, 5, route);
+    assert.equal(table.querySelectorAll('tbody tr').length, rows, route);
   }
 });
 

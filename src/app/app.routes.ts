@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth.guard';
 import { loginGuard } from './core/login.guard';
+import { sectionGuard } from './core/route-tabs';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -44,6 +45,12 @@ export const routes: Routes = [
       },
       {
         path: 'camara-maduracion',
+        pathMatch: 'full',
+        redirectTo: 'camara-maduracion/lotes',
+      },
+      {
+        path: 'camara-maduracion/:section',
+        canActivate: [sectionGuard('/camara-maduracion', ['lotes', 'perdidas'])],
         data: { permission: 'read-camara' },
         loadComponent: () =>
           import('./features/maturation-chamber/maturation-chamber-page/maturation-chamber-page').then(
@@ -60,6 +67,12 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
+        pathMatch: 'full',
+        redirectTo: 'dashboard/indicadores',
+      },
+      {
+        path: 'dashboard/:section',
+        canActivate: [sectionGuard('/dashboard', ['indicadores', 'reportes'])],
         data: { permission: 'read-dashboard' },
         loadComponent: () =>
           import('./features/dashboard/dashboard-page/dashboard-page').then(
@@ -68,6 +81,12 @@ export const routes: Routes = [
       },
       {
         path: 'administracion',
+        pathMatch: 'full',
+        redirectTo: 'administracion/proveedores',
+      },
+      {
+        path: 'administracion/:section',
+        canActivate: [sectionGuard('/administracion', ['proveedores', 'clientes', 'usuarios', 'historial'])],
         data: { admin: true },
         loadComponent: () =>
           import('./features/administration/administration-page').then(

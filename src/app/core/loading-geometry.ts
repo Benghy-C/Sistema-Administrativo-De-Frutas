@@ -8,7 +8,7 @@ interface Geometry {
 }
 type GeometryMap = Record<string, Geometry>;
 const normalize = (path: string) => path.replace(/\/$/, '');
-const isScreen = (path: string) => /^\/(?:caja-chica|camara-maduracion|administracion|caja(?:\/pedidos)?|caja\/pedidos\/[^/]+\/editar|caja\/envios\/nuevo)$/.test(path);
+const isScreen = (path: string) => /^\/(?:caja-chica|camara-maduracion(?:\/(?:lotes|perdidas))?|administracion(?:\/(?:proveedores|clientes|usuarios|historial))?|caja(?:\/pedidos)?|caja\/pedidos\/[^/]+\/editar|caja\/envios(?:\/nuevo)?)$/.test(path);
 
 function readGeometry(): GeometryMap {
   try { return JSON.parse(sessionStorage.getItem(loadingGeometryKey) ?? '{}'); }

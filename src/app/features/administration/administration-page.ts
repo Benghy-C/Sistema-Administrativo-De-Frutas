@@ -4,9 +4,11 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { bindRouteTabs } from '../../core/route-tabs';
 
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { operationError } from '../../core/services/operations.service';
 
 import {
   AdministrationService,
@@ -29,7 +31,7 @@ type CreatedRecord = 'provider' | 'client' | 'user';
   standalone: true,
   imports: [ReactiveFormsModule, LoadingLayout, ActivityHistory],
   templateUrl: './administration-page.html',
-  styleUrls: ['./administration-page.scss', './administration-layout.scss'],
+  styleUrls: ['./administration-page.scss', './administration-layout.scss', '../../core/styles/list-density.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdministrationPage implements OnInit {
@@ -139,7 +141,7 @@ export class AdministrationPage implements OnInit {
     nombre: ['', [Validators.required]],
     correo: ['', [Validators.required, Validators.email]],
     identificador: ['', [Validators.required, Validators.pattern(/^\d{8}$/)]],
-    password: ['', [Validators.minLength(8)]],
+    password: ['', [Validators.minLength(8), Validators.maxLength(4096)]],
     passwordConfirmation: [''],
   });
 
@@ -191,6 +193,14 @@ export class AdministrationPage implements OnInit {
     const start = (page - 1) * this.userPageSize;
     return this.filteredUsers().slice(start, start + this.userPageSize);
   });
+
+  private readonly navigateTab: (tab: AdministrationTab) => Promise<boolean>;
+
+  constructor() {
+    this.navigateTab = bindRouteTabs('/administracion', {
+      proveedores: 'providers', clientes: 'clients', usuarios: 'users', historial: 'history',
+    }, this.activeTab, tab => this.applyTab(tab));
+  }
 
   ngOnInit(): void {
     this.loadProviders();
@@ -339,7 +349,12 @@ export class AdministrationPage implements OnInit {
   }
 
   protected setTab(tab: AdministrationTab, moveFocus = false): void {
-    this.activeTab.set(tab);
+    void this.navigateTab(tab).then(navigated => {
+      if (navigated && moveFocus) setTimeout(() => this.focusTab(tab));
+    });
+  }
+
+  private applyTab(tab: AdministrationTab): void {
     this.selectedProvider.set(null);
     this.responseMessage.set('');
     this.responseError.set(false);
@@ -349,7 +364,6 @@ export class AdministrationPage implements OnInit {
     if (tab === 'clients' && !this.clients().length) {
       this.loadClients();
     }
-    if (moveFocus) setTimeout(() => this.focusTab(tab));
   }
 
   protected handleTabKeydown(event: KeyboardEvent): void {
@@ -716,38 +730,56 @@ export class AdministrationPage implements OnInit {
     this.resetPasswordUser.set(user);
     this.userStatusMessage.set('');
     this.userStatusError.set(false);
-    setTimeout(() => this.focusDialog(this.userResetDialog));
+    this.userForm.controls.password.reset('');
+    this.userForm.controls.passwordConfirmation.reset('');
+    this.showPassword.set(false);
+    setTimeout(() => this.focusDialog(this.userResetDialog, '[data-password-input]'));
   }
 
   protected closeUserPasswordResetDialog(): void {
     if (!this.userStatusUpdating()) {
       this.resetPasswordUser.set(null);
+      this.userForm.controls.password.reset('');
+      this.userForm.controls.passwordConfirmation.reset('');
+      this.showPassword.set(false);
       setTimeout(() => this.userStatusTrigger?.focus());
     }
   }
 
   protected confirmUserPasswordReset(): void {
     const user = this.resetPasswordUser();
-    if (!user) return;
+    if (!user || this.userStatusUpdating()) return;
+    if (this.passwordChangeInvalid()) {
+      this.userForm.controls.password.markAsTouched();
+      this.userForm.controls.passwordConfirmation.markAsTouched();
+      return;
+    }
     this.userStatusUpdating.set(true);
     this.userStatusMessage.set('');
     this.userStatusError.set(false);
 
     this.administrationService
-      .changeUserPassword({ s_id_user: user.id, s_password: user.identificador, s_password_confirmation: user.identificador })
+      .changeUserPassword({
+        s_id_user: user.id,
+        s_password: this.userForm.controls.password.value,
+        s_password_confirmation: this.userForm.controls.passwordConfirmation.value,
+      })
       .pipe(finalize(() => this.userStatusUpdating.set(false)))
       .subscribe({
         next: (response: any) => {
           const result = response[0]?.[0];
           this.userStatusError.set(String(result?.error ?? '') !== '0');
-          this.userStatusMessage.set(result?.mensaje ?? result?.mensa ?? 'Contraseña restablecida exitosamente al DNI del usuario.');
+          this.userStatusMessage.set(result?.mensaje ?? result?.mensa ?? 'Contraseña restablecida correctamente.');
           if (String(result?.error ?? '') === '0') {
+            this.userForm.controls.password.reset('');
+            this.userForm.controls.passwordConfirmation.reset('');
+            this.showPassword.set(false);
             setTimeout(() => this.closeUserPasswordResetDialog(), 2000);
           }
         },
-        error: () => {
+        error: (error) => {
           this.userStatusError.set(true);
-          this.userStatusMessage.set('Ocurrió un error al intentar restablecer la contraseña.');
+          this.userStatusMessage.set(operationError(error));
         },
       });
   }

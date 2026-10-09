@@ -5,8 +5,9 @@ import { Chart, ChartConfiguration, ChartData, registerables } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { finalize, Subject, takeUntil } from 'rxjs';
 import { Indicators, limaDateTime, operationError, OperationsService } from '../../../core/services/operations.service';
-import { TableSkeleton } from '../../../core/components/table-skeleton/table-skeleton';
+import { LoadingLayout } from '../../../core/components/loading-layout/loading-layout';
 import { Reports } from '../reports/reports';
+import { bindRouteTabs } from '../../../core/route-tabs';
 
 Chart.register(...registerables);
 const colors = ['#5e7254', '#b99370', '#ad5137', '#896d53', '#dce3d8'];
@@ -23,7 +24,7 @@ const axes = {
 };
 @Component({
   selector: 'app-dashboard-page',
-  imports: [BaseChartDirective, ReactiveFormsModule, TableSkeleton, Reports],
+  imports: [BaseChartDirective, ReactiveFormsModule, LoadingLayout, Reports],
   templateUrl: './dashboard-page.html',
   styleUrls: ['./dashboard-page.scss', '../../../core/styles/operations.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +41,11 @@ export class DashboardPage {
   protected readonly data = signal<Indicators | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+  protected readonly hiddenSeries = signal<Record<string, boolean>>({});
+  protected toggleSeries(group: string, index: number): void {
+    const key = group + index;
+    this.hiddenSeries.update(current => ({ ...current, [key]: !current[key] }));
+  }
   protected readonly barOptions: ChartConfiguration<'bar'>['options'] = { ...options, scales: axes };
   protected readonly roundOptions: ChartConfiguration<'doughnut'>['options'] = { ...options, cutout: '68%' };
   protected readonly lossOptions: ChartConfiguration<'bar'>['options'] = {
@@ -63,6 +69,7 @@ export class DashboardPage {
   protected readonly losses = computed<ChartData<'bar', number[]>>(() => ({
     labels: this.data()?.meses.map(row => row.mes) ?? [],
     datasets: (['A', 'B', 'C'] as const).map((quality, index) => ({
+      hidden: !!this.hiddenSeries()['losses' + index],
       label: 'Calidad ' + quality, backgroundColor: colors[index], maxBarThickness: 64,
       data: this.data()?.meses.map(row => Number(row.perdidas_calidad?.[quality] ?? 0)) ?? [],
     })),
@@ -73,6 +80,7 @@ export class DashboardPage {
   protected readonly monthly = computed<ChartData<'bar', number[]>>(() => ({
     labels: this.data()?.meses.map(row => row.mes) ?? [],
     datasets: ['compras', 'envios', 'gastos'].map((key, index) => ({
+      hidden: !!this.hiddenSeries()['monthly' + index],
       label: ['Compras', 'Envíos', 'Gastos'][index], backgroundColor: colors[index], borderRadius: 4,
       data: this.data()?.meses.map(row => Number(row[key as 'compras' | 'envios' | 'gastos'])) ?? [],
     })),
@@ -91,7 +99,13 @@ export class DashboardPage {
   }));
   protected readonly qualities = computed(() => Object.entries(this.data()?.calidades ?? {}).map(([name, boxes]) => ({ name, boxes: Number(boxes) })));
   protected readonly qualityTotal = computed(() => this.qualities().reduce((total, row) => total + row.boxes, 0));
-  constructor() { this.load(); }
+  protected readonly selectTab: (tab: 'indicadores' | 'reportes') => Promise<boolean>;
+  constructor() {
+    this.selectTab = bindRouteTabs('/dashboard', {
+      indicadores: 'indicadores', reportes: 'reportes',
+    }, this.tab);
+    this.load();
+  }
   protected load(): void {
     const values = this.filters.getRawValue();
     if (!values.desde || !values.hasta || values.desde > values.hasta) {

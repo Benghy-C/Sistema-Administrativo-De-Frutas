@@ -16,7 +16,7 @@ import { ShipmentReceipt } from '../new-shipment/shipment-pdf';
   selector: 'app-shipment-list',
   imports: [ReactiveFormsModule, TableSkeleton],
   templateUrl: './shipment-list.html',
-  styleUrls: ['../orders/orders-page.scss', './shipment-list.scss', '../../../core/styles/select-fields.scss'],
+  styleUrls: ['../orders/orders-page.scss', './shipment-list.scss', '../../../core/styles/select-fields.scss', '../../../core/styles/list-density.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShipmentList {

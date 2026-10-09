@@ -1,0 +1,23 @@
+@media (min-width: 64.0625rem) and (max-height: 60rem) {
+  .page-heading,
+  .summary-strip.summary-strip {
+    margin-bottom: .85rem;
+  }
+  .section-tabs, .camera-tabs { margin-bottom: .75rem; }
+  .filters.filters {
+    gap: .75rem;
+    margin-bottom: .85rem;
+    padding: .9rem;
+  }
+  .summary-strip.summary-strip > div { padding-block: .75rem; }
+  .list-heading.list-heading,
+  .panel-heading.panel-heading { padding-block: .8rem; }
+  .pagination.pagination { padding-block: .7rem; }
+}
+@media (min-width: 64.0625rem) and (max-height: 50rem) {
+  .page-heading,
+  .summary-strip.summary-strip { margin-bottom: .65rem; }
+  .filters.filters { padding: .75rem; }
+  .list-heading.list-heading,
+  .panel-heading.panel-heading { padding-block: .5rem; }
+}

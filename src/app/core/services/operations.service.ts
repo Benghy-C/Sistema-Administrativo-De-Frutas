@@ -15,6 +15,8 @@ export interface ReportPage extends Page<Record<string, unknown>> {
   columnas: ReportColumn[];
   resumen: { registros: number; cajas: number | null; importe: number | null };
   nota: string; generado: string; filtros: Record<string, unknown>;
+  detalle_columnas?: ReportColumn[];
+  filtros_descripcion?: string;
 }
 export interface Indicators {
   periodo: { desde: string; hasta: string };

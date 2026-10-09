@@ -63,7 +63,17 @@ export class ActivityHistory {
     const data = after.compra ?? after.venta ?? after;
     if (record.entidad === 'venta') return 'ENV-' + String(record.registro_id).padStart(6, '0');
     if (record.entidad === 'perdida') return 'PER-' + String(record.registro_id).padStart(6, '0');
+    if (record.entidad === 'gasto') return 'GAS-' + String(record.registro_id).padStart(6, '0');
     return data.codigo_compra ?? before.compra?.codigo_compra ?? data.nombre ?? data.nombres ?? data.name ?? '#' + record.registro_id;
+  }
+  protected expenseDescription(record: ActivityRecord): string | null {
+    if (record.entidad !== 'gasto') return null;
+    for (const snapshot of [record.despues, record.antes]) {
+      const data = this.data(snapshot);
+      const description = data.descripcion ?? data.descripcion_gasto ?? data.s_desc;
+      if (typeof description === 'string' && description.trim()) return description.trim();
+    }
+    return null;
   }
   protected originLot(record: ActivityRecord): string | null {
     if (record.entidad !== 'perdida') return null;

@@ -1,8 +1,8 @@
 <main class="admin-page dashboard-page" aria-labelledby="dashboard-title">
   <header class="page-heading"><div><h1 id="dashboard-title">Dashboard</h1><p>Consulta los resultados del negocio y genera reportes del período que necesites.</p></div></header>
   <nav class="dashboard-tabs" aria-label="Consultas del negocio">
-    <button type="button" [class.active]="tab() === 'indicadores'" [attr.aria-pressed]="tab() === 'indicadores'" (click)="tab.set('indicadores')">Indicadores</button>
-    <button type="button" [class.active]="tab() === 'reportes'" [attr.aria-pressed]="tab() === 'reportes'" (click)="tab.set('reportes')">Reportes</button>
+    <button type="button" [class.active]="tab() === 'indicadores'" [attr.aria-pressed]="tab() === 'indicadores'" (click)="selectTab('indicadores')">Indicadores</button>
+    <button type="button" [class.active]="tab() === 'reportes'" [attr.aria-pressed]="tab() === 'reportes'" (click)="selectTab('reportes')">Reportes</button>
   </nav>
   @if (tab() === 'reportes') { <app-reports /> } @else {
     <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
@@ -11,8 +11,10 @@
       <button type="submit" [disabled]="loading()">{{ loading() ? 'Consultando…' : 'Consultar' }}</button>
     </form>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-    @if (loading()) { <app-table-skeleton [columns]="4" [rows]="4" [mobileCards]="true" /> }
+    @if (loading() && !data()) { <app-loading-layout variant="dashboard" part="indicators" label="Cargando indicadores del dashboard" /> }
     @else if (data(); as result) {
+      @if (loading()) { <span class="visually-hidden" role="status">Actualizando indicadores del dashboard</span> }
+      <div class="indicator-content" [class.indicator-content--loading]="loading()" [attr.aria-hidden]="loading() ? 'true' : null" [attr.inert]="loading() ? '' : null">
       <p class="period-label">Período consultado: {{ result.periodo.desde }} — {{ result.periodo.hasta }}</p>
       <section class="dashboard-metrics" aria-label="Resultados del período">
         <article class="metric metric--green"><h2>Compras vigentes</h2><strong>{{ money(result.totales.compras) }}</strong><p>Importe registrado de las compras</p></article>
@@ -23,7 +25,7 @@
       <div class="dashboard-grid">
         <section class="dashboard-card" aria-labelledby="monthly-title">
           <header class="card-heading"><div><h2 id="monthly-title">Importes por mes</h2><p>Compras, envíos y gastos en soles</p></div></header>
-          <div class="chart-legend"><span><i class="dot dot--green"></i>Compras</span><span><i class="dot dot--sand"></i>Envíos</span><span><i class="dot dot--terracotta"></i>Gastos</span></div>
+          <div class="chart-legend"><button type="button" [attr.aria-pressed]="!hiddenSeries()['monthly0']" (click)="toggleSeries('monthly', 0)" title="Mostrar u ocultar compras"><i class="dot dot--green" aria-hidden="true"></i>Compras</button><button type="button" [attr.aria-pressed]="!hiddenSeries()['monthly1']" (click)="toggleSeries('monthly', 1)" title="Mostrar u ocultar envíos"><i class="dot dot--sand" aria-hidden="true"></i>Envíos</button><button type="button" [attr.aria-pressed]="!hiddenSeries()['monthly2']" (click)="toggleSeries('monthly', 2)" title="Mostrar u ocultar gastos"><i class="dot dot--terracotta" aria-hidden="true"></i>Gastos</button></div>
           <div class="chart-container"><canvas baseChart type="bar" [data]="monthly()" [options]="barOptions" role="img" aria-label="Importes por mes. Consulta las cifras en Ver datos mensuales."></canvas></div>
           <details class="chart-data"><summary>Ver datos mensuales</summary><div class="data-scroll"><table><thead><tr><th>Mes</th><th>Compras</th><th>Envíos</th><th>Gastos</th><th>Pérdidas (cajas)</th></tr></thead><tbody>@for (row of result.meses; track row.mes) {<tr><th>{{ row.mes }}</th><td>{{ money(row.compras) }}</td><td>{{ money(row.envios) }}</td><td>{{ money(row.gastos) }}</td><td>{{ number(row.perdidas) }}</td></tr>}</tbody></table></div></details>
         </section>
@@ -46,7 +48,7 @@
         <section class="dashboard-card dashboard-losses" aria-labelledby="losses-title">
           <header class="card-heading"><div><h2 id="losses-title">Pérdidas por mes</h2><p>Cajas perdidas en cámara, distribuidas por calidad</p></div></header>
           @if (result.totales.perdidas && hasLossBreakdown()) {
-            <div class="chart-legend"><span><i class="dot dot--green"></i>Calidad A</span><span><i class="dot dot--sand"></i>Calidad B</span><span><i class="dot dot--terracotta"></i>Calidad C</span></div>
+            <div class="chart-legend"><button type="button" [attr.aria-pressed]="!hiddenSeries()['losses0']" (click)="toggleSeries('losses', 0)" title="Mostrar u ocultar calidad a"><i class="dot dot--green" aria-hidden="true"></i>Calidad A</button><button type="button" [attr.aria-pressed]="!hiddenSeries()['losses1']" (click)="toggleSeries('losses', 1)" title="Mostrar u ocultar calidad b"><i class="dot dot--sand" aria-hidden="true"></i>Calidad B</button><button type="button" [attr.aria-pressed]="!hiddenSeries()['losses2']" (click)="toggleSeries('losses', 2)" title="Mostrar u ocultar calidad c"><i class="dot dot--terracotta" aria-hidden="true"></i>Calidad C</button></div>
             <div class="chart-container"><canvas baseChart type="bar" [data]="losses()" [options]="lossOptions" role="img" aria-label="Cajas perdidas por mes y calidad. Consulta las cifras en Ver pérdidas mensuales."></canvas></div>
             <details class="chart-data"><summary>Ver pérdidas mensuales</summary><div class="data-scroll"><table><thead><tr><th scope="col">Mes</th><th scope="col">Calidad A</th><th scope="col">Calidad B</th><th scope="col">Calidad C</th><th scope="col">Total de cajas</th></tr></thead><tbody>@for (row of result.meses; track row.mes) {<tr><th scope="row">{{ row.mes }}</th><td>{{ number(row.perdidas_calidad!.A) }}</td><td>{{ number(row.perdidas_calidad!.B) }}</td><td>{{ number(row.perdidas_calidad!.C) }}</td><td>{{ number(row.perdidas) }}</td></tr>}</tbody></table></div></details>
           } @else if (result.totales.perdidas) {
@@ -55,6 +57,7 @@
             <p class="empty">No hay pérdidas registradas en este período.</p>
           }
         </section>
+      </div>
       </div>
     }
   }

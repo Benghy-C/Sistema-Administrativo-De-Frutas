@@ -1,3 +1,6 @@
+import { NavigationEnd, provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { filter, firstValueFrom } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -10,7 +13,7 @@ describe('AdministrationPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AdministrationPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([{ path: 'administracion/:section', component: AdministrationPage }]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -24,6 +27,48 @@ describe('AdministrationPage', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it('coloca el foco en la nueva contraseña al abrir el restablecimiento', async () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.openUserPasswordResetDialog({ id: 9, name: 'Operador', identificador: '12345678' });
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('[data-password-input]'));
+  });
+
+  it('restablece con una contraseña elegida y evita repetir la petición mientras guarda', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.openUserPasswordResetDialog({ id: 9, name: 'Operador', identificador: '12345678' });
+    expect(page.userForm.controls.password.value).toBe('');
+    page.userForm.patchValue({ password: 'Nueva-clave-123', passwordConfirmation: 'Nueva-clave-123' });
+    page.confirmUserPasswordReset();
+    page.confirmUserPasswordReset();
+    const request = http.expectOne('/api/auth/cambiar-contra/user');
+    expect(request.request.body).toEqual({ s_id_user: 9, s_password: 'Nueva-clave-123', s_password_confirmation: 'Nueva-clave-123' });
+    request.flush([[{ error: 0, mensa: 'Contraseña actualizada.' }]]);
+    expect(page.userForm.controls.password.value).toBe('');
+    expect(page.userForm.controls.passwordConfirmation.value).toBe('');
+    expect(page.userStatusError()).toBe(false);
+  });
+
+  it('rechaza confirmaciones distintas y conserva los datos cuando el servidor rechaza el cambio', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.openUserPasswordResetDialog({ id: 9, name: 'Operador', identificador: '12345678' });
+    page.userForm.patchValue({ password: 'Nueva-clave-123', passwordConfirmation: 'Otra-clave-123' });
+    page.confirmUserPasswordReset();
+    http.expectNone('/api/auth/cambiar-contra/user');
+    page.userForm.controls.passwordConfirmation.setValue('Nueva-clave-123');
+    page.confirmUserPasswordReset();
+    http.expectOne('/api/auth/cambiar-contra/user').flush({ errors: { s_password: ['Las contraseñas no coinciden.'] } }, { status: 422, statusText: 'Unprocessable' });
+    expect(page.userForm.controls.password.value).toBe('Nueva-clave-123');
+    expect(page.userStatusMessage()).toBe('Las contraseñas no coinciden.');
+    expect(page.userStatusError()).toBe(true);
+    page.closeUserPasswordResetDialog();
+    expect(page.userForm.controls.password.value).toBe('');
+  });
 
   it('incluye ambos extremos del período de inscripción de proveedores', () => {
     const fixture = createPage();
@@ -128,18 +173,21 @@ describe('AdministrationPage', () => {
     expect(page.responseError()).toBe(true);
   });
 
-  it('cambia de pestaña con flecha y carga sus clientes', () => {
-    const fixture = createPage();
-    const tabList = fixture.nativeElement.querySelector('[role="tablist"]') as HTMLElement;
+  it('cambia de pestaña con flecha y carga sus clientes', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/administracion/proveedores', AdministrationPage);
+    http.expectOne('/api/provedor/index').flush([[]]);
+    const tabList = harness.routeNativeElement!.querySelector('[role="tablist"]') as HTMLElement;
+    const navigation = firstValueFrom(TestBed.inject(Router).events.pipe(filter(event => event instanceof NavigationEnd)));
 
     tabList.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    fixture.detectChanges();
+    await navigation;
     http.expectOne('/api/cliente/listar').flush([[]]);
-    fixture.detectChanges();
+    harness.detectChanges();
 
-    const selected = fixture.nativeElement.querySelector('[role="tab"][aria-selected="true"]') as HTMLButtonElement;
+    const selected = harness.routeNativeElement!.querySelector('[role="tab"][aria-selected="true"]') as HTMLButtonElement;
     expect(selected.textContent?.trim()).toBe('Clientes');
-    expect(fixture.nativeElement.querySelector('[role="tabpanel"]')?.id).toBe('administration-clients-panel');
+    expect(harness.routeNativeElement!.querySelector('[role="tabpanel"]')?.id).toBe('administration-clients-panel');
   });
 
   it('explica si la fecha de inscripción está incompleta o es futura', () => {

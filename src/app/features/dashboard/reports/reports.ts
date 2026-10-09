@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { finalize, Subject, takeUntil } from 'rxjs';
@@ -10,7 +10,7 @@ import { downloadReportPdf, reportValue } from './report-pdf';
   selector: 'app-reports',
   imports: [ReactiveFormsModule, TableSkeleton],
   templateUrl: './reports.html',
-  styleUrl: '../../../core/styles/operations.scss',
+  styleUrls: ['../../../core/styles/operations.scss', './reports.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Reports {
@@ -34,6 +34,25 @@ export class Reports {
   protected readonly error = signal('');
   protected readonly exportError = signal('');
   protected readonly applied = signal<Record<string, unknown>>({});
+  protected readonly selected = signal<Record<string, unknown> | null>(null);
+  private readonly detailDialog = viewChild<ElementRef<HTMLDialogElement>>('detailDialog');
+  protected readonly summaryColumns = () => this.result()?.columnas.filter(column => !['subtotal', 'costos'].includes(column.clave)) ?? [];
+  protected readonly detailRows = (row: Record<string, unknown>) => (row['detalle'] ?? []) as Record<string, unknown>[];
+  protected openDetail(row: Record<string, unknown>): void {
+    this.selected.set(row);
+    this.detailDialog()?.nativeElement.showModal();
+  }
+  protected closeDetail(): void {
+    const dialog = this.detailDialog()?.nativeElement;
+    if (dialog?.open) dialog.close();
+    this.selected.set(null);
+  }
+  protected closeOnBackdrop(event: MouseEvent): void {
+    const dialog = this.detailDialog()?.nativeElement;
+    if (!dialog || event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) this.closeDetail();
+  }
   protected readonly value = reportValue;
   protected readonly pages = () => pageNumbers(this.result()?.current_page ?? 1, this.result()?.last_page ?? 1);
   constructor() { this.loadCatalogs(); this.load(); }
@@ -50,6 +69,7 @@ export class Reports {
     this.load();
   }
   protected load(page?: number): void {
+    this.closeDetail();
     const values = page == null ? this.filters.getRawValue() : this.applied();
     const from = String(values['desde'] ?? '');
     const until = String(values['hasta'] ?? '');

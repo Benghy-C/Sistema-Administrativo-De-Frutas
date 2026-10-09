@@ -22,7 +22,7 @@
 .loss-list .table-container { display: block; overflow-x: auto; }
 .loss-list table { min-width: 54rem; }
 .loss-list small { display: block; font-size: .8rem; margin-top: .375rem; color: var(--text-muted); }
-.loss-list td.loss-reason { min-width: 15rem; max-width: 25rem; white-space: normal; text-align: start; overflow-wrap: anywhere; line-height: 1.6; }
+.loss-list td.loss-reason { min-width: 15rem; max-width: 25rem; white-space: normal; text-align: center; overflow-wrap: anywhere; line-height: 1.6; }
 .loss-quality { display: inline-grid; place-items: center; min-width: 2.5rem; height: 2.5rem; border-radius: .5rem; background: var(--brand-green); color: white; font-size: 1.125rem; font-weight: 700; line-height: 1; }
 .loss-quality[data-quality="B"] { background: var(--brand-sand); }
 .loss-quality[data-quality="C"] { background: var(--brand-terracotta); }

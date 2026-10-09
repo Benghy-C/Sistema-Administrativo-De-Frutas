@@ -416,7 +416,7 @@ export class OrdersPage {
 
   protected selectSection(section: CashSection): void {
     if (!this.authService.hasPermission(section === 'orders' ? 'read-compra' : 'read-venta')) return;
-    this.activeSection.set(section);
+    void this.router.navigate([section === 'orders' ? '/caja/pedidos' : '/caja/envios']);
   }
 
   protected openStatusDialog(order: Order, trigger?: EventTarget | null): void {

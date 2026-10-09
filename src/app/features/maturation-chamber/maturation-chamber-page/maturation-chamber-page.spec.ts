@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -11,7 +12,7 @@ describe('MaturationChamberPageComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MaturationChamberPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(),
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         { provide: AuthService, useValue: { isAdmin: () => true, currentUser: () => ({ id: 1 }) } },
       ],
     }).compileComponents();

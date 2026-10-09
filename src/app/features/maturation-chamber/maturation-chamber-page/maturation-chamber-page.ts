@@ -6,6 +6,7 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { LossList } from '../losses/loss-list';
 import { LossRegister } from '../losses/loss-register';
+import { bindRouteTabs } from '../../../core/route-tabs';
 
 import {
   MaturationChamberService,
@@ -20,7 +21,7 @@ import {
   standalone: true,
   imports: [FormsModule, LoadingLayout, LossList, LossRegister],
   templateUrl: './maturation-chamber-page.html',
-  styleUrl: './maturation-chamber-page.scss',
+  styleUrls: ['./maturation-chamber-page.scss', '../../../core/styles/list-density.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MaturationChamberPageComponent {
@@ -96,7 +97,11 @@ export class MaturationChamberPageComponent {
     return this.filteredLots().slice(start, start + this.pageSize);
   });
 
+  private readonly navigateSection: (section: 'lots' | 'losses') => Promise<boolean>;
   constructor() {
+    this.navigateSection = bindRouteTabs('/camara-maduracion', {
+      lotes: 'lots', perdidas: 'losses',
+    }, this.activeSection, section => { if (section === 'lots') this.retryLots(); });
     this.loadLots();
     this.loadStats();
     this.loadProviders();
@@ -258,8 +263,7 @@ export class MaturationChamberPageComponent {
 
   protected selectSection(section: 'lots' | 'losses'): void {
     if (this.activeSection() === section) return;
-    this.activeSection.set(section);
-    if (section === 'lots') this.retryLots();
+    void this.navigateSection(section);
   }
 
   protected beginLoss(): void {
