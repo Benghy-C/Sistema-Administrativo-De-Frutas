@@ -39,6 +39,7 @@ type CreatedRecord = 'provider' | 'client' | 'user';
 export class AdministrationPage implements OnInit {
   @ViewChild('providerDialog') private providerDialog?: ElementRef<HTMLElement>;
   @ViewChild('clientDialog') private clientDialog?: ElementRef<HTMLElement>;
+  @ViewChild('clientDetailDialog') private clientDetailDialog?: ElementRef<HTMLElement>;
   @ViewChild('providerDetailDialog') private providerDetailDialog?: ElementRef<HTMLElement>;
   @ViewChild('providerStatusDialog') private providerStatusDialog?: ElementRef<HTMLElement>;
   @ViewChild('clientStatusDialog') private clientStatusDialog?: ElementRef<HTMLElement>;
@@ -86,7 +87,19 @@ export class AdministrationPage implements OnInit {
     if (error === 'future') return 'La fecha de inscripción no puede ser futura.';
     return '';
   });
+  protected readonly clientStatus = signal<'Todos' | 'Activos' | 'Inactivos'>('Todos');
+  protected readonly clientRegistrationUntil = signal('');
+  protected readonly clientPeriodError = computed(() => !!this.clientRegistrationDate() && !!this.clientRegistrationUntil() && this.clientRegistrationDate() > this.clientRegistrationUntil());
+  protected readonly clientRegistrationDate = signal('');
+  protected readonly clientRegistrationDateError = signal<ProviderRegistrationDateError>(null);
+  protected readonly clientRegistrationDateErrorMessage = computed(() => {
+    const error = this.clientRegistrationDateError();
+    if (error === 'incomplete') return 'Completa la fecha de inscripción.';
+    if (error === 'future') return 'La fecha de inscripción no puede ser futura.';
+    return '';
+  });
   protected readonly today = this.getLocalDateValue();
+  protected readonly selectedClient = signal<ClientRecord | null>(null);
   protected readonly selectedProvider = signal<ProviderRecord | null>(null);
   protected readonly statusProvider = signal<ProviderRecord | null>(null);
   protected readonly providerStatusUpdating = signal(false);
@@ -113,8 +126,9 @@ export class AdministrationPage implements OnInit {
   private originalUserValues: { nombre: string; correo: string; identificador: string; rol: number } | null = null;
   private readonly editingUserEmail = signal('');
   private readonly providerPageSize = 5;
-  private readonly clientPageSize = 8;
+  private readonly clientPageSize = 5;
   private readonly userPageSize = 5;
+  private clientDetailTrigger: HTMLElement | null = null;
   private providerDetailTrigger: HTMLElement | null = null;
   private providerDialogTrigger: HTMLElement | null = null;
   private clientDialogTrigger: HTMLElement | null = null;
@@ -168,8 +182,17 @@ export class AdministrationPage implements OnInit {
 
   protected readonly filteredClients = computed(() => {
     const search = this.clientSearch().trim().toLowerCase();
-    return this.clients().filter((client) => !search || [client.id_clie, client.nombre_clie]
-      .some((value) => String(value ?? '').toLowerCase().includes(search)));
+    const status = this.clientStatus();
+    return this.clients().filter(client => {
+      const matchesSearch = !search || [this.providerCode(client.id_clie), client.nombre_clie, client.cel, client.telefono, client.correo]
+        .some(value => String(value ?? '').toLowerCase().includes(search));
+      const matchesStatus = status === 'Todos' || (status === 'Activos' ? (client.estado ?? 1) === 1 : (client.estado ?? 1) !== 1);
+      const date = client.fecha_inscripcion?.slice(0, 10) ?? '';
+      const matchesDate = !this.clientPeriodError() && !this.clientRegistrationDateError()
+        && (!this.clientRegistrationDate() || (!!date && date >= this.clientRegistrationDate()))
+        && (!this.clientRegistrationUntil() || (!!date && date <= this.clientRegistrationUntil()));
+      return matchesSearch && matchesStatus && matchesDate;
+    });
   });
 
   protected readonly clientTotalPages = computed(() => Math.max(1, Math.ceil(this.filteredClients().length / this.clientPageSize)));
@@ -360,6 +383,7 @@ export class AdministrationPage implements OnInit {
 
   private applyTab(tab: AdministrationTab): void {
     this.selectedProvider.set(null);
+    this.selectedClient.set(null);
     this.responseMessage.set('');
     this.responseError.set(false);
     if (tab === 'users' && !this.users().length) {
@@ -592,6 +616,46 @@ export class AdministrationPage implements OnInit {
     }
   }
 
+  protected setClientStatus(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value === 'Activos' || value === 'Inactivos' || value === 'Todos') {
+      this.clientStatus.set(value);
+      this.clientPage.set(1);
+    }
+  }
+
+  protected setClientRegistrationDate(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    if (!input.value || !input.validity.valid || input.value > this.today) {
+      this.clientRegistrationDate.set('');
+      this.clientRegistrationDateError.set(input.value > this.today ? 'future' : input.validity.badInput ? 'incomplete' : null);
+      this.clientPage.set(1);
+      return;
+    }
+
+    this.clientRegistrationDateError.set(null);
+    this.clientRegistrationDate.set(input.value);
+    this.clientPage.set(1);
+  }
+
+  protected validateClientRegistrationDate(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    if (!input.value && !input.validity.badInput) {
+      this.clientRegistrationDateError.set(null);
+      return;
+    }
+
+    const isFuture = input.value > this.today;
+    if (input.validity.badInput || isFuture) {
+      input.value = '';
+      this.clientRegistrationDate.set('');
+      this.clientRegistrationDateError.set(isFuture ? 'future' : 'incomplete');
+      this.clientPage.set(1);
+    }
+  }
+
   protected setUserSearch(event: Event): void {
     this.userSearch.set((event.target as HTMLInputElement).value);
     this.userPage.set(1);
@@ -646,8 +710,16 @@ export class AdministrationPage implements OnInit {
     this.providerPage.set(1);
   }
 
+  protected setClientUntil(event: Event): void {
+    this.clientRegistrationUntil.set((event.target as HTMLInputElement).value);
+    this.clientPage.set(1);
+  }
   protected clearClientFilters(): void {
+    this.clientRegistrationUntil.set('');
     this.clientSearch.set('');
+    this.clientStatus.set('Todos');
+    this.clientRegistrationDate.set('');
+    this.clientRegistrationDateError.set(null);
     this.clientPage.set(1);
   }
 
@@ -656,6 +728,28 @@ export class AdministrationPage implements OnInit {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  protected openClientDetails(client: ClientRecord, trigger: EventTarget | null): void {
+    this.clientDetailTrigger = trigger instanceof HTMLElement ? trigger : null;
+    this.selectedClient.set(client);
+    setTimeout(() => this.focusDialog(this.clientDetailDialog, '[data-detail-close]'));
+  }
+
+  protected closeClientDetails(): void {
+    this.selectedClient.set(null);
+    setTimeout(() => this.clientDetailTrigger?.focus());
+  }
+
+  protected handleClientDetailKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeClientDetails();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const dialog = this.clientDetailDialog?.nativeElement;
+    if (dialog) this.trapFocus(event, dialog);
   }
 
   protected openProviderDetails(provider: ProviderRecord, trigger: EventTarget | null): void {
@@ -1033,7 +1127,7 @@ export class AdministrationPage implements OnInit {
     return String(id).padStart(5, '0');
   }
 
-  protected formatRegistrationDate(value?: string): string {
+  protected formatRegistrationDate(value?: string | null): string {
     if (!value) return '—';
     const date = new Date(value);
     return Number.isNaN(date.getTime())
@@ -1051,6 +1145,18 @@ export class AdministrationPage implements OnInit {
 
   protected inactiveProviderCount(): number {
     return this.providers().filter((provider) => provider.estado !== 1).length;
+  }
+
+  protected clientCount(): number {
+    return this.clients().length;
+  }
+
+  protected activeClientCount(): number {
+    return this.clients().filter((client) => (client.estado ?? 1) === 1).length;
+  }
+
+  protected inactiveClientCount(): number {
+    return this.clients().filter((client) => (client.estado ?? 1) !== 1).length;
   }
 
   protected providerFieldInvalid(field: ProviderField): boolean {

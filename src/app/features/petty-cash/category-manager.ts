@@ -54,7 +54,7 @@ export class CategoryManager {
     const value = this.form.getRawValue();
     if (!value.nombre.trim()) { this.error.set('Escribe el nombre de la categoría.'); return; }
     const nombre = value.nombre.trim().replace(/\s+/g, ' ');
-    if (nombre.length > 80) { this.error.set('El nombre admite hasta 80 caracteres.'); return; }
+    if (nombre.length > 80) { this.error.set('Acorta el nombre de la categoría.'); return; }
     const duplicate = this.categories().find(item => item.id !== this.editing() && item.nombre.toLocaleLowerCase('es-PE') === nombre.toLocaleLowerCase('es-PE'));
     if (duplicate) {
       this.error.set(duplicate.activa ? 'Ya existe una categoría con ese nombre.' : 'Ya existe una categoría inactiva con ese nombre. Puedes activarla desde la lista.');

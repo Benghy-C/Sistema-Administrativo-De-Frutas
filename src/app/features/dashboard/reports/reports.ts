@@ -73,7 +73,7 @@ export class Reports {
   protected load(page?: number): void {
     this.closeDetail();
     const values = page == null ? this.filters.getRawValue() : this.applied();
-    if (String(values['buscar'] ?? '').length > 100) { this.error.set('La búsqueda admite hasta 100 caracteres.'); return; }
+    if (String(values['buscar'] ?? '').length > 100) { this.error.set('Acorta el texto de búsqueda.'); return; }
     const from = String(values['desde'] ?? '');
     const until = String(values['hasta'] ?? '');
     if (from && until && from > until) { this.error.set('Desde no puede ser posterior a Hasta.'); return; }

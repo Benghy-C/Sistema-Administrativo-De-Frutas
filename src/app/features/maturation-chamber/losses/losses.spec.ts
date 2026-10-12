@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { LossesService } from './losses.service';
 import { LossRegister } from './loss-register';
 import { LossList } from './loss-list';
@@ -24,6 +25,24 @@ describe('Pérdidas de cámara', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => { http.verify(); localStorage.clear(); });
+
+  it('confirma la pérdida solo cuando el servidor termina el registro', () => {
+    const fixture = TestBed.createComponent(LossRegister);
+    fixture.componentRef.setInput('lot', { id: 42, proveedor: 'Proveedor' });
+    fixture.componentRef.setInput('detail', { camaraId: 42, fecha: '2026-01-01', fruta: 'Plátano', tipoA: 8, tipoB: 4, tipoC: 0 });
+    fixture.detectChanges();
+    const page = fixture.componentInstance as any;
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+    page.form.patchValue({ quality: 'A', quantity: 2, reason: 'Fruta deteriorada' });
+    page.save();
+    expect(toast).not.toHaveBeenCalled();
+    http.expectOne('/api/perdidas').flush({ id: 1, mensaje: 'Pérdida registrada.' });
+    expect(toast).not.toHaveBeenCalled();
+    expect(saved).toHaveBeenCalledWith(expect.objectContaining({ id: 1, cantidad: 2, calidad: 'A' }));
+    expect(page.form.pristine).toBe(true);
+  });
 
   it('conserva la misma operación después de un fallo de red y la recupera tras recargar', () => {
     const service = TestBed.inject(LossesService);

@@ -355,7 +355,7 @@ export class NewOrderPage {
     const digits = input.value;
     if (!/^\d{1,6}$/.test(digits) || Number(digits) < 1) {
       this.quantityErrors.update(values => ({ ...values, [id]: true }));
-      this.message.set('Ingresa una cantidad entera entre 1 y 999999 cajas.');
+      this.message.set('Ingresa una cantidad válida de cajas.');
       return;
     }
     this.quantityErrors.update(values => ({ ...values, [id]: false }));
@@ -564,7 +564,7 @@ export class NewOrderPage {
       return;
     }
     if (!Number.isFinite(this.total()) || this.total() > 999999999.99) {
-      this.message.set('El total del pedido no puede superar S/ 999999999.99. Revisa las cantidades y los precios.');
+      this.message.set('El total del pedido es demasiado alto. Revisa las cantidades y los precios.');
       return;
     }
     this.savingOrder.set(true);

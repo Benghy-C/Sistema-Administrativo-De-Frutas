@@ -865,7 +865,7 @@ app-orders-page .mobile-sort select {
   }
 }
 
-app-maturation-chamber-page .lot-detail-dialog-backdrop{position:fixed;z-index:40;inset:0;display:grid;place-items:center;overflow-y:auto;background:color-mix(in srgb,var(--green-deepest) 52%,transparent);padding:1rem}app-maturation-chamber-page .lot-detail-dialog{width:min(100%,34rem);margin:auto;border:1px solid var(--border-default);border-radius:.8rem;background:var(--surface-panel);box-shadow:0 8px 24px color-mix(in srgb,var(--green-deepest) 18%,transparent);padding:1.25rem}app-maturation-chamber-page .lot-detail-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--border-default);padding-bottom:1rem}app-maturation-chamber-page .lot-detail-dialog header p{margin:0 0 .25rem;color:var(--brand-green);font-size:.75rem;font-weight:800}app-maturation-chamber-page .lot-detail-dialog h2{margin:0;color:var(--text-strong);font-size:1.2rem}app-maturation-chamber-page .lot-detail-dialog header button{display:grid;width:2.25rem;height:2.25rem;place-items:center;border:0;border-radius:.45rem;background:transparent;color:var(--text-body);cursor:pointer;font-size:1.55rem;line-height:1}app-maturation-chamber-page .lot-detail-content{display:grid;grid-template-columns:minmax(0,.85fr) minmax(14rem,1.15fr);gap:1.5rem;margin-top:1.25rem}app-maturation-chamber-page .lot-detail-summary{display:grid;align-content:start;gap:1rem;margin:0}app-maturation-chamber-page .lot-detail-dialog dt{color:var(--text-muted);font-size:.75rem;font-weight:700}app-maturation-chamber-page .lot-detail-dialog dd{margin:.3rem 0 0;color:var(--text-strong);font-size:.9rem;font-weight:700}app-maturation-chamber-page .quality-distribution h3{margin:0 0 .55rem;color:var(--green-deep);font-size:.78rem}app-maturation-chamber-page .quality-distribution table{overflow:hidden;border:1px solid var(--border-default);border-radius:.55rem;font-size:.78rem}app-maturation-chamber-page .quality-distribution th,app-maturation-chamber-page .quality-distribution td{padding:.55rem .6rem}app-maturation-chamber-page .quality-distribution th{position:static;background:var(--surface-panel);box-shadow:none;color:var(--text-strong);text-align:left}app-maturation-chamber-page .quality-distribution td{color:var(--text-strong);font-weight:700;text-align:center}app-maturation-chamber-page .quality-chip{display:inline-grid;width:1.6rem;height:1.6rem;place-items:center;border-radius:999px;font-weight:800}app-maturation-chamber-page .quality-chip--a{background:var(--green-soft);color:var(--brand-green)}app-maturation-chamber-page .quality-chip--b{background:var(--ochre-soft);color:var(--brand-ochre)}app-maturation-chamber-page .quality-chip--c{background:var(--terracotta-soft);color:var(--error)}app-maturation-chamber-page .lot-detail-dialog__state{margin:1.25rem 0 0;color:var(--text-body)}app-maturation-chamber-page .lot-detail-dialog footer{display:flex;justify-content:flex-end;margin-top:1.25rem}app-maturation-chamber-page .lot-detail-dialog footer button{min-height:2.7rem;border:1px solid var(--border-default);border-radius:.5rem;background:var(--surface-panel);color:var(--text-strong);cursor:pointer;padding:.65rem 1rem;font:inherit;font-size:.85rem;font-weight:700}app-maturation-chamber-page .lot-detail-dialog header button:hover:not(:disabled),app-maturation-chamber-page .lot-detail-dialog footer button:hover:not(:disabled){background:var(--green-soft);color:var(--green-deep)}app-maturation-chamber-page .lot-detail-dialog button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}@media(max-width:40rem){app-maturation-chamber-page .lot-detail-content{grid-template-columns:1fr;gap:1.25rem}}
+app-maturation-chamber-page .lot-detail-dialog-backdrop{position:fixed;z-index:40;inset:0;display:grid;place-items:center;overflow-y:auto;background:color-mix(in srgb,var(--green-deepest) 52%,transparent);padding:1rem}app-maturation-chamber-page .lot-detail-dialog{width:min(100%,34rem);margin:auto;border:1px solid var(--border-default);border-radius:.8rem;background:var(--surface-panel);box-shadow:0 8px 24px color-mix(in srgb,var(--green-deepest) 18%,transparent);padding:1.25rem}app-maturation-chamber-page .lot-detail-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--border-default);padding-bottom:1rem}app-maturation-chamber-page .lot-detail-dialog header p{margin:0 0 .25rem;color:var(--brand-green);font-size:.75rem;font-weight:800}app-maturation-chamber-page .lot-detail-dialog h2{margin:0;color:var(--text-strong);font-size:1.2rem}app-maturation-chamber-page .lot-detail-dialog header button{display:grid;width:2.25rem;height:2.25rem;place-items:center;border:0;border-radius:.45rem;background:transparent;color:var(--text-body);cursor:pointer;font-size:1.55rem;line-height:1}app-maturation-chamber-page .lot-detail-content{display:grid;grid-template-columns:minmax(0,.85fr) minmax(14rem,1.15fr);gap:1.5rem;margin-top:1.25rem}app-maturation-chamber-page .lot-detail-summary{display:grid;align-content:start;gap:1rem;margin:0}app-maturation-chamber-page .lot-detail-dialog dt{color:var(--text-muted);font-size:.75rem;font-weight:700}app-maturation-chamber-page .lot-detail-dialog dd{margin:.3rem 0 0;color:var(--text-strong);font-size:.9rem;font-weight:700}app-maturation-chamber-page .quality-distribution h3{margin:0 0 .55rem;color:var(--green-deep);font-size:.78rem}app-maturation-chamber-page .quality-distribution table{overflow:hidden;border:1px solid var(--border-default);border-radius:.55rem;font-size:.78rem}app-maturation-chamber-page .quality-distribution th,app-maturation-chamber-page .quality-distribution td{padding:.55rem .6rem}app-maturation-chamber-page .quality-distribution th{position:static;background:var(--surface-panel);box-shadow:none;color:var(--text-strong);text-align:left}app-maturation-chamber-page .quality-distribution td{color:var(--text-strong);font-weight:700;text-align:center}app-maturation-chamber-page .quality-chip{display:inline-grid;width:1.6rem;height:1.6rem;place-items:center;border-radius:999px;font-weight:800}app-maturation-chamber-page .quality-chip--a{background:var(--green-soft);color:var(--brand-green)}app-maturation-chamber-page .quality-chip--b{background:var(--ochre-soft);color:var(--brand-ochre)}app-maturation-chamber-page .quality-chip--c{background:var(--terracotta-soft);color:var(--error)}app-maturation-chamber-page .lot-detail-dialog__state{margin:1.25rem 0 0;color:var(--text-body)}app-maturation-chamber-page .lot-detail-dialog > footer{display:flex;justify-content:flex-end;margin-top:1.25rem}app-maturation-chamber-page .lot-detail-dialog > footer button{min-height:2.7rem;border:1px solid var(--border-default);border-radius:.5rem;background:var(--surface-panel);color:var(--text-strong);cursor:pointer;padding:.65rem 1rem;font:inherit;font-size:.85rem;font-weight:700}app-maturation-chamber-page .lot-detail-dialog header button:hover:not(:disabled),app-maturation-chamber-page .lot-detail-dialog > footer button:hover:not(:disabled){background:var(--green-soft);color:var(--green-deep)}app-maturation-chamber-page .lot-detail-dialog button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}@media(max-width:40rem){app-maturation-chamber-page .lot-detail-content{grid-template-columns:1fr;gap:1.25rem}}
 
 app-orders-page .summary-strip--shipments{grid-template-columns:repeat(4,minmax(0,1fr))}app-orders-page .summary-icon--shipments{background:var(--green-soft);color:var(--brand-green)}app-orders-page .summary-icon--boxes{background:var(--ochre-soft);color:var(--brand-ochre)}app-orders-page .summary-strip--shipments>div:nth-child(2) .summary-value{color:var(--brand-ochre)}app-orders-page .summary-strip--shipments>div:nth-child(3) .summary-value{color:var(--brand-green)}app-orders-page .summary-strip--shipments>div:nth-child(4) .summary-value{color:var(--error)}app-orders-page .shipment-table-placeholder{border-top:1px solid var(--border-default)}app-orders-page .shipment-table-placeholder table{min-width:48rem}app-orders-page .shipment-empty-state{min-height:13rem;border-top:1px solid var(--border-default)}app-orders-page .shipment-empty-state>svg{width:2.5rem;stroke-width:1.7}@media(max-width:75rem){app-orders-page .summary-strip--shipments{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:48rem){app-orders-page .summary-strip--shipments{grid-template-columns:1fr}app-orders-page .shipment-table-placeholder{overflow-x:auto}}
 
@@ -998,7 +998,7 @@ app-maturation-chamber-page .lot-detail-distribution-table th {
   box-shadow: none;
 }
 
-app-maturation-chamber-page .lot-detail-dialog footer {
+app-maturation-chamber-page .lot-detail-dialog > footer {
   margin-top: 1rem;
   border-top: 1px solid var(--border-default);
   padding-top: 1rem;
@@ -1311,18 +1311,18 @@ app-maturation-chamber-page .quality-chip {
   font-size: 0.9rem;
 }
 
-app-maturation-chamber-page .lot-detail-dialog footer {
+app-maturation-chamber-page .lot-detail-dialog > footer {
   border-top: 1px solid var(--border-default);
   padding-top: 1rem;
 }
 
 app-maturation-chamber-page .lot-detail-dialog header button,
-app-maturation-chamber-page .lot-detail-dialog footer button {
+app-maturation-chamber-page .lot-detail-dialog > footer button {
   transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
 app-maturation-chamber-page .lot-detail-dialog header button:active:not(:disabled),
-app-maturation-chamber-page .lot-detail-dialog footer button:active:not(:disabled) {
+app-maturation-chamber-page .lot-detail-dialog > footer button:active:not(:disabled) {
   transform: scale(0.97);
 }
 
@@ -1336,7 +1336,7 @@ app-maturation-chamber-page .lot-detail-dialog footer button:active:not(:disable
 
 @media (prefers-reduced-motion: reduce) {
   app-maturation-chamber-page .lot-detail-dialog header button,
-  app-maturation-chamber-page .lot-detail-dialog footer button {
+  app-maturation-chamber-page .lot-detail-dialog > footer button {
     transition: none;
   }
 }
@@ -2148,6 +2148,31 @@ app-maturation-chamber-page {
     background: var(--brand-terracotta);
     color: white;
     border-color: var(--brand-terracotta);
+  }
+  .lot-detail-dialog.lot-detail-dialog--result { width: min(100%, 38rem); }
+  .lot-detail-dialog--result > header { align-items: center; }
+  .lot-detail-heading { min-width: 0; }
+  .lot-detail-dialog--result .lot-detail-heading { display: flex; align-items: center; gap: .875rem; }
+  .lot-detail-dialog--result h2 { line-height: 1.35; }
+  .loss-result { padding-top: 1.25rem; }
+  .loss-result > p { margin: 0; color: var(--text-body); line-height: 1.65; }
+  .loss-result__icon { display: grid; place-items: center; flex: 0 0 2.75rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--green-soft); color: var(--brand-green); }
+  .loss-result__icon svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .loss-result__details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin: 0; }
+  .loss-result__details > div { min-width: 0; }
+  .loss-result__reason { grid-column: 1 / -1; border-top: 1px solid var(--border-default); padding-top: 1rem; }
+  .loss-result__reason dd { white-space: pre-line; }
+  @media (max-width: 36rem) {
+    .loss-result__details { grid-template-columns: 1fr; gap: 1rem; }
+    .lot-detail-dialog--result > footer { display: grid; grid-template-columns: 1fr; }
+    .lot-detail-dialog--result > footer button { width: 100%; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lot-detail-dialog > footer .camera-loss-button:hover:not(:disabled) {
+      background: var(--terracotta-dark);
+      border-color: var(--terracotta-dark);
+      color: white;
+    }
   }
   .lot-detail-dialog.lot-detail-dialog--loss {
     width: min(48rem, calc(100vw - 2rem));

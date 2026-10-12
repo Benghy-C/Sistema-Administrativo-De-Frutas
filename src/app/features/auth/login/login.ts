@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
+import { ToastService } from '../../../core/services/toast.service';
 import { AuthError } from '../../../core/models/auth.models';
 import { AuthService } from '../../../core/services/auth.service';
 import { authorizedDestination } from '../../../core/authorized-destination';
@@ -24,6 +25,7 @@ export class Login {
   private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   protected readonly submitted = signal(false);
   protected readonly loading = signal(false);
@@ -39,7 +41,11 @@ export class Login {
   });
 
   constructor() {
-    if (history.state?.sessionExpired) {
+    const state = this.router.currentNavigation?.()?.extras.state ?? history.state;
+    if (state?.accountInactive) {
+      this.resultMessage.set('Tu cuenta está inactiva. Contacta al administrador para recuperar el acceso.');
+      this.messageTone.set('error');
+    } else if (state?.sessionExpired) {
       this.resultMessage.set('Tu sesión terminó. Vuelve a iniciar sesión para continuar.');
       this.messageTone.set('error');
     }
@@ -96,7 +102,9 @@ export class Login {
           }
           this.messageTone.set('success');
           this.resultMessage.set(`Inicio de sesión correcto. Bienvenido, ${user.name}.`);
-          void this.router.navigateByUrl(destination);
+          void this.router.navigateByUrl(destination).then(navigated => {
+            if (navigated) this.toast.success(`Bienvenido, ${user.name}. Iniciaste sesión correctamente.`);
+          });
         },
         error: (error: unknown) => {
 
@@ -108,6 +116,7 @@ export class Login {
 
   private getErrorMessage(error: unknown): string {
     if (error instanceof AuthError) {
+      if (error.reason === 'inactive-account') return 'Tu cuenta está inactiva. Contacta al administrador para recuperar el acceso.';
       if (error.reason === 'too-many-attempts') return 'Hay demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.';
       if (error.reason === 'invalid-credentials') {
         return 'Correo o contraseña incorrectos.';

@@ -2,7 +2,11 @@
   <div class="toast-region" aria-live="polite" aria-atomic="true">
     <div class="toast" [class]="'toast toast--' + toast.tone" [attr.role]="toast.tone === 'error' ? 'alert' : 'status'">
       <span class="toast__icon" aria-hidden="true">
-        @if (toast.tone === 'success') { ✓ } @else if (toast.tone === 'error') { ! } @else { i }
+        <svg viewBox="0 0 24 24" focusable="false">
+          @if (toast.tone === 'success') { <path d="m6 12 4 4 8-9" /> }
+          @else if (toast.tone === 'error') { <path d="M12 5v9m0 4h.01" /> }
+          @else { <path d="M12 11v7m0-12h.01" /> }
+        </svg>
       </span>
       <p>{{ toast.message }}</p>
       <button type="button" (click)="toastService.dismiss()" aria-label="Cerrar notificación">×</button>

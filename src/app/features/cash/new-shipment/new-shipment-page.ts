@@ -118,7 +118,7 @@ export class NewShipmentPage {
     const v=this.form.getRawValue(); const selectedFruit=this.fruits().find(fruit=>String(fruit.id)===v.fruit||fruit.descripcion===v.fruit); const unitPrice=Number(v.price);
     const nextErrors:Partial<Record<ShipmentField,string>>={};
     if (!selectedFruit) nextErrors.fruit=this.fruitsLoadError()?'No se pudieron cargar las frutas. Reintenta la consulta.':this.fruits().length?'Selecciona una fruta.':'No hay frutas disponibles para agregar.';
-    if (!Number.isFinite(unitPrice)||!(unitPrice>0)||unitPrice>999999||!/^\d+(?:\.\d{1,2})?$/.test(v.price)) nextErrors.price='Ingresa un precio mayor que cero y hasta 999999, con dos decimales como máximo.';
+    if (!Number.isFinite(unitPrice)||!(unitPrice>0)||unitPrice>999999||!/^\d+(?:\.\d{1,2})?$/.test(v.price)) nextErrors.price='Ingresa un precio válido, mayor que cero.';
     if (selectedFruit) {
       const available=this.availableStock(selectedFruit.descripcion,v.category);
       const selected=this.items().filter(item=>item.fruitId===selectedFruit.id&&item.category===v.category).reduce((sum,item)=>sum+item.quantity,0);
@@ -162,7 +162,7 @@ export class NewShipmentPage {
     this.items.update(items=>items.map(item=>item.id===id?{...item,quantity}:item));this.clearErrors('items');return quantity;
   }
   protected changeQuantity(id:number,delta:number):void { const item=this.items().find(item=>item.id===id);if(item)this.setQuantity(id,item.quantity+delta); }
-  protected changeQuantityInput(id:number,event:Event):void { const input=event.target as HTMLInputElement; const digits=input.value; if(!/^\d{1,6}$/.test(digits)||Number(digits)<1){this.quantityMessages.update(values=>({...values,[id]:'Ingresa una cantidad entera entre 1 y 999999 cajas.'}));return;} input.value=String(this.setQuantity(id,Math.max(1,Number(digits)))); }
+  protected changeQuantityInput(id:number,event:Event):void { const input=event.target as HTMLInputElement; const digits=input.value; if(!/^\d{1,6}$/.test(digits)||Number(digits)<1){this.quantityMessages.update(values=>({...values,[id]:'Ingresa una cantidad válida de cajas.'}));return;} input.value=String(this.setQuantity(id,Math.max(1,Number(digits)))); }
   protected normalizeQuantityInput(id:number,event:Event):void { this.changeQuantityInput(id,event); }
   protected changePrice(id:number,event:Event):void { if(this.saving())return; const input=event.target as HTMLInputElement; const formattedValue=this.formatMoneyChange(input.value); input.value=formattedValue; input.setSelectionRange(formattedValue.length,formattedValue.length); this.rowPriceInputs.update(values=>({...values,[id]:formattedValue})); const unitPrice=Number(formattedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
   protected formatRowPriceBlur(id:number,event:Event):void { if(this.saving())return; const input=event.target as HTMLInputElement; const normalizedValue=this.normalizeMoneyValue(input.value); input.value=normalizedValue; this.rowPriceInputs.update(values=>({...values,[id]:normalizedValue})); const unitPrice=Number(normalizedValue); if(unitPrice>0)this.items.update(items=>items.map(item=>item.id===id?{...item,unitPrice}:item)); }
@@ -292,8 +292,8 @@ export class NewShipmentPage {
     if (!value.date) errors.date='Selecciona la fecha de envío.';
     if (!payload.detalles.length) errors.items='Agrega al menos una fruta al envío.';
     if(value.date>this.today)errors.date='La fecha de envío no puede ser futura.';
-    if(value.freight.trim()!==''&&(!/^\d+(?:\.\d{1,2})?$/.test(value.freight)||Number(value.freight)>999999999))errors.freight='Ingresa el flete entre 0 y 999999999, con hasta dos decimales.';
-    if(value.stowage.trim()!==''&&(!/^\d+(?:\.\d{1,2})?$/.test(value.stowage)||Number(value.stowage)>999999999))errors.stowage='Ingresa la estiba entre 0 y 999999999, con hasta dos decimales.';
+    if(value.freight.trim()!==''&&(!/^\d+(?:\.\d{1,2})?$/.test(value.freight)||Number(value.freight)>999999999))errors.freight='Ingresa un importe válido para el flete.';
+    if(value.stowage.trim()!==''&&(!/^\d+(?:\.\d{1,2})?$/.test(value.stowage)||Number(value.stowage)>999999999))errors.stowage='Ingresa un importe válido para la estiba.';
     if(new Set(payload.detalles.map(item=>item.id_fruta)).size>1)errors.items='Registra una sola fruta por envío.';
     const retry=this.newShipmentService.isRetry(payload);
     for(const item of this.items()){
@@ -301,7 +301,7 @@ export class NewShipmentPage {
       if(!retry&&max===null)errors.items='No se pudo verificar el stock de la fruta. Reintenta la consulta de Cámara.';
       else if(!Number.isInteger(item.quantity)||item.quantity<1||(!retry&&max!==null&&item.quantity>max))errors.items=`Stock insuficiente para ${item.fruit}, calidad ${item.category}. Disponible: ${max} cajas para esta fila. Ajusta la cantidad.`;
       const price=Number(this.rowPriceInput(item.id,item.unitPrice));
-      if(!Number.isFinite(price)||price<=0||price>999999||!/^\d+(?:\.\d{1,2})?$/.test(this.rowPriceInput(item.id,item.unitPrice)))errors.items=`Revisa el precio de ${item.fruit}, calidad ${item.category}: debe ser mayor que cero y hasta 999999, con hasta dos decimales.`;
+      if(!Number.isFinite(price)||price<=0||price>999999||!/^\d+(?:\.\d{1,2})?$/.test(this.rowPriceInput(item.id,item.unitPrice)))errors.items=`Ingresa un precio válido para ${item.fruit}, calidad ${item.category}.`;
     }
     return errors;
   }

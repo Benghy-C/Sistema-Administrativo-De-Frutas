@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
+import { ToastService } from '../../../core/services/toast.service';
 import { AuthError } from '../../../core/models/auth.models';
 import { AuthService } from '../../../core/services/auth.service';
 import { Login } from './login';
@@ -53,7 +54,8 @@ describe('Login', () => {
     expect(password.type).toBe('text');
   });
 
-  it('debe mostrar un mensaje de éxito después de un inicio de sesión válido', () => {
+  it('debe mostrar un mensaje de éxito después de un inicio de sesión válido', async () => {
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
     authService.login.mockReturnValue(of({ name: 'Test User', permissions: ['read-compra'] }));
 
     const fixture = TestBed.createComponent(Login);
@@ -73,6 +75,19 @@ describe('Login', () => {
     expect(message.textContent).toContain('Inicio de sesión correcto');
     expect(message.classList).toContain('form-message--success');
     expect(router.navigateByUrl).toHaveBeenCalledWith('/caja/pedidos');
+    await Promise.resolve();
+    expect(toast).toHaveBeenCalledWith('Bienvenido, Test User. Iniciaste sesión correctamente.');
+  });
+
+  it('explica la restricción de una cuenta inactiva sin navegar', () => {
+    authService.login.mockReturnValue(throwError(() => new AuthError('inactive-account')));
+    const fixture = TestBed.createComponent(Login);
+    fixture.detectChanges();
+    fillLoginForm(fixture.nativeElement);
+    fixture.nativeElement.querySelector('.submit-button').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.form-message').textContent).toContain('Tu cuenta está inactiva');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('debe mostrar un mensaje de conexión cuando el backend no está disponible', () => {

@@ -133,7 +133,7 @@
         >
           <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
           <span class="account-copy">
-            <strong>{{ userName() }}</strong>
+            <strong>{{ userName() }}</strong><small class="account-role">{{ userRoles() }}</small>
           </span>
           <svg class="account-chevron" viewBox="0 0 24 24" aria-hidden="true">
             <path d="m7 9 5 5 5-5" />
@@ -149,7 +149,7 @@
         >
           <div class="account-menu__identity">
             <span>Cuenta actual</span>
-            <strong>{{ userName() }}</strong>
+            <strong>{{ userName() }}</strong><small class="account-role">{{ userRoles() }}</small>
           </div>
           <button class="account-menu__logout" type="button" (click)="logout()">
             <svg viewBox="0 0 24 24" aria-hidden="true">

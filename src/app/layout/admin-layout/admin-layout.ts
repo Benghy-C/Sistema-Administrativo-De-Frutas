@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
+import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
@@ -26,6 +27,7 @@ export class AdminLayout implements OnDestroy {
   protected readonly authService = inject(AuthService);
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
   private previousBodyOverflow: string | null = null;
 
   @ViewChild('menuButton') private menuButton?: ElementRef<HTMLButtonElement>;
@@ -38,6 +40,9 @@ export class AdminLayout implements OnDestroy {
   protected readonly menuOpen = signal(false);
   protected readonly accountMenuOpen = signal(false);
   protected readonly userName = computed(() => this.authService.currentUser()?.name ?? 'Usuario');
+  protected readonly userRoles = computed(() => (this.authService.currentUser()?.roles ?? [])
+    .map(role => ({ admin: 'Administrador', viewer: 'Consulta', 'colaborador-1': 'Colaborador' } as Record<string, string>)[role] ?? role)
+    .join(' · ') || 'Sin rol asignado');
   protected readonly userInitials = computed(() =>
     this.userName()
       .split(/\s+/)
@@ -91,7 +96,9 @@ export class AdminLayout implements OnDestroy {
     this.closeAccountMenu();
     this.closeMenu();
     this.authService.logout();
-    void this.router.navigateByUrl('/login');
+    void this.router.navigateByUrl('/login').then(navigated => {
+      if (navigated) this.toast.success('Cerraste sesión correctamente.');
+    });
   }
 
   ngOnDestroy(): void {

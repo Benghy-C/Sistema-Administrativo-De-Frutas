@@ -14,15 +14,18 @@
   width: min(75%, 18rem);
   height: .8em;
   border-radius: .2rem;
-  background: var(--green-mist);
+  background: #eef0ef;
   content: '';
 }
 .indicator-content--loading :is(.chart-legend, .distribution-list) * {
   color: transparent !important;
 }
-.indicator-content--loading :is(.dot, .quality-badge, .chart-container) {
-  background: var(--green-mist);
+.indicator-content--loading :is(.dot, .quality-badge, .chart-container, .chart-legend button) {
+  background-color: #eef0ef !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
+.indicator-content--loading summary::marker { color: transparent; }
 .indicator-content--loading .chart-container {
   border-radius: .3rem;
 }

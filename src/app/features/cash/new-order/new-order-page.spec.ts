@@ -27,6 +27,20 @@ describe('NewOrderPage', () => {
     expect(request.request.body.s_precioA).toBe(0);
     expect(request.request.body.s_total).toBe(0);
     request.flush([[{ error: 0, numid: 1 }]]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#order-success-dialog-title').textContent).toContain('Pedido registrado correctamente');
+    expect(fixture.nativeElement.querySelector('#order-success-dialog-description').textContent).toContain('El lote se guardó automáticamente en la cámara de maduración');
+    http.verify();
+  });
+
+  it('distingue la confirmación de edición del registro de un pedido', async () => {
+    const { fixture, http } = await createPage();
+    const page = fixture.componentInstance as any;
+    page.editingOrder.set({ id: 12, code: 'C-261009-101408', date: '2026-10-09', provider: 'Proveedor', total: 1, status: 'Completado', items: [] });
+    page.orderSuccessDialogOpen.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#order-success-dialog-title').textContent).toContain('Pedido actualizado correctamente');
+    expect(fixture.nativeElement.querySelector('#order-success-dialog-description').textContent).toContain('Los cambios del pedido y su lote ya están guardados.');
     http.verify();
   });
 

@@ -552,50 +552,49 @@
     justify-content: center;
   }
 }
-.loading-page--administration #administration-providers-panel table {
+.loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) table {
   table-layout: fixed;
   min-width: 0;
 }
 
-.loading-page--administration #administration-providers-panel th, .loading-page--administration #administration-providers-panel td {
+.loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th, .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) td {
   padding-inline: 0.65rem;
   overflow-wrap: anywhere;
 }
 
-.loading-page--administration #administration-providers-panel th {
+.loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th {
   white-space: normal;
 }
 
-.loading-page--administration #administration-providers-panel th:nth-child(1) {
+.loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th:nth-child(1) {
   width: 6%;
 }
 
-.loading-page--administration #administration-providers-panel th:nth-child(2) {
+.loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th:nth-child(2) {
   width: 17%;
 }
 
-.loading-page--administration #administration-providers-panel th:nth-child(3),
-.loading-page--administration #administration-providers-panel th:nth-child(4) {
+.loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th:nth-child(3), .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th:nth-child(4) {
   width: 11%;
 }
 
-.loading-page--administration #administration-providers-panel th:nth-child(5) {
+.loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th:nth-child(5) {
   width: 18%;
 }
 
-.loading-page--administration #administration-providers-panel th:nth-child(6) {
+.loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th:nth-child(6) {
   width: 14%;
 }
 
-.loading-page--administration #administration-providers-panel th:nth-child(7) {
+.loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th:nth-child(7) {
   width: 9%;
 }
 
-.loading-page--administration #administration-providers-panel th:nth-child(8) {
+.loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th:nth-child(8) {
   width: 14%;
 }
 
-.loading-page--administration #administration-providers-panel .table-container {
+.loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) .table-container {
   overflow: visible;
 }
 
@@ -611,16 +610,16 @@
     margin-bottom: 0.85rem;
     padding: 0.9rem;
   }
-  .loading-page--administration #administration-providers-panel .summary-strip {
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) .summary-strip {
     margin-bottom: 0.85rem;
   }
-  .loading-page--administration #administration-providers-panel .summary-strip > div {
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) .summary-strip > div {
     padding-block: 0.75rem;
   }
-  .loading-page--administration #administration-providers-panel .panel-heading {
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) .panel-heading {
     padding-block: 0.8rem;
   }
-  .loading-page--administration #administration-providers-panel th, .loading-page--administration #administration-providers-panel td {
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th, .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) td {
     padding-block: 0.58rem;
   }
 }
@@ -631,13 +630,13 @@
   .loading-page--administration .provider-filters {
     padding: 0.75rem;
   }
-  .loading-page--administration #administration-providers-panel .summary-strip {
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) .summary-strip {
     margin-bottom: 0.65rem;
   }
-  .loading-page--administration #administration-providers-panel .panel-heading {
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) .panel-heading {
     padding-block: 0.5rem;
   }
-  .loading-page--administration #administration-providers-panel th, .loading-page--administration #administration-providers-panel td {
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) th, .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) td {
     padding-block: 0.2rem;
   }
 }
@@ -658,23 +657,29 @@
   .loading-page--administration .provider-filters {
     grid-template-columns: 1fr;
   }
-  .loading-page--administration #administration-providers-panel .order-actions {
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) .order-actions {
     gap: 0.25rem;
   }
 }
 @media (max-width: 64rem) and (min-width: 38.0625rem) {
-  .loading-page--administration #administration-providers-panel .table-container {
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) .table-container {
     overflow-x: auto;
   }
-  .loading-page--administration #administration-providers-panel table {
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) table {
     min-width: 48rem;
   }
 }
 @media (max-width: 38rem) {
-  .loading-page--administration #administration-providers-panel td {
+  .loading-page--administration .section-tabs {
+    overflow-x: auto;
+  }
+  .loading-page--administration .section-tab {
+    flex: 0 0 auto;
+  }
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) td {
     padding: 0.35rem 0;
   }
-  .loading-page--administration #administration-providers-panel td > strong {
+  .loading-page--administration :is(#administration-providers-panel, #administration-clients-panel) td > strong {
     max-width: 65%;
   }
 }
@@ -4039,5 +4044,7 @@ html[data-startup-public] #app-startup:not([data-error]) { display: none; }
 .loading-inline > .new-order-page { padding-bottom: 0; }
 .loading-inline > .new-shipment-page { padding-bottom: 0; }
 .loading-inline > .dashboard-page { padding: 0; }
+.loading-page--dashboard :is(.loading-text, .loading-shape, .dot, .quality-badge) { color: transparent !important; background-color: #eef0ef !important; border-color: transparent !important; box-shadow: none !important; }
+.loading-page--dashboard summary::marker { color: transparent; }
 .loading-surface .chart-container { border-radius: .3rem; }
 .loading-page--cash .loading-expenses-reference { min-height: 17rem; }

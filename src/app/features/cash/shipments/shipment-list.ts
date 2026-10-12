@@ -238,7 +238,7 @@ export class ShipmentList {
     const value = this.edit.getRawValue();
     const returns = Object.entries(this.returns()).filter(([, quantity]) => quantity !== 0)
       .map(([id, cantidad]) => ({ id: Number(id), cantidad }));
-    if (value.reason.trim().length < 3 || value.reason.trim().length > 500) { this.edit.controls.reason.markAsTouched(); this.actionError.set('Escribe un motivo de 3 a 500 caracteres.'); return; }
+    if (value.reason.trim().length < 3 || value.reason.trim().length > 500) { this.edit.controls.reason.markAsTouched(); this.actionError.set('Escribe un motivo breve que explique el cambio.'); return; }
     if (returns.length && !value.returnConfirmed) {
       this.actionError.set('Confirma que las cajas indicadas regresaron a cámara.'); return;
     }

@@ -147,19 +147,39 @@
 
 @if (selectedLot(); as lot) {
   <div class="lot-detail-dialog-backdrop" (click)="closeLotDetail()">
-    <section #lotDetailDialog class="lot-detail-dialog detail-view-dialog" [class.lot-detail-dialog--loss]="registeringLoss()" role="dialog" aria-modal="true" aria-labelledby="lot-detail-title" (keydown)="handleLotDetailKeydown($event)" (click)="$event.stopPropagation()">
-      <header><div><h2 id="lot-detail-title">{{ registeringLoss() ? 'Registrar pérdida' : formatLotCode(lot.id) }}</h2></div><button data-detail-close type="button" (click)="closeLotDetail()" [disabled]="lossBusy()" aria-label="Cerrar detalle">×</button></header>
-      @if (detailLoading()) {
+    <section #lotDetailDialog class="lot-detail-dialog detail-view-dialog" [class.lot-detail-dialog--loss]="registeringLoss()" [class.lot-detail-dialog--result]="!!savedLoss()" role="dialog" aria-modal="true" aria-labelledby="lot-detail-title" (keydown)="handleLotDetailKeydown($event)" (click)="$event.stopPropagation()">
+      <header><div class="lot-detail-heading">
+        @if (savedLoss() && !viewingSavedLoss()) {
+          <span class="loss-result__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12 4 4 8-8" /></svg></span>
+        }
+        <h2 id="lot-detail-title">{{ savedLoss() ? (viewingSavedLoss() ? 'Detalle de la pérdida' : 'Pérdida registrada correctamente') : registeringLoss() ? 'Registrar pérdida' : formatLotCode(lot.id) }}</h2></div><button data-detail-close type="button" (click)="closeLotDetail()" [disabled]="lossBusy()" aria-label="Cerrar detalle">×</button></header>
+      @if (savedLoss(); as loss) {
+        <div class="loss-result" aria-live="polite">
+          @if (!viewingSavedLoss()) {
+            <p>{{ loss.cantidad === 1 ? 'Se registró 1 caja' : 'Se registraron ' + loss.cantidad + ' cajas' }} de calidad {{ loss.calidad }} como pérdida en el lote <strong>{{ formatLotCode(lot.id) }}</strong>. El stock disponible se actualizó.</p>
+          } @else {
+            <dl class="loss-result__details">
+              <div><dt>Registro</dt><dd>PER-{{ loss.id.toString().padStart(6, '0') }}</dd></div>
+              <div><dt>Lote</dt><dd>{{ formatLotCode(lot.id) }}</dd></div>
+              <div><dt>Fruta</dt><dd>{{ lot.fruta }}</dd></div>
+              <div><dt>Calidad</dt><dd>{{ loss.calidad }}</dd></div>
+              <div><dt>Cajas perdidas</dt><dd>{{ loss.cantidad }}</dd></div>
+              <div><dt>Fecha de la pérdida</dt><dd>{{ formatDate(loss.fecha) }}</dd></div>
+              <div class="loss-result__reason"><dt>Motivo</dt><dd>{{ loss.motivo }}</dd></div>
+            </dl>
+          }
+        </div>
+      } @else if (detailLoading()) {
         <p class="lot-detail-dialog__state">Cargando detalle del lote…</p>
       } @else if (detailLoadError()) {
-          @if (lossSuccess()) { <p class="camera-success" role="status">{{ lossSuccess() }}</p> }
+
         <p class="lot-detail-dialog__state">No se pudo cargar el detalle del lote.</p>
       } @else if (lotDetail(); as detail) {
         @if (registeringLoss()) {
-          <app-loss-register [lot]="lot" [detail]="detail" (saved)="lossSaved()" (back)="backFromLoss()" (busyChange)="lossBusy.set($event)" />
+          <app-loss-register [lot]="lot" [detail]="detail" (saved)="lossSaved($event)" (back)="backFromLoss()" (busyChange)="lossBusy.set($event)" />
         } @else {
         <div class="lot-detail-content">
-          @if (lossSuccess()) { <p class="camera-success" role="status">{{ lossSuccess() }}</p> }
+
 
           <dl class="lot-detail-summary"><div><dt>Pedido</dt><dd>{{ detail.codigo }}</dd></div><div><dt>Proveedor</dt><dd>{{ lot.proveedor }}</dd></div><div><dt>Fruta</dt><dd>{{ detail.fruta }}</dd></div><div><dt>Fecha de ingreso</dt><dd>{{ formatDate(detail.fecha) }}</dd></div></dl>
           <section class="quality-distribution" aria-labelledby="quality-distribution-title">
@@ -179,7 +199,12 @@
         </div>
         }
       }
-      @if (!registeringLoss()) {
+      @if (savedLoss()) {
+        <footer>
+          @if (!viewingSavedLoss()) { <button data-detail-dismiss type="button" (click)="viewSavedLoss()">Ver pérdida</button> }
+          <button class="camera-loss-button" type="button" (click)="closeLotDetail()">Volver a lotes</button>
+        </footer>
+      } @else if (!registeringLoss()) {
         <footer>
           @if (canRegisterLoss && lotDetail()?.camaraId && !detailLoading() && !detailLoadError()) {
             <button class="camera-loss-button" type="button" (click)="beginLoss()" [disabled]="lotDetail()!.cantidad === 0">Registrar pérdida</button>

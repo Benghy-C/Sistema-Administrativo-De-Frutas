@@ -32,6 +32,7 @@ export interface ClientRecord {
   correo?: string;
   descripcion?: string;
   estado?: number;
+  fecha_inscripcion?: string | null;
 }
 
 export interface ContactPayload {

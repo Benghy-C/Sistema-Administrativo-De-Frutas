@@ -217,6 +217,8 @@ html[data-startup-public] #app-startup:not([data-error]) { display: none; }
 .loading-inline > .new-order-page { padding-bottom: 0; }
 .loading-inline > .new-shipment-page { padding-bottom: 0; }
 .loading-inline > .dashboard-page { padding: 0; }
+.loading-page--dashboard :is(.loading-text, .loading-shape, .dot, .quality-badge) { color: transparent !important; background-color: #eef0ef !important; border-color: transparent !important; box-shadow: none !important; }
+.loading-page--dashboard summary::marker { color: transparent; }
 .loading-surface .chart-container { border-radius: .3rem; }
 .loading-page--cash .loading-expenses-reference { min-height: 17rem; }
 `;

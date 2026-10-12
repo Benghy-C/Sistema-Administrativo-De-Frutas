@@ -145,6 +145,22 @@ describe('Sesión de API', () => {
     expect(service.accessToken).toBeNull();
   });
 
+  it('distingue una cuenta inactiva de una contraseña incorrecta', () => {
+    let reason = '';
+    service.login({ email: 'test@example.invalid', password: 'password' }).subscribe({ error: error => { reason = error.reason; } });
+    http.expectOne('/api/auth/login').flush({ code: 'ACCOUNT_INACTIVE' }, { status: 401, statusText: 'Unauthorized' });
+    expect(reason).toBe('inactive-account');
+    expect(service.currentUser()).toBeNull();
+  });
+
+  it('avisa de la cuenta inactiva cuando el servidor rechaza una sesión abierta', () => {
+    login();
+    service.validateSession().subscribe({ error: () => undefined });
+    http.expectOne('/api/user').flush({ code: 'ACCOUNT_INACTIVE' }, { status: 401, statusText: 'Unauthorized' });
+    expect(service.accessToken).toBeNull();
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login', { state: { accountInactive: true } });
+  });
+
   it('no envía el token a dominios externos', () => {
     login();
     TestBed.inject(HttpClient).get('https://example.invalid/catalog').subscribe();
@@ -187,7 +203,8 @@ describe('Sesión de API', () => {
     restored.ensureSession().subscribe();
     const request = http.expectOne((r) => r.url === '/api/user');
     expect(request.request.params.get('include')).toBe('orders');
-    const date = request.request.params.get('date')!;
+    expect(request.request.params.has('date')).toBe(false);
+    const date = '';
     request.flush({ id: 1, name: 'Prueba', permissions: ['read-compra'],
       initial_orders: { date, rows: [{ id: 23 }] } });
     expect(TestBed.inject(InitialOrdersService).take(token, 0, date, date)).toEqual([{ id: 23 }]);

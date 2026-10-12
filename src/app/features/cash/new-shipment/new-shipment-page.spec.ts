@@ -288,8 +288,8 @@ describe('NewShipmentPage', () => {
     component.form.patchValue({client:'1',freight:'-1',stowage:'abc'});
     component.items.set([{id:1,fruitId:1,fruit:'Plátano',category:'A',quantity:1,unitPrice:12}]);
     component.save();
-    expect(component.errorFor('freight')).toContain('con hasta dos decimales');
-    expect(component.errorFor('stowage')).toContain('con hasta dos decimales');
+    expect(component.errorFor('freight')).toBe('Ingresa un importe válido para el flete.');
+    expect(component.errorFor('stowage')).toBe('Ingresa un importe válido para la estiba.');
     TestBed.inject(HttpTestingController).expectNone('/api/venta/store');
   });
 

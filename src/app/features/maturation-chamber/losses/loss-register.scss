@@ -30,7 +30,7 @@ button { min-height: 2.75rem; padding: .75rem 1rem; border: 1px solid var(--bord
 .loss-primary { color: white; background: var(--brand-terracotta); border-color: var(--brand-terracotta); }
 button:disabled { opacity: .5; cursor: default; }
 .loss-secondary:hover:not(:disabled) { background: var(--green-soft); }
-.loss-primary:hover:not(:disabled) { background: var(--terracotta-dark); }
+.loss-primary:hover:not(:disabled) { background: var(--terracotta-dark); border-color: var(--terracotta-dark); color: white; }
 @media (max-width: 48rem) {
   .loss-form { padding: 1.25rem; }
   .loss-context { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }

@@ -44,13 +44,10 @@ describe('OrdersPage', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       s_estado: 0,
-      s_fechaDesde: (fixture.componentInstance as any).today,
-      s_fechaHasta: (fixture.componentInstance as any).today,
+      s_fechaDesde: '',
+      s_fechaHasta: '',
     });
     request.flush([BACKEND_ORDERS]);
-    (fixture.componentInstance as any).appliedFilters.set({
-      startDate: '', endDate: '', status: 'Todos',
-    });
     fixture.detectChanges();
     return fixture;
   }
@@ -64,9 +61,6 @@ describe('OrdersPage', () => {
     const request = httpMock.expectOne('/api/compra/index');
     expect(request.request.method).toBe('POST');
     request.flush([BACKEND_ORDERS]);
-    (fixture.componentInstance as any).appliedFilters.set({
-      startDate: '', endDate: '', status: 'Todos',
-    });
     fixture.detectChanges();
 
     const rows = fixture.nativeElement.querySelectorAll('tbody tr');
@@ -74,6 +68,18 @@ describe('OrdersPage', () => {
     expect(rows[0].textContent).toContain('C-240801-101010');
     expect(rows[1].textContent).toContain('Anulado');
     expect(fixture.nativeElement.querySelectorAll('.summary-value')[0].textContent.trim()).toBe('2');
+  });
+
+  it('limpia los filtros y vuelve a mostrar todos los pedidos', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.filterForm.patchValue({ startDate: '2026-07-31', endDate: '2026-07-31', status: 'Anulado' });
+    page.clearFilters();
+    const request = httpMock.expectOne('/api/compra/index');
+    expect(request.request.body).toEqual({ s_estado: 0, s_fechaDesde: '', s_fechaHasta: '' });
+    request.flush([BACKEND_ORDERS]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
   });
 
   it('muestra primero los pedidos nuevos del mismo día sin ordenar por código', () => {

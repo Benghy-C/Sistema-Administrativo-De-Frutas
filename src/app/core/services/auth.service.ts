@@ -86,7 +86,8 @@ export class AuthService {
       catchError((error: unknown) => {
         this.clearSession();
         if (error instanceof AuthError) return throwError(() => error);
-        const reason = error instanceof HttpErrorResponse && error.status === 401
+        const reason = error instanceof HttpErrorResponse && error.error?.code === 'ACCOUNT_INACTIVE'
+          ? 'inactive-account' : error instanceof HttpErrorResponse && error.status === 401
           ? 'invalid-credentials'
           : error instanceof HttpErrorResponse && error.status === 0
             ? 'server-unavailable' : error instanceof HttpErrorResponse && error.status === 429
@@ -99,12 +100,10 @@ export class AuthService {
   validateSession(): Observable<boolean> {
     const token = this.accessToken;
     if (!token) return of(false);
-    const date = new Date();
-    const localDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-    const ordersPage = ['/caja', '/caja/pedidos'].includes(this.document.location?.pathname ?? '');
     const editor = this.document.location?.pathname.match(/^\/caja\/pedidos\/([1-9]\d*)\/editar\/?$/);
+    const ordersPage = ['/caja', '/caja/pedidos'].includes(this.document.location?.pathname ?? '');
     const params: Record<string, string> = editor ? { include: 'editor', id: editor[1] }
-      : ordersPage ? { include: 'orders', date: localDate } : {};
+      : ordersPage ? { include: 'orders' } : {};
     return this.http.get<AuthenticatedUser & { initial_orders?: InitialOrders;
       initial_editor?: { id: number; data: unknown } }>('/api/user', {
       params,

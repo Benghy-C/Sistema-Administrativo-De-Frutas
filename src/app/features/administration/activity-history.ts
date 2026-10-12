@@ -45,7 +45,7 @@ export class ActivityHistory {
     if (filters.desde && filters.hasta && filters.desde > filters.hasta) {
       this.error.set('Desde no puede ser posterior a Hasta.'); return;
     }
-    if (filters.buscar.length > 100) { this.error.set('La búsqueda admite hasta 100 caracteres.'); return; }
+    if (filters.buscar.length > 100) { this.error.set('Acorta el texto de búsqueda.'); return; }
     this.closeChanges();
     this.reload.next(); this.loading.set(true); this.error.set('');
     this.service.history({ ...filters, page: page ?? 1 }).pipe(

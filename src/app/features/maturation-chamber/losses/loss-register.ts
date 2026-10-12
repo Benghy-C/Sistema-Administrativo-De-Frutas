@@ -8,6 +8,8 @@ import { finalize } from 'rxjs';
 import { MaturationLot, MaturationLotDetail } from '../maturation-chamber';
 import { lossError, LossesService, LossRequest, lossToday } from './losses.service';
 
+export type RegisteredLoss = LossRequest & { id: number };
+
 @Component({
   selector: 'app-loss-register',
   imports: [NumericInput, FormFeedback, ReactiveFormsModule],
@@ -18,7 +20,7 @@ import { lossError, LossesService, LossRequest, lossToday } from './losses.servi
 export class LossRegister {
   readonly lot = input.required<MaturationLot>();
   readonly detail = input.required<MaturationLotDetail>();
-  readonly saved = output<void>();
+  readonly saved = output<RegisteredLoss>();
   readonly back = output<void>();
   readonly busyChange = output<boolean>();
   private readonly service = inject(LossesService);
@@ -93,7 +95,7 @@ export class LossRegister {
         takeUntilDestroyed(this.destroyRef),
         finalize(() => { this.saving.set(false); this.busyChange.emit(false); }),
       ).subscribe({
-        next: () => { this.form.markAsPristine(); this.pending.set(null); this.saved.emit(); },
+        next: response => { this.form.markAsPristine(); this.pending.set(null); this.saved.emit({ ...request, id: response.id }); },
         error: error => { this.pending.set(this.service.pending()); this.error.set(lossError(error)); },
       });
     } catch (error) {

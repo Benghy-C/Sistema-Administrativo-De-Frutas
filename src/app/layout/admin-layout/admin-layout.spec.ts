@@ -3,11 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
+import { ToastService } from '../../core/services/toast.service';
 import { AdminLayout } from './admin-layout';
 
 describe('AdminLayout', () => {
   const authService = {
-    currentUser: signal({ name: 'Usuario de prueba' }).asReadonly(),
+    currentUser: signal({ name: 'Usuario de prueba', roles: ['admin'] }).asReadonly(),
     logout: vi.fn(),
     hasPermission: () => true,
     isAdmin: () => true,
@@ -46,7 +47,8 @@ describe('AdminLayout', () => {
     expect(topbar.textContent).not.toContain('Caja');
   });
 
-  it('debe cerrar la sesión y volver al Login', () => {
+  it('debe cerrar la sesión y volver al Login', async () => {
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(AdminLayout);
@@ -65,6 +67,8 @@ describe('AdminLayout', () => {
 
     expect(authService.logout).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('/login');
+    await Promise.resolve();
+    expect(toast).toHaveBeenCalledWith('Cerraste sesión correctamente.');
   });
 
   it('debe mostrar las opciones de cuenta desde el avatar', () => {
@@ -82,6 +86,7 @@ describe('AdminLayout', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(menu.hidden).toBe(false);
     expect(menu.textContent).toContain('Usuario de prueba');
+    expect(fixture.nativeElement.querySelector('.account-copy').textContent).toContain('Administrador');
     expect(menu.textContent).toContain('Cerrar sesión');
     expect(fixture.nativeElement.textContent).not.toContain('Sesión local');
   });

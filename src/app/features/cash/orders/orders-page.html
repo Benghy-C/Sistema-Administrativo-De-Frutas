@@ -52,7 +52,7 @@
       <label class="filter-field" [class.filter-field--invalid]="dateRangeInvalid()"><span>Fecha de fin</span><input type="date" formControlName="endDate" [min]="filterForm.controls.startDate.value" [max]="today" (input)="onFilterDateInput('endDate', $event)" (change)="onFilterDateChange()" [attr.aria-invalid]="dateRangeInvalid()" [attr.aria-describedby]="dateRangeInvalid() ? 'order-date-range-error' : null" />@if (dateRangeInvalid()) { <span id="order-date-range-error" role="alert">La fecha de inicio no puede ser posterior a la fecha de fin.</span> }</label>
       <label class="filter-field"><span>Estado</span><span class="select-shell"><select formControlName="status"><option value="Todos">Todos</option><option value="Completado">Completado</option><option value="Anulado">Anulado</option></select><svg viewBox="0 0 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></span></label>
       <button class="new-order-button" type="submit" [disabled]="dateRangeInvalid()">Filtrar</button>
-      <button class="clear-button" type="button" (click)="clearFilters()">Restablecer a hoy</button>
+      <button class="clear-button" type="button" (click)="clearFilters()">Limpiar filtros</button>
     </form>
     @if (ordersLoading()) {
       <app-summary-skeleton label="Cargando resumen de pedidos" [labelWidths]="['6.9rem', '5.35rem', '3.55rem']" />
@@ -291,7 +291,7 @@
           <h3>{{ emptyStateTitle() }}</h3>
           <p>{{ emptyStateDescription() }}</p>
           @if (filtersActive()) {
-            <button class="empty-state__action" type="button" (click)="clearFilters()">Restablecer a hoy</button>
+            <button class="empty-state__action" type="button" (click)="clearFilters()">Limpiar filtros</button>
           }
         </div>
       }

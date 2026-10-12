@@ -420,3 +420,12 @@
     scroll-padding-top: 5rem;
   }
 }
+
+.account-role { color: var(--text-muted); font-size: .75rem; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.account-copy { min-width: 0; max-width: 16rem; text-align: left; }
+.account-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 40rem) {
+  .account-copy { display: flex; max-width: min(11rem, 44vw); }
+  .account-copy strong { font-size: .8rem; }
+  .account-role { font-size: .7rem; }
+}

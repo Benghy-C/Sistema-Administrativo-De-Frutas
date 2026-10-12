@@ -27,11 +27,11 @@ export function fieldMessage(control: AbstractControl, label: string): string {
   if (errors['required']) return `Completa ${label}.`;
   if (errors['email']) return 'Ingresa un correo válido, por ejemplo nombre@correo.com.';
   if (errors['minlength']) return `Escribe al menos ${errors['minlength'].requiredLength} caracteres.`;
-  if (errors['maxlength']) return `Puedes escribir hasta ${errors['maxlength'].requiredLength} caracteres.`;
+  if (errors['maxlength']) return `Acorta ${label}.`;
   if (errors['boxes']) return 'Ingresa una cantidad válida de cajas.';
   if (errors['amount']) return 'Ingresa un importe válido.';
   if (errors['min']) return `El valor mínimo es ${errors['min'].min}.`;
-  if (errors['max']) return `El valor máximo es ${errors['max'].max}.`;
+  if (errors['max']) return `El valor ingresado es demasiado alto.`;
   if (errors['futureDate']) return 'La fecha no puede ser futura.';
   if (errors['beforeEntry']) return 'La fecha de la pérdida no puede ser anterior al ingreso del lote.';
   if (errors['pattern']) {

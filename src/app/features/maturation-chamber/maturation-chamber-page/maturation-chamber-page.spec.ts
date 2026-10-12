@@ -64,7 +64,7 @@ describe('MaturationChamberPageComponent', () => {
     expect(fixture.nativeElement.querySelector('.lot-detail-dialog')?.textContent).toContain('Plátano');
   });
 
-  it('registra una pérdida desde el lote y vuelve a consultar tabla, detalle y totales', () => {
+  it('confirma la pérdida en un modal y permite consultar su detalle sin repetir el registro', async () => {
     localStorage.clear();
     const fixture = createPage();
     const component = fixture.componentInstance as any;
@@ -90,17 +90,43 @@ describe('MaturationChamberPageComponent', () => {
     post.flush({ id: 1, mensaje: 'Pérdida registrada.' });
     http.expectOne('/api/camara/index').flush([[]]);
     http.expectOne('/api/camara/cantidades').flush([[{ cantidada: 6, cantidadb: 3, cantidadc: 1, totallotes: 1 }]]);
-    http.expectOne('/api/camara/one-lote').flush([[{
-      id: 1, camara_id: 9, codigo: 'C-260820-001', cantidad: 10,
-      fruta: 'Plátano', tipoa: 6, tipob: 3, tipoc: 1, fecha: '2026-08-20',
-    }]]);
+    http.expectNone('/api/camara/one-lote');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.lot-detail-dialog')).toHaveLength(1);
     expect(fixture.nativeElement.querySelector('app-loss-register')).toBeNull();
     expect(component.stats().totalCajas).toBe(10);
-    expect(component.lotDetail().tipoA).toBe(6);
-    expect(fixture.nativeElement.querySelector('.camera-success').textContent).toContain('Pérdida registrada');
+    expect(fixture.nativeElement.querySelector('#lot-detail-title').textContent).toContain('Pérdida registrada correctamente');
+    expect(fixture.nativeElement.querySelector('.loss-result').textContent).toContain('Se registraron 2 cajas');
+    expect(fixture.nativeElement.querySelector('.loss-result').textContent).toContain('LOT-0001');
+    component.viewSavedLoss();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#lot-detail-title').textContent).toContain('Detalle de la pérdida');
+    expect(fixture.nativeElement.querySelector('.loss-result').textContent).toContain('PER-000001');
+    expect(fixture.nativeElement.querySelector('.loss-result').textContent).toContain('Fruta deteriorada');
+    http.expectNone('/api/perdidas');
+    await component.closeLotDetail();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.lot-detail-dialog')).toBeNull();
     localStorage.clear();
+  });
+
+  it('conserva los filtros y la página al actualizar los lotes después de una pérdida', () => {
+    const fixture = createPage();
+    const component = fixture.componentInstance as any;
+    const lots = Array.from({ length: 7 }, (_, index) => ({
+      id: index + 1, codigo: `C-${index + 1}`, proveedor: 'Frutas del Norte',
+      fruta: 'Plátano', cantidad: 12, fecha: '2026-08-20', estado: 1,
+    }));
+    component.lots.set(lots);
+    const filters = { search: 'Plátano', date: '2026-08-20', provider: 'Frutas del Norte' };
+    component.filters.set(filters);
+    component.goToPage(2);
+    component.lossSaved({ id: 10, cantidad: 2, calidad: 'A', fecha: '2026-08-20', motivo: 'Fruta deteriorada' });
+    http.expectOne('/api/camara/index').flush([lots.map(lot => ({ ...lot, provedor: lot.proveedor }))]);
+    http.expectOne('/api/camara/cantidades').flush([[{ cantidada: 10, cantidadb: 3, cantidadc: 1, totallotes: 7 }]]);
+    expect(component.filters()).toEqual(filters);
+    expect(component.currentPage()).toBe(2);
+    expect(component.visibleLots()).toHaveLength(2);
   });
 
   it('permite seleccionar proveedor con teclado y anunciar los resultados', () => {

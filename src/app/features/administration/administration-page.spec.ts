@@ -28,6 +28,62 @@ describe('AdministrationPage', () => {
     return fixture;
   }
 
+  it('permite consultar el contacto del cliente sin abrir el editor y cerrar con Escape', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.openClientDetails({ id_clie: 2, nombre_clie: 'Josep', cel: '987654321', correo: 'josep@correo.com', telefono: '01234567', descripcion: 'Entrega por la mañana', estado: 1 }, null);
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('[aria-labelledby="client-detail-title"]') as HTMLElement;
+    expect(dialog.textContent).toContain('987654321');
+    expect(dialog.textContent).toContain('josep@correo.com');
+    expect(dialog.textContent).toContain('Entrega por la mañana');
+    expect(page.clientDialogOpen()).toBe(false);
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[aria-labelledby="client-detail-title"]')).toBeNull();
+  });
+
+  it('combina los filtros de clientes sin atribuir fechas a registros antiguos y conserva el resumen', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.clients.set([
+      { id_clie: 1, nombre_clie: 'Ana', estado: 1, fecha_inscripcion: '2026-10-08 12:00:00' },
+      { id_clie: 2, nombre_clie: 'Luis', estado: 0, fecha_inscripcion: '2026-10-09 12:00:00' },
+      { id_clie: 3, nombre_clie: 'Antiguo', estado: 1, fecha_inscripcion: null },
+    ]);
+    page.clientRegistrationDate.set('2026-10-08');
+    page.clientRegistrationUntil.set('2026-10-09');
+    page.clientStatus.set('Activos');
+    expect(page.filteredClients().map((client: any) => client.nombre_clie)).toEqual(['Ana']);
+    expect(page.clientCount()).toBe(3);
+    expect(page.activeClientCount()).toBe(2);
+    expect(page.inactiveClientCount()).toBe(1);
+    page.clientRegistrationDate.set('2026-10-10');
+    expect(page.clientPeriodError()).toBe(true);
+    expect(page.filteredClients()).toEqual([]);
+    page.clearClientFilters();
+    expect(page.filteredClients()).toHaveLength(3);
+    page.clients.set(Array.from({ length: 6 }, (_, index) => ({ id_clie: index + 1, nombre_clie: `Cliente ${index}`, estado: 1 })));
+    expect(page.visibleClients()).toHaveLength(5);
+    expect(page.clientTotalPages()).toBe(2);
+  });
+
+  it('incluye la confirmación de contraseña dentro de la cuadrícula del formulario', () => {
+    const fixture = createPage();
+    const page = fixture.componentInstance as any;
+    page.openUserDialog();
+    http.expectOne('/api/auth/roles').flush([{ id: 1, name: 'admin' }]);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('.user-dialog input[formControlName="passwordConfirmation"]') as HTMLInputElement;
+    expect(input.closest('.form-grid')).not.toBeNull();
+    expect(input.closest('label')?.classList.contains('form-grid__full')).toBe(true);
+    page.userForm.patchValue({ password: 'Clave-segura-123', passwordConfirmation: 'Otra-clave-123' });
+    page.userForm.controls.passwordConfirmation.markAsTouched();
+    fixture.detectChanges();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.querySelector('#new-password-confirmation-error').textContent).toContain('Las contraseñas no coinciden.');
+  });
+
   it('coloca el foco en la nueva contraseña al abrir el restablecimiento', async () => {
     const fixture = createPage();
     const page = fixture.componentInstance as any;

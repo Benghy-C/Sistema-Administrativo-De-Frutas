@@ -71,8 +71,8 @@ export class OrdersPage {
   protected readonly sortField = signal<OrderSortField>('date');
   protected readonly sortDirection = signal<SortDirection>('desc');
   protected readonly filterForm = this.formBuilder.nonNullable.group({
-    startDate: this.today,
-    endDate: this.today,
+    startDate: '',
+    endDate: '',
     status: 'Todos' as StatusFilter,
   });
   protected readonly codeSearchForm = this.formBuilder.nonNullable.group({ code: '' });
@@ -84,8 +84,8 @@ export class OrdersPage {
   protected readonly shipmentTotal = computed(() => this.shipmentSubtotal() + Number(this.shipmentForm.controls.freight.value || 0) + Number(this.shipmentForm.controls.stowage.value || 0));
 
   private readonly appliedFilters = signal<OrderFilters>({
-    startDate: this.today,
-    endDate: this.today,
+    startDate: '',
+    endDate: '',
     status: 'Todos',
   });
   private readonly appliedCode = signal('');
@@ -310,8 +310,8 @@ export class OrdersPage {
 
   protected clearFilters(): void {
     const filters: OrderFilters = {
-      startDate: this.today,
-      endDate: this.today,
+      startDate: '',
+      endDate: '',
       status: 'Todos',
     };
     this.filterForm.reset(filters);
