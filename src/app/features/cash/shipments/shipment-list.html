@@ -101,9 +101,29 @@
 <dialog
   #shipmentDetailDialog
   class="shipment-detail-dialog"
+  [class.shipment-detail-dialog--result]="result()"
   aria-labelledby="shipment-detail-title"
+  [attr.aria-describedby]="result() ? 'shipment-result-description' : null"
   (cancel)="closeDetail($event)"
 >
+  @if (result(); as result) {
+    <header class="shipment-dialog__header shipment-result__header">
+      <div class="shipment-result__heading">
+        <span class="shipment-result__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12 4 4 8-8" /></svg></span>
+        <h2 id="shipment-detail-title">{{ result.title }}</h2>
+      </div>
+      <button class="shipment-dialog__close" type="button" aria-label="Cerrar confirmación" (click)="closeDetail()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+    <div class="shipment-dialog__body shipment-result__body">
+      <p id="shipment-result-description">{{ result.message }}</p>
+    </div>
+    <footer class="shipment-dialog__footer shipment-result__footer">
+      <button class="clear-button" type="button" (click)="open(result.id)">Ver envío</button>
+      <button class="new-order-button" type="button" data-result-primary (click)="closeDetail()">Volver a envíos</button>
+    </footer>
+  } @else {
   <header class="shipment-dialog__header">
     <div>
       <h2 id="shipment-detail-title">Detalle del envío</h2>
@@ -248,4 +268,5 @@
     </div>
     <button class="clear-button" type="button" (click)="closeDetail()" [disabled]="saving()">Cerrar</button>
   </footer>
+  }
 </dialog>

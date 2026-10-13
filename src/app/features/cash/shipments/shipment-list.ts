@@ -20,7 +20,7 @@ import { ShipmentReceipt } from '../new-shipment/shipment-pdf';
   selector: 'app-shipment-list',
   imports: [NumericInput, FormFeedback, ReactiveFormsModule, TableSkeleton],
   templateUrl: './shipment-list.html',
-  styleUrls: ['../orders/orders-page.scss', './shipment-list.scss', '../../../core/styles/select-fields.scss', '../../../core/styles/list-density.scss'],
+  styleUrls: ['../orders/orders-page.scss', './shipment-list.scss', './shipment-result.scss', '../../../core/styles/select-fields.scss', '../../../core/styles/list-density.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShipmentList {
@@ -52,6 +52,7 @@ export class ShipmentList {
   protected readonly action = signal<ShipmentAction | null>(null);
   protected readonly saving = signal(false);
   protected readonly actionError = signal('');
+  protected readonly result = signal<{ id: number; code: string; title: string; message: string } | null>(null);
   protected readonly pending = signal(false);
   protected readonly clients = signal<ClientRecord[]>([]);
   protected readonly qualities = ['A', 'B', 'C'] as const;
@@ -92,6 +93,9 @@ export class ShipmentList {
       if (!dialog) return;
       if (this.dialogOpen() && !dialog.open) dialog.showModal();
       if (!this.dialogOpen() && dialog.open) dialog.close();
+      if (this.result() && dialog.open) {
+        dialog.querySelector<HTMLButtonElement>('[data-result-primary]')?.focus();
+      }
     });
     this.load();
     try {
@@ -119,6 +123,7 @@ export class ShipmentList {
 
   protected open(id: number): void {
     if (this.saving()) return;
+    this.result.set(null);
     this.releasePdf();
     this.pdfMessage.set('');
     this.dialogOpen.set(true);
@@ -143,6 +148,7 @@ export class ShipmentList {
     this.releasePdf();
     this.detailReload.next();
     this.dialogOpen.set(false);
+    this.result.set(null);
     this.detail.set(null);
     this.action.set(null);
     this.detailError.set('');
@@ -286,7 +292,25 @@ export class ShipmentList {
       this.service.change(id, action, data).pipe(
         takeUntilDestroyed(this.destroyRef), finalize(() => this.saving.set(false)),
       ).subscribe({
-        next: () => { this.saving.set(false); this.pending.set(false); this.action.set(null); this.load(this.page()?.current_page ?? 1); this.open(id); },
+        next: () => {
+          const code = this.detail()?.venta.numero_envio ?? formatShipmentNumber(id);
+          const titles: Record<ShipmentAction, string> = {
+            rectificar: 'Envío rectificado correctamente',
+            cancelar: 'Envío cancelado correctamente',
+            devolver: 'Devolución registrada correctamente',
+          };
+          const messages: Record<ShipmentAction, string> = {
+            rectificar: `Los cambios del envío ${code} se guardaron correctamente.`,
+            cancelar: `El envío ${code} quedó cancelado. Puedes consultar su información y su historial.`,
+            devolver: `La devolución del envío ${code} se guardó y las cajas regresaron a sus lotes de origen.`,
+          };
+          this.saving.set(false);
+          this.pending.set(false);
+          this.action.set(null);
+          this.edit.markAsPristine();
+          this.result.set({ id, code, title: titles[action], message: messages[action] });
+          this.load(this.page()?.current_page ?? 1);
+        },
         error: error => { this.pending.set(!!this.service.pending()); this.actionError.set(this.message(error)); },
       });
     } catch (error) { this.saving.set(false); this.actionError.set(this.message(error)); }

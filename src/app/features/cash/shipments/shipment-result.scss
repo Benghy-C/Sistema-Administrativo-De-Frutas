@@ -1,0 +1,12 @@
+.shipment-detail-dialog--result { width: min(42rem, calc(100vw - 2rem)); }
+.shipment-result__heading { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.shipment-result__icon { display: grid; place-items: center; width: 3rem; height: 3rem; flex-shrink: 0; border-radius: 50%; background: var(--green-soft); color: var(--green-deep); }
+.shipment-result__icon svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.shipment-result__body p { margin: 0; color: var(--text-body); line-height: 1.65; overflow-wrap: anywhere; }
+.shipment-dialog__footer.shipment-result__footer { justify-content: flex-end; gap: .75rem; }
+@media (max-width: 36rem) {
+  .shipment-result__heading { gap: .75rem; }
+  .shipment-result__header h2 { font-size: 1.125rem; }
+  .shipment-dialog__footer.shipment-result__footer { display: grid; grid-template-columns: 1fr; }
+  .shipment-result__footer button { width: 100%; }
+}
